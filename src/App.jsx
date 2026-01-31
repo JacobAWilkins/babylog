@@ -72,6 +72,12 @@ function App() {
       babyName: savedBabyName || 'not set',
       theme: savedTheme || 'default'
     })
+    console.log('Full localStorage contents:', {
+      babyName: localStorage.getItem('babyName'),
+      babyActivities: localStorage.getItem('babyActivities') ? 'exists' : 'missing',
+      theme: localStorage.getItem('theme'),
+      volumeUnit: localStorage.getItem('volumeUnit')
+    })
 
     // Restore activities from storage
     if (savedActivities) {
@@ -79,10 +85,12 @@ function App() {
     }
 
     // Restore baby name and exit setup mode if name exists
-    if (savedBabyName) {
+    if (savedBabyName && savedBabyName.trim()) {
+      console.log('Setting baby name to:', savedBabyName)
       setBabyName(savedBabyName)
       setIsSetupMode(false)
     } else {
+      console.log('No baby name found, entering setup mode')
       setIsSetupMode(true)
     }
 

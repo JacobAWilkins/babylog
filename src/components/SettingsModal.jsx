@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import './SettingsModal.css'
 
 const THEMES = [
@@ -37,16 +37,28 @@ function SettingsModal({
   onNotificationsChange,
 }) {
   const [localBabyName, setLocalBabyName] = useState(babyName)
+  const babyNameInputRef = useRef(null)
 
   useEffect(() => {
     setLocalBabyName(babyName)
   }, [babyName])
 
+  // Auto-focus and select baby name input when modal opens
+  useEffect(() => {
+    if (isOpen && babyNameInputRef.current) {
+      babyNameInputRef.current.focus()
+      babyNameInputRef.current.select()
+    }
+  }, [isOpen])
+
   const handleSave = () => {
-    if (localBabyName.trim()) {
-      const trimmedName = localBabyName.trim()
+    const trimmedName = localBabyName.trim()
+    if (trimmedName) {
       onBabyNameChange(trimmedName)
       localStorage.setItem('babyName', trimmedName)
+      console.log('Saved baby name to localStorage:', trimmedName)
+    } else {
+      console.log('Baby name is empty, not saving')
     }
     onClose()
   }
@@ -119,6 +131,7 @@ function SettingsModal({
             <div className="setting-item">
               <label>Baby's Name</label>
               <input
+                ref={babyNameInputRef}
                 type="text"
                 value={localBabyName}
                 onChange={(e) => setLocalBabyName(e.target.value)}
