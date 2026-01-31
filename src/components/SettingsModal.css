@@ -203,7 +203,7 @@
 .unit-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .radio-label {
