@@ -19,6 +19,7 @@ import ActivityHistory from './components/ActivityHistory'
 import BabyProfile from './components/BabyProfile'
 import Analytics from './components/Analytics'
 import SettingsModal from './components/SettingsModal'
+import HealthTracker from './components/HealthTracker'
 
 function App() {
   // ============================================
@@ -60,6 +61,12 @@ function App() {
 
   // Feature flags
   const [enableNotifications, setEnableNotifications] = useState(false)  // Notifications toggle
+
+  // Health tracking state
+  const [healthData, setHealthData] = useState(() => {
+    const saved = localStorage.getItem('babyHealth')
+    return saved ? JSON.parse(saved) : { medications: [], allergies: [], conditions: [], symptoms: [] }
+  })  // Baby health information: medications, allergies, conditions, symptoms
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
@@ -149,6 +156,11 @@ function App() {
   useEffect(() => {
     localStorage.setItem('enableNotifications', JSON.stringify(enableNotifications))
   }, [enableNotifications])
+
+  // Save health data
+  useEffect(() => {
+    localStorage.setItem('babyHealth', JSON.stringify(healthData))
+  }, [healthData])
 
   // ============================================
   // SCROLL BEHAVIOR
@@ -398,6 +410,11 @@ function App() {
             selectedDate={selectedDate}
             onDeleteActivity={handleDeleteActivity}
             volumeUnit={volumeUnit}
+          />
+
+          <HealthTracker
+            healthData={healthData}
+            onUpdateHealth={setHealthData}
           />
         </div>
       </main>

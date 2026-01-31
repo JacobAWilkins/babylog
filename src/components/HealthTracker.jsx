@@ -1,0 +1,465 @@
+import { useState } from 'react'
+import './HealthTracker.css'
+
+function HealthTracker({ healthData, onUpdateHealth }) {
+  const [showModal, setShowModal] = useState(false)
+  const [activeTab, setActiveTab] = useState('overview')
+  const [editingIndex, setEditingIndex] = useState(null)
+  
+  // Form states
+  const [medicationName, setMedicationName] = useState('')
+  const [medicationDosage, setMedicationDosage] = useState('')
+  const [medicationFrequency, setMedicationFrequency] = useState('daily')
+  const [medicationStartDate, setMedicationStartDate] = useState('')
+  
+  const [symptom, setSymptom] = useState('')
+  const [symptomSeverity, setSymptomSeverity] = useState('mild')
+  const [symptomDate, setSymptomDate] = useState(new Date().toISOString().split('T')[0])
+  
+  const [allergy, setAllergy] = useState('')
+  const [allergyReaction, setAllergyReaction] = useState('')
+  
+  const [condition, setCondition] = useState('')
+  const [conditionDiagnosed, setConditionDiagnosed] = useState('')
+
+  const handleAddMedication = () => {
+    if (medicationName.trim()) {
+      const updatedMeds = [...(healthData.medications || [])]
+      if (editingIndex !== null) {
+        updatedMeds[editingIndex] = {
+          name: medicationName,
+          dosage: medicationDosage,
+          frequency: medicationFrequency,
+          startDate: medicationStartDate,
+        }
+        setEditingIndex(null)
+      } else {
+        updatedMeds.push({
+          name: medicationName,
+          dosage: medicationDosage,
+          frequency: medicationFrequency,
+          startDate: medicationStartDate,
+        })
+      }
+      onUpdateHealth({ ...healthData, medications: updatedMeds })
+      setMedicationName('')
+      setMedicationDosage('')
+      setMedicationFrequency('daily')
+      setMedicationStartDate('')
+    }
+  }
+
+  const handleRemoveMedication = (index) => {
+    const updatedMeds = healthData.medications.filter((_, i) => i !== index)
+    onUpdateHealth({ ...healthData, medications: updatedMeds })
+  }
+
+  const handleAddSymptom = () => {
+    if (symptom.trim()) {
+      const updatedSymptoms = [...(healthData.symptoms || [])]
+      if (editingIndex !== null) {
+        updatedSymptoms[editingIndex] = {
+          name: symptom,
+          severity: symptomSeverity,
+          date: symptomDate,
+        }
+        setEditingIndex(null)
+      } else {
+        updatedSymptoms.push({
+          name: symptom,
+          severity: symptomSeverity,
+          date: symptomDate,
+        })
+      }
+      onUpdateHealth({ ...healthData, symptoms: updatedSymptoms })
+      setSymptom('')
+      setSymptomSeverity('mild')
+      setSymptomDate(new Date().toISOString().split('T')[0])
+    }
+  }
+
+  const handleRemoveSymptom = (index) => {
+    const updatedSymptoms = healthData.symptoms.filter((_, i) => i !== index)
+    onUpdateHealth({ ...healthData, symptoms: updatedSymptoms })
+  }
+
+  const handleAddAllergy = () => {
+    if (allergy.trim()) {
+      const updatedAllergies = [...(healthData.allergies || [])]
+      if (editingIndex !== null) {
+        updatedAllergies[editingIndex] = {
+          name: allergy,
+          reaction: allergyReaction,
+        }
+        setEditingIndex(null)
+      } else {
+        updatedAllergies.push({
+          name: allergy,
+          reaction: allergyReaction,
+        })
+      }
+      onUpdateHealth({ ...healthData, allergies: updatedAllergies })
+      setAllergy('')
+      setAllergyReaction('')
+    }
+  }
+
+  const handleRemoveAllergy = (index) => {
+    const updatedAllergies = healthData.allergies.filter((_, i) => i !== index)
+    onUpdateHealth({ ...healthData, allergies: updatedAllergies })
+  }
+
+  const handleAddCondition = () => {
+    if (condition.trim()) {
+      const updatedConditions = [...(healthData.conditions || [])]
+      if (editingIndex !== null) {
+        updatedConditions[editingIndex] = {
+          name: condition,
+          diagnosed: conditionDiagnosed,
+        }
+        setEditingIndex(null)
+      } else {
+        updatedConditions.push({
+          name: condition,
+          diagnosed: conditionDiagnosed,
+        })
+      }
+      onUpdateHealth({ ...healthData, conditions: updatedConditions })
+      setCondition('')
+      setConditionDiagnosed('')
+    }
+  }
+
+  const handleRemoveCondition = (index) => {
+    const updatedConditions = healthData.conditions.filter((_, i) => i !== index)
+    onUpdateHealth({ ...healthData, conditions: updatedConditions })
+  }
+
+  const getSeverityColor = (severity) => {
+    switch(severity) {
+      case 'mild': return '#4CAF50'
+      case 'moderate': return '#FF9800'
+      case 'severe': return '#F44336'
+      default: return '#999'
+    }
+  }
+
+  return (
+    <div className="health-tracker">
+      <div className="health-header">
+        <h2>💊 Health & Medical</h2>
+        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+          + Add Health Info
+        </button>
+      </div>
+
+      <div className="health-overview">
+        {healthData.medications && healthData.medications.length > 0 && (
+          <div className="health-card">
+            <div className="health-card-icon">💉</div>
+            <div className="health-card-content">
+              <div className="health-card-count">{healthData.medications.length}</div>
+              <div className="health-card-label">Medications</div>
+            </div>
+          </div>
+        )}
+        
+        {healthData.allergies && healthData.allergies.length > 0 && (
+          <div className="health-card">
+            <div className="health-card-icon">⚠️</div>
+            <div className="health-card-content">
+              <div className="health-card-count">{healthData.allergies.length}</div>
+              <div className="health-card-label">Allergies</div>
+            </div>
+          </div>
+        )}
+        
+        {healthData.conditions && healthData.conditions.length > 0 && (
+          <div className="health-card">
+            <div className="health-card-icon">🏥</div>
+            <div className="health-card-content">
+              <div className="health-card-count">{healthData.conditions.length}</div>
+              <div className="health-card-label">Conditions</div>
+            </div>
+          </div>
+        )}
+        
+        {healthData.symptoms && healthData.symptoms.length > 0 && (
+          <div className="health-card">
+            <div className="health-card-icon">🌡️</div>
+            <div className="health-card-content">
+              <div className="health-card-count">{healthData.symptoms.length}</div>
+              <div className="health-card-label">Symptoms</div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="health-details">
+        {healthData.medications && healthData.medications.length > 0 && (
+          <div className="health-section">
+            <h3>💉 Current Medications</h3>
+            <div className="health-list">
+              {healthData.medications.map((med, idx) => (
+                <div key={idx} className="health-item">
+                  <div className="health-item-content">
+                    <div className="health-item-title">{med.name}</div>
+                    <div className="health-item-meta">
+                      {med.dosage && <span>{med.dosage}</span>}
+                      <span>{med.frequency}</span>
+                      {med.startDate && <span>Since {new Date(med.startDate).toLocaleDateString()}</span>}
+                    </div>
+                  </div>
+                  <button
+                    className="health-item-remove"
+                    onClick={() => handleRemoveMedication(idx)}
+                    title="Remove"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {healthData.allergies && healthData.allergies.length > 0 && (
+          <div className="health-section">
+            <h3>⚠️ Known Allergies</h3>
+            <div className="health-list">
+              {healthData.allergies.map((allergy, idx) => (
+                <div key={idx} className="health-item">
+                  <div className="health-item-content">
+                    <div className="health-item-title">{allergy.name}</div>
+                    {allergy.reaction && <div className="health-item-meta">{allergy.reaction}</div>}
+                  </div>
+                  <button
+                    className="health-item-remove"
+                    onClick={() => handleRemoveAllergy(idx)}
+                    title="Remove"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {healthData.conditions && healthData.conditions.length > 0 && (
+          <div className="health-section">
+            <h3>🏥 Medical Conditions</h3>
+            <div className="health-list">
+              {healthData.conditions.map((cond, idx) => (
+                <div key={idx} className="health-item">
+                  <div className="health-item-content">
+                    <div className="health-item-title">{cond.name}</div>
+                    {cond.diagnosed && <div className="health-item-meta">Diagnosed: {cond.diagnosed}</div>}
+                  </div>
+                  <button
+                    className="health-item-remove"
+                    onClick={() => handleRemoveCondition(idx)}
+                    title="Remove"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {healthData.symptoms && healthData.symptoms.length > 0 && (
+          <div className="health-section">
+            <h3>🌡️ Recent Symptoms</h3>
+            <div className="health-list">
+              {healthData.symptoms.map((sym, idx) => (
+                <div key={idx} className="health-item">
+                  <div className="health-item-content">
+                    <div className="health-item-title">{sym.name}</div>
+                    <div className="health-item-meta">
+                      <span style={{ color: getSeverityColor(sym.severity) }}>
+                        {sym.severity.charAt(0).toUpperCase() + sym.severity.slice(1)}
+                      </span>
+                      <span>{new Date(sym.date).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                  <button
+                    className="health-item-remove"
+                    onClick={() => handleRemoveSymptom(idx)}
+                    title="Remove"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <div className="health-modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="health-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="health-modal-header">
+              <h2>Add Health Information</h2>
+              <button className="health-modal-close" onClick={() => setShowModal(false)}>✕</button>
+            </div>
+
+            <div className="health-tabs">
+              <button
+                className={`health-tab ${activeTab === 'medications' ? 'active' : ''}`}
+                onClick={() => setActiveTab('medications')}
+              >
+                💉 Medications
+              </button>
+              <button
+                className={`health-tab ${activeTab === 'allergies' ? 'active' : ''}`}
+                onClick={() => setActiveTab('allergies')}
+              >
+                ⚠️ Allergies
+              </button>
+              <button
+                className={`health-tab ${activeTab === 'conditions' ? 'active' : ''}`}
+                onClick={() => setActiveTab('conditions')}
+              >
+                🏥 Conditions
+              </button>
+              <button
+                className={`health-tab ${activeTab === 'symptoms' ? 'active' : ''}`}
+                onClick={() => setActiveTab('symptoms')}
+              >
+                🌡️ Symptoms
+              </button>
+            </div>
+
+            <div className="health-modal-content">
+              {activeTab === 'medications' && (
+                <div className="health-form-section">
+                  <label>Medication Name</label>
+                  <input
+                    type="text"
+                    value={medicationName}
+                    onChange={(e) => setMedicationName(e.target.value)}
+                    placeholder="e.g., Ibuprofen"
+                  />
+                  
+                  <label>Dosage</label>
+                  <input
+                    type="text"
+                    value={medicationDosage}
+                    onChange={(e) => setMedicationDosage(e.target.value)}
+                    placeholder="e.g., 100mg"
+                  />
+                  
+                  <label>Frequency</label>
+                  <select value={medicationFrequency} onChange={(e) => setMedicationFrequency(e.target.value)}>
+                    <option value="once">Once</option>
+                    <option value="daily">Daily</option>
+                    <option value="twice-daily">Twice Daily</option>
+                    <option value="three-times-daily">Three Times Daily</option>
+                    <option value="as-needed">As Needed</option>
+                  </select>
+                  
+                  <label>Start Date</label>
+                  <input
+                    type="date"
+                    value={medicationStartDate}
+                    onChange={(e) => setMedicationStartDate(e.target.value)}
+                  />
+                  
+                  <button className="btn btn-primary" onClick={handleAddMedication}>
+                    {editingIndex !== null ? 'Update Medication' : 'Add Medication'}
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'allergies' && (
+                <div className="health-form-section">
+                  <label>Allergen</label>
+                  <input
+                    type="text"
+                    value={allergy}
+                    onChange={(e) => setAllergy(e.target.value)}
+                    placeholder="e.g., Peanuts, Dairy, Penicillin"
+                  />
+                  
+                  <label>Reaction</label>
+                  <input
+                    type="text"
+                    value={allergyReaction}
+                    onChange={(e) => setAllergyReaction(e.target.value)}
+                    placeholder="e.g., Rash, Anaphylaxis"
+                  />
+                  
+                  <button className="btn btn-primary" onClick={handleAddAllergy}>
+                    {editingIndex !== null ? 'Update Allergy' : 'Add Allergy'}
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'conditions' && (
+                <div className="health-form-section">
+                  <label>Medical Condition</label>
+                  <input
+                    type="text"
+                    value={condition}
+                    onChange={(e) => setCondition(e.target.value)}
+                    placeholder="e.g., Eczema, Reflux, Jaundice"
+                  />
+                  
+                  <label>Diagnosed Date</label>
+                  <input
+                    type="date"
+                    value={conditionDiagnosed}
+                    onChange={(e) => setConditionDiagnosed(e.target.value)}
+                  />
+                  
+                  <button className="btn btn-primary" onClick={handleAddCondition}>
+                    {editingIndex !== null ? 'Update Condition' : 'Add Condition'}
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'symptoms' && (
+                <div className="health-form-section">
+                  <label>Symptom</label>
+                  <input
+                    type="text"
+                    value={symptom}
+                    onChange={(e) => setSymptom(e.target.value)}
+                    placeholder="e.g., Cough, Fever, Diarrhea"
+                  />
+                  
+                  <label>Severity</label>
+                  <select value={symptomSeverity} onChange={(e) => setSymptomSeverity(e.target.value)}>
+                    <option value="mild">Mild</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="severe">Severe</option>
+                  </select>
+                  
+                  <label>Date</label>
+                  <input
+                    type="date"
+                    value={symptomDate}
+                    onChange={(e) => setSymptomDate(e.target.value)}
+                  />
+                  
+                  <button className="btn btn-primary" onClick={handleAddSymptom}>
+                    {editingIndex !== null ? 'Update Symptom' : 'Add Symptom'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button className="btn btn-secondary" onClick={() => setShowModal(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default HealthTracker
