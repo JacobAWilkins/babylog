@@ -42,9 +42,20 @@ const ACTIVITY_TYPES = [
  * @param {Function} onAddActivity - Callback when activity is submitted
  * @param {string} selectedDate - Current selected date (YYYY-MM-DD)
  * @param {string} volumeUnit - Volume unit preference ('ml' or 'oz')
+ * @param {Function} onVolumeUnitChange - Callback to toggle volume unit
+ * @param {string} temperatureUnit - Temperature unit preference ('F' or 'C')
+ * @param {Function} onTemperatureUnitChange - Callback to toggle temperature unit
  * @param {string} preSelectedType - Pre-selected activity type (e.g., from clicking a stat card)
  */
-const ActivityForm = forwardRef(function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz', preSelectedType }, ref) {
+const ActivityForm = forwardRef(function ActivityForm({ 
+  onAddActivity, 
+  selectedDate, 
+  volumeUnit = 'oz', 
+  onVolumeUnitChange,
+  temperatureUnit = 'F',
+  onTemperatureUnitChange,
+  preSelectedType 
+}, ref) {
   // Form state - type-specific fields
   const [type, setType] = useState(preSelectedType || 'feeding')
   const [amount, setAmount] = useState('')
@@ -156,7 +167,17 @@ const ActivityForm = forwardRef(function ActivityForm({ onAddActivity, selectedD
 
       {(type === 'feeding' || type === 'breastfeeding') && (
         <div className="form-section">
-          <label>Amount ({volumeUnit}) {type === 'breastfeeding' ? '(optional - just for notes)' : ''}</label>
+          <div className="label-with-toggle">
+            <label>Amount ({volumeUnit}) {type === 'breastfeeding' ? '(optional - just for notes)' : ''}</label>
+            <button
+              type="button"
+              className="unit-toggle"
+              onClick={() => onVolumeUnitChange && onVolumeUnitChange(volumeUnit === 'oz' ? 'ml' : 'oz')}
+              title="Toggle unit"
+            >
+              {volumeUnit === 'oz' ? 'Switch to ml' : 'Switch to oz'}
+            </button>
+          </div>
           <input
             type="number"
             min="0"
@@ -170,7 +191,17 @@ const ActivityForm = forwardRef(function ActivityForm({ onAddActivity, selectedD
 
       {type === 'pumping' && (
         <div className="form-section">
-          <label>Amount ({volumeUnit})</label>
+          <div className="label-with-toggle">
+            <label>Amount ({volumeUnit})</label>
+            <button
+              type="button"
+              className="unit-toggle"
+              onClick={() => onVolumeUnitChange && onVolumeUnitChange(volumeUnit === 'oz' ? 'ml' : 'oz')}
+              title="Toggle unit"
+            >
+              {volumeUnit === 'oz' ? 'Switch to ml' : 'Switch to oz'}
+            </button>
+          </div>
           <input
             type="number"
             min="0"
@@ -222,13 +253,23 @@ const ActivityForm = forwardRef(function ActivityForm({ onAddActivity, selectedD
 
       {type === 'temperature' && (
         <div className="form-section">
-          <label>Temperature (°F)</label>
+          <div className="label-with-toggle">
+            <label>Temperature (°{temperatureUnit})</label>
+            <button
+              type="button"
+              className="unit-toggle"
+              onClick={() => onTemperatureUnitChange && onTemperatureUnitChange(temperatureUnit === 'F' ? 'C' : 'F')}
+              title="Toggle unit"
+            >
+              {temperatureUnit === 'F' ? 'Switch to °C' : 'Switch to °F'}
+            </button>
+          </div>
           <input
             type="number"
-            min="95"
-            max="105"
+            min={temperatureUnit === 'F' ? '95' : '35'}
+            max={temperatureUnit === 'F' ? '105' : '41'}
             step="0.1"
-            placeholder="e.g., 98.6"
+            placeholder={temperatureUnit === 'F' ? 'e.g., 98.6' : 'e.g., 37.0'}
             value={temperature}
             onChange={(e) => setTemperature(e.target.value)}
             required
