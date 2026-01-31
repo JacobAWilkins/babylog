@@ -124,7 +124,7 @@
   display: grid;
   grid-template-columns: 350px 1fr;
   gap: 28px;
-  align-items: start;
+  align-items: stretch;
   margin-bottom: 32px;
 }
 

@@ -1,5 +1,6 @@
 .baby-profile {
   margin-bottom: 0;
+  height: 100%;
 }
 
 .profile-container {
@@ -12,6 +13,7 @@
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-md);
   transition: var(--transition);
+  height: 100%;
 }
 
 .profile-container:hover {
