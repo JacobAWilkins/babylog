@@ -51,6 +51,7 @@ function App() {
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
+  const hasInitialized = useRef(false)  // Track if we've loaded from localStorage
 
   // ============================================
   // INITIALIZATION - Load from localStorage
@@ -121,6 +122,10 @@ function App() {
     if (savedNotifications) {
       setEnableNotifications(JSON.parse(savedNotifications))
     }
+
+    // Mark that we've finished initializing
+    hasInitialized.current = true
+    console.log('Initialization complete')
   }, [])
 
   // ============================================
@@ -137,8 +142,12 @@ function App() {
     localStorage.setItem('volumeUnit', volumeUnit)
   }, [volumeUnit])
 
-  // Save baby name
+  // Save baby name (but skip the initial render to avoid overwriting localStorage)
   useEffect(() => {
+    if (!hasInitialized.current) {
+      console.log('Skipping babyName save - still initializing')
+      return
+    }
     console.log('babyName useEffect triggered:', babyName)
     localStorage.setItem('babyName', babyName)
     console.log('Confirmed saved to localStorage:', localStorage.getItem('babyName'))
