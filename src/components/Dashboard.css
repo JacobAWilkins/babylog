@@ -1,3 +1,16 @@
+.dashboard {
+  background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
+  transition: var(--transition);
+}
+
+.dashboard:hover {
+  box-shadow: var(--shadow-lg);
+}
+
 .dashboard-title {
   font-size: 24px;
   font-weight: 700;
