@@ -267,14 +267,20 @@ function App() {
   }
 
   /**
-   * Complete setup process and store baby name
+   * Complete setup process and store baby name and birth date
    * @param {string} name - Baby's name
+   * @param {string} birthDate - Baby's birth date
    */
-  const handleSetupComplete = (name) => {
-    console.log('handleSetupComplete called with:', name)
+  const handleSetupComplete = (name, birthDate) => {
+    console.log('handleSetupComplete called with:', name, birthDate)
     setBabyName(name)
     localStorage.setItem('babyName', name)
     console.log('Saved baby name to localStorage:', name)
+    if (birthDate) {
+      setBabyBirthDate(birthDate)
+      localStorage.setItem('babyBirthDate', birthDate)
+      console.log('Saved baby birth date to localStorage:', birthDate)
+    }
     setIsSetupMode(false)
   }
 
@@ -396,11 +402,12 @@ function App() {
 
 function SetupForm({ onComplete }) {
   const [name, setName] = useState('')
+  const [birthDate, setBirthDate] = useState('')
 
   const handleSubmit = (e) => {
     e.preventDefault()
     if (name.trim()) {
-      onComplete(name.trim())
+      onComplete(name.trim(), birthDate)
     }
   }
 
@@ -412,6 +419,12 @@ function SetupForm({ onComplete }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         autoFocus
+      />
+      <input
+        type="date"
+        value={birthDate}
+        onChange={(e) => setBirthDate(e.target.value)}
+        placeholder="Birth date (optional)"
       />
       <button type="submit" className="btn btn-primary">Get Started</button>
     </form>
