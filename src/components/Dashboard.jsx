@@ -76,7 +76,10 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
 
   return (
     <div className="dashboard">
-      <h2 className="dashboard-title">Today's Summary - {formatDate(selectedDate)}</h2>
+      <div className="dashboard-header">
+        <h2 className="dashboard-title">Summary</h2>
+        <p className="dashboard-date">{formatDate(selectedDate)}</p>
+      </div>
       <div className="stats-grid">
         <StatCard
           icon="🍼"
