@@ -11,6 +11,31 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
     return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
   }
 
+  // Calculate time since last activity of a given type
+  const getTimeSinceLastActivity = (activityType) => {
+    const allActivities = activities.filter(a => a.type === activityType)
+    if (allActivities.length === 0) return null
+
+    // Get the most recent activity
+    const lastActivity = allActivities.reduce((latest, current) => {
+      const latestTime = new Date(latest.date + 'T' + (latest.time || '00:00'))
+      const currentTime = new Date(current.date + 'T' + (current.time || '00:00'))
+      return currentTime > latestTime ? current : latest
+    })
+
+    const lastTime = new Date(lastActivity.date + 'T' + (lastActivity.time || '00:00'))
+    const now = new Date()
+    const diffMs = now - lastTime
+    const diffMinutes = Math.floor(diffMs / 60000)
+    const diffHours = Math.floor(diffMs / 3600000)
+    const diffDays = Math.floor(diffMs / 86400000)
+
+    if (diffMinutes < 1) return 'Just now'
+    if (diffMinutes < 60) return `${diffMinutes}m ago`
+    if (diffHours < 24) return `${diffHours}h ago`
+    return `${diffDays}d ago`
+  }
+
   // Calculate stats for selected date
   const stats = {
     feedings: todayActivities.filter(a => a.type === 'feeding').length,
@@ -41,7 +66,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           icon="🍼"
           label="Feedings"
           value={stats.feedings}
-          subText={`${displayMilk}${volumeUnit} total`}
+          subText={`${displayMilk}${volumeUnit} total • ${getTimeSinceLastActivity('feeding') || 'Never'}`}
           color="primary"
           onClick={() => onCardClick && onCardClick('feeding')}
         />
@@ -49,7 +74,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           icon="🩷"
           label="Diaper Changes"
           value={stats.diaperChanges}
-          subText={stats.diaperChanges > 0 ? 'Keep going!' : 'None yet'}
+          subText={`${getTimeSinceLastActivity('diaper') || 'Never'}`}
           color="secondary"
           onClick={() => onCardClick && onCardClick('diaper')}
         />
@@ -57,7 +82,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           icon="💪"
           label="Milk Pumped"
           value={`${displayPumpedMilk}${volumeUnit}`}
-          subText={stats.pumpedMilk > 0 ? 'Great job!' : 'None yet'}
+          subText={`${getTimeSinceLastActivity('pumping') || 'Never'}`}
           color="accent"
           onClick={() => onCardClick && onCardClick('pumping')}
         />
@@ -65,7 +90,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           icon="😴"
           label="Sleep"
           value={sleepHours > 0 ? `${sleepHours}h ${sleepMins}m` : `${sleepMins}m`}
-          subText="Total sleep time"
+          subText={`${getTimeSinceLastActivity('sleep') || 'Never'}`}
           color="info"
           onClick={() => onCardClick && onCardClick('sleep')}
         />
@@ -74,7 +99,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             icon="🌡️"
             label="Temperature"
             value={`${stats.temperature}°F`}
-            subText={parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}
+            subText={`${getTimeSinceLastActivity('temperature') || 'Never'} • ${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}`}
             color="warning"
             onClick={() => onCardClick && onCardClick('temperature')}
           />
@@ -84,7 +109,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             icon="⚖️"
             label="Weight"
             value={`${stats.weight}lbs`}
-            subText="Last recorded"
+            subText={`${getTimeSinceLastActivity('weight') || 'Never'}`}
             color="success"
             onClick={() => onCardClick && onCardClick('weight')}
           />
