@@ -114,44 +114,6 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
     setTime(new Date().toTimeString().slice(0, 5))
   }
 
-  /**
-   * TimeWheel component
-   * Renders hour and minute selects. On mobile, native selects show a picker wheel.
-   * Keeps time in HH:MM format to match existing logic elsewhere in the app.
-   */
-  const TimeWheel = ({ time, onChange }) => {
-    const [hh, mm] = (time || '00:00').split(':')
-
-    const handleHour = (e) => {
-      const newH = e.target.value.padStart(2, '0')
-      onChange(`${newH}:${mm}`)
-    }
-
-    const handleMinute = (e) => {
-      const newM = e.target.value.padStart(2, '0')
-      onChange(`${hh}:${newM}`)
-    }
-
-    return (
-      <div className="time-wheel">
-        <select className="time-select time-hour" value={hh} onChange={handleHour} aria-label="Hour">
-          {Array.from({ length: 24 }).map((_, i) => {
-            const v = String(i).padStart(2, '0')
-            return <option key={v} value={v}>{v}</option>
-          })}
-        </select>
-
-        <select className="time-select time-minute" value={mm} onChange={handleMinute} aria-label="Minute">
-          {Array.from({ length: 12 }).map((_, i) => {
-            const val = i * 5
-            const v = String(val).padStart(2, '0')
-            return <option key={v} value={v}>{v}</option>
-          })}
-        </select>
-      </div>
-    )
-  }
-
   const activityType = ACTIVITY_TYPES.find(a => a.id === type)
 
   return (
@@ -177,7 +139,12 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
 
       <div className="form-section">
         <label>Time</label>
-        <TimeWheel time={time} onChange={setTime} />
+        <input
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          required
+        />
       </div>
 
       {(type === 'feeding' || type === 'breastfeeding') && (

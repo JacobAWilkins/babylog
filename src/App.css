@@ -1,15 +1,21 @@
 :root {
-  /* Default Light Theme */
-  --primary-color: #ff69b4;
-  --primary-color-light: rgba(255, 105, 180, 0.1);
+  /* Modern Sleek Theme */
+  --primary-color: #ff6b9d;
+  --primary-light: #ff85b8;
+  --primary-dark: #ff4081;
+  --primary-color-light: rgba(255, 107, 157, 0.08);
   --bg-primary: #ffffff;
-  --bg-secondary: #f9f9f9;
-  --bg-tertiary: #f5f5f5;
-  --text-primary: #333333;
-  --text-secondary: #999999;
-  --border-color: #eeeeee;
-  --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  --secondary-color: #ff85c0;
+  --bg-secondary: #f8fafc;
+  --bg-tertiary: #f0f4f8;
+  --text-primary: #1a2332;
+  --text-secondary: #7f8c8d;
+  --border-color: #dde5f0;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.16);
+  --secondary-color: #c06c84;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 * {
@@ -18,97 +24,106 @@
 
 .app {
   min-height: 100vh;
-  background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+  background: linear-gradient(135deg, #fafbfc 0%, #f0f4f8 50%, #f5e6f0 100%);
   display: flex;
   flex-direction: column;
 }
 
 .app-header {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  background: linear-gradient(135deg, #ff6b9d 0%, #c06c84 50%, #6c5b7b 100%);
   color: white;
-  padding: 20px;
+  padding: 28px 32px;
   text-align: center;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-xl);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .app-header h1 {
-  font-size: 28px;
+  font-size: 32px;
   margin: 0;
   flex: 1;
   color: white;
+  font-weight: 700;
+  letter-spacing: -0.5px;
 }
 
 .header-actions {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
 }
 
 .btn-settings,
 .btn-analytics {
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: white;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
   cursor: pointer;
   font-size: 18px;
-  transition: all 0.3s ease;
+  transition: var(--transition);
+  backdrop-filter: blur(10px);
 }
 
 .btn-settings:hover,
 .btn-analytics:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.25);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
 }
 
 .unit-selector {
   display: flex;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.15);
-  padding: 4px;
-  border-radius: 8px;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 6px;
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
 }
 
 .unit-btn {
-  padding: 8px 12px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  padding: 8px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
   background: transparent;
   color: white;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  transition: all 0.3s ease;
+  transition: var(--transition);
 }
 
 .unit-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(1.05);
 }
 
 .unit-btn.active {
   background: rgba(255, 255, 255, 0.3);
   border-color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .app-main {
   flex: 1;
-  padding: 20px;
+  padding: 32px 24px;
   overflow-y: auto;
 }
 
 .container {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
 .controls-section {
   display: flex;
-  gap: 15px;
-  margin: 20px 0;
+  gap: 16px;
+  margin: 28px 0;
   align-items: center;
   flex-wrap: wrap;
 }
@@ -116,62 +131,80 @@
 .date-selector {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .date-selector label {
   font-weight: 600;
   color: var(--text-primary);
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .date-selector input {
-  padding: 10px 12px;
-  border: 2px solid var(--border-color);
-  border-radius: 8px;
+  padding: 11px 16px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
   font-size: 14px;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  transition: border-color 0.3s ease;
+  transition: var(--transition);
+  box-shadow: var(--shadow);
+  font-weight: 500;
+}
+
+.date-selector input:hover {
+  border-color: var(--primary-light);
+  box-shadow: var(--shadow-md);
 }
 
 .date-selector input:focus {
   outline: none;
   border-color: var(--primary-color);
+  box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.1), var(--shadow-md);
 }
 
 /* Buttons */
 .btn {
-  padding: 12px 24px;
+  padding: 12px 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: var(--transition);
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  letter-spacing: 0.3px;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  background: linear-gradient(135deg, #ff6b9d 0%, #c06c84 100%);
   color: white;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-lg);
 }
 
+.btn-primary:active {
+  transform: translateY(-1px);
+}
+
 .btn-secondary {
-  background: var(--bg-tertiary);
+  background: var(--bg-primary);
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-  background: var(--border-color);
+  background: var(--bg-secondary);
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-danger {
@@ -183,11 +216,36 @@
 
 .btn-danger:hover {
   background: #ff5252;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-small {
-  padding: 6px 12px;
+  padding: 8px 16px;
   font-size: 12px;
+  border-radius: 10px;
+}
+
+.btn-block {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Forms */
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield;
 }
 
 /* Setup */
@@ -200,10 +258,10 @@
 }
 
 .setup-card {
-  background: var(--bg-secondary);
-  padding: 40px;
-  border-radius: 16px;
-  box-shadow: var(--shadow);
+  background: var(--bg-primary);
+  padding: 48px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
   max-width: 500px;
   width: 100%;
   text-align: center;
@@ -213,34 +271,80 @@
 .setup-card h1 {
   font-size: 36px;
   color: var(--primary-color);
-  margin-bottom: 15px;
+  margin-bottom: 16px;
+  font-weight: 700;
 }
 
 .setup-card p {
   color: var(--text-secondary);
   font-size: 16px;
-  margin-bottom: 30px;
+  margin-bottom: 32px;
+  line-height: 1.6;
 }
 
 .setup-form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .setup-form input {
-  padding: 12px 16px;
-  border: 2px solid var(--border-color);
-  border-radius: 8px;
+  padding: 13px 16px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
   font-size: 16px;
-  background-color: var(--bg-primary);
+  background-color: var(--bg-secondary);
   color: var(--text-primary);
-  transition: border-color 0.3s ease;
+  transition: var(--transition);
+  font-weight: 500;
+}
+
+.setup-form input:hover {
+  border-color: var(--primary-light);
+  box-shadow: var(--shadow);
 }
 
 .setup-form input:focus {
   outline: none;
   border-color: var(--primary-color);
+  box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.1);
+  background-color: var(--bg-primary);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .app-header h1 {
+    font-size: 24px;
+    width: 100%;
+  }
+
+  .controls-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .date-selector {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .app-main {
+    padding: 20px 16px;
+  }
+
+  .setup-card {
+    padding: 32px 24px;
+  }
 }
 
 /* Responsive */
