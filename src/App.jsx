@@ -343,17 +343,19 @@ function App() {
 
       <main className="app-main">
         <div className="container">
-          <BabyProfile babyName={babyName} babyBirthDate={babyBirthDate} />
-          <Dashboard
-            activities={activities}
-            selectedDate={selectedDate}
-            babyName={babyName}
-            volumeUnit={volumeUnit}
-            onCardClick={(type) => {
-              setPreSelectedActivityType(type)
-              setShowForm(true)
-            }}
-          />
+          <div className="header-section">
+            <BabyProfile babyName={babyName} babyBirthDate={babyBirthDate} />
+            <Dashboard
+              activities={activities}
+              selectedDate={selectedDate}
+              babyName={babyName}
+              volumeUnit={volumeUnit}
+              onCardClick={(type) => {
+                setPreSelectedActivityType(type)
+                setShowForm(true)
+              }}
+            />
+          </div>
 
           <div className="controls-section">
             <div className="date-selector">
