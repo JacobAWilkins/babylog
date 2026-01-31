@@ -203,7 +203,7 @@
 .unit-options {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
 }
 
 .radio-label {
@@ -211,9 +211,7 @@
   align-items: center;
   gap: 16px;
   cursor: pointer;
-  padding: 12px 16px;
-  border-radius: 8px;
-  transition: background-color 0.2s ease;
+  padding: 8px 0;
 }
 
 .radio-label:hover {
@@ -226,6 +224,7 @@
   cursor: pointer;
   accent-color: var(--primary-color, #ff69b4);
   flex-shrink: 0;
+  margin: 0;
 }
 
 .radio-label span {
