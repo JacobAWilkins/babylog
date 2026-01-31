@@ -10,7 +10,22 @@
   align-items: flex-start;
 }
 
-.stat-card:hover {
+.stat-card[role="button"] {
+  cursor: pointer;
+}
+
+.stat-card[role="button"]:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+  border-left-width: 6px;
+}
+
+.stat-card[role="button"]:active {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card:not([role="button"]):hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
 }

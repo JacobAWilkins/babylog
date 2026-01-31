@@ -29,6 +29,7 @@ function App() {
   const [activities, setActivities] = useState([])  // Array of all logged activities
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])  // Currently selected date for viewing/adding activities
   const [showForm, setShowForm] = useState(false)  // Toggle for activity form visibility
+  const [preSelectedActivityType, setPreSelectedActivityType] = useState(null)  // Pre-selected activity type when clicking stat cards
 
   // Baby information state
   const [babyName, setBabyName] = useState('Baby')  // Baby's name (personalization)
@@ -324,7 +325,16 @@ function App() {
       <main className="app-main">
         <div className="container">
           <BabyProfile babyName={babyName} babyBirthDate={babyBirthDate} />
-          <Dashboard activities={activities} selectedDate={selectedDate} babyName={babyName} volumeUnit={volumeUnit} />
+          <Dashboard 
+            activities={activities} 
+            selectedDate={selectedDate} 
+            babyName={babyName} 
+            volumeUnit={volumeUnit}
+            onCardClick={(type) => {
+              setPreSelectedActivityType(type)
+              setShowForm(true)
+            }}
+          />
 
           <div className="controls-section">
             <div className="date-selector">
@@ -343,7 +353,7 @@ function App() {
             </button>
           </div>
 
-          {showForm && <ActivityForm onAddActivity={handleAddActivity} selectedDate={selectedDate} volumeUnit={volumeUnit} />}
+          {showForm && <ActivityForm onAddActivity={handleAddActivity} selectedDate={selectedDate} volumeUnit={volumeUnit} preSelectedType={preSelectedActivityType} />}
 
           <ActivityHistory
             activities={activities}

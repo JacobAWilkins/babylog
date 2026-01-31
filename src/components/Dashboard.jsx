@@ -2,7 +2,7 @@ import './Dashboard.css'
 import { mlToOz } from '../utils/analytics'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
+function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
   // Calculate stats for selected date
@@ -37,6 +37,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
           value={stats.feedings}
           subText={`${displayMilk}${volumeUnit} total`}
           color="primary"
+          onClick={() => onCardClick && onCardClick('feeding')}
         />
         <StatCard
           icon="🩷"
@@ -44,6 +45,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
           value={stats.diaperChanges}
           subText={stats.diaperChanges > 0 ? 'Keep going!' : 'None yet'}
           color="secondary"
+          onClick={() => onCardClick && onCardClick('diaper')}
         />
         <StatCard
           icon="💪"
@@ -51,6 +53,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
           value={`${displayPumpedMilk}${volumeUnit}`}
           subText={stats.pumpedMilk > 0 ? 'Great job!' : 'None yet'}
           color="accent"
+          onClick={() => onCardClick && onCardClick('pumping')}
         />
         <StatCard
           icon="😴"
@@ -58,6 +61,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
           value={sleepHours > 0 ? `${sleepHours}h ${sleepMins}m` : `${sleepMins}m`}
           subText="Total sleep time"
           color="info"
+          onClick={() => onCardClick && onCardClick('sleep')}
         />
         {stats.temperature && (
           <StatCard
@@ -66,6 +70,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
             value={`${stats.temperature}°F`}
             subText={parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}
             color="warning"
+            onClick={() => onCardClick && onCardClick('temperature')}
           />
         )}
         {stats.weight && (
@@ -75,6 +80,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz' }) {
             value={`${stats.weight}lbs`}
             subText="Last recorded"
             color="success"
+            onClick={() => onCardClick && onCardClick('weight')}
           />
         )}
       </div>

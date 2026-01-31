@@ -42,10 +42,11 @@ const ACTIVITY_TYPES = [
  * @param {Function} onAddActivity - Callback when activity is submitted
  * @param {string} selectedDate - Current selected date (YYYY-MM-DD)
  * @param {string} volumeUnit - Volume unit preference ('ml' or 'oz')
+ * @param {string} preSelectedType - Pre-selected activity type (e.g., from clicking a stat card)
  */
-function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
+function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz', preSelectedType }) {
   // Form state - type-specific fields
-  const [type, setType] = useState('feeding')
+  const [type, setType] = useState(preSelectedType || 'feeding')
   const [amount, setAmount] = useState('')
   const [duration, setDuration] = useState('')
   const [temperature, setTemperature] = useState('')
