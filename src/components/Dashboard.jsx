@@ -43,6 +43,12 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
       .filter(a => a.type === 'feeding')
       .reduce((sum, a) => sum + (parseFloat(a.amount) || 0), 0),
     diaperChanges: todayActivities.filter(a => a.type === 'diaper').length,
+    diaperTypes: {
+      wet: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'wet').length,
+      dirty: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'dirty').length,
+      mixed: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'mixed').length,
+      dry: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'dry').length,
+    },
     pumpedMilk: todayActivities
       .filter(a => a.type === 'pumping')
       .reduce((sum, a) => sum + (parseFloat(a.amount) || 0), 0),
@@ -57,6 +63,16 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
   const sleepMins = stats.sleepMinutes % 60
   const displayMilk = volumeUnit === 'oz' ? mlToOz(stats.totalMilk) : stats.totalMilk
   const displayPumpedMilk = volumeUnit === 'oz' ? mlToOz(stats.pumpedMilk) : stats.pumpedMilk
+
+  // Format diaper breakdown with emojis and counts
+  const getDiaperBreakdown = () => {
+    const parts = []
+    if (stats.diaperTypes.wet > 0) parts.push(`💧${stats.diaperTypes.wet}`)
+    if (stats.diaperTypes.dirty > 0) parts.push(`💩${stats.diaperTypes.dirty}`)
+    if (stats.diaperTypes.mixed > 0) parts.push(`🟫${stats.diaperTypes.mixed}`)
+    if (stats.diaperTypes.dry > 0) parts.push(`🏜️${stats.diaperTypes.dry}`)
+    return parts.length > 0 ? parts.join(' • ') : 'No details'
+  }
 
   return (
     <div className="dashboard">
@@ -74,7 +90,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           icon="💩"
           label="Diaper Changes"
           value={stats.diaperChanges}
-          subText={`${getTimeSinceLastActivity('diaper') || 'Never'}`}
+          subText={`${getDiaperBreakdown()} • ${getTimeSinceLastActivity('diaper') || 'Never'}`}
           color="secondary"
           onClick={() => onCardClick && onCardClick('diaper')}
         />
