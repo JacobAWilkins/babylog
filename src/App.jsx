@@ -419,13 +419,17 @@ function SetupForm({ onComplete }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         autoFocus
+        required
       />
-      <input
-        type="date"
-        value={birthDate}
-        onChange={(e) => setBirthDate(e.target.value)}
-        placeholder="Birth date (optional)"
-      />
+      <div className="input-group">
+        <label htmlFor="birth-date">Birth Date (Optional)</label>
+        <input
+          id="birth-date"
+          type="date"
+          value={birthDate}
+          onChange={(e) => setBirthDate(e.target.value)}
+        />
+      </div>
       <button type="submit" className="btn btn-primary">Get Started</button>
     </form>
   )

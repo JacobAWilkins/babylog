@@ -314,6 +314,19 @@ input[type=number] {
   gap: 16px;
 }
 
+.setup-form .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-form .input-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+
 .setup-form input {
   padding: 13px 16px;
   border: 1.5px solid var(--border-color);
