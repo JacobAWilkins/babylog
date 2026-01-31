@@ -12,7 +12,7 @@ import './Analytics.css'
 const TRACKABLE_ACTIVITIES = [
   { id: 'feeding', label: 'Bottle Feeding', icon: '🍼', metricType: 'amount' },
   { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱', metricType: 'count' },
-  { id: 'diaper', label: 'Diaper Changes', icon: '🩷', metricType: 'count' },
+  { id: 'diaper', label: 'Diaper Changes', icon: '💩', metricType: 'count' },
   { id: 'pumping', label: 'Milk Pumping', icon: '💪', metricType: 'amount' },
   { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
 ]

@@ -71,7 +71,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           onClick={() => onCardClick && onCardClick('feeding')}
         />
         <StatCard
-          icon="🩷"
+          icon="💩"
           label="Diaper Changes"
           value={stats.diaperChanges}
           subText={`${getTimeSinceLastActivity('diaper') || 'Never'}`}

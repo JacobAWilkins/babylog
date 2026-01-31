@@ -30,7 +30,7 @@ import './ActivityForm.css'
 const ACTIVITY_TYPES = [
   { id: 'feeding', label: 'Feeding (Bottle)', icon: '🍼' },
   { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱' },
-  { id: 'diaper', label: 'Diaper Change', icon: '🩷' },
+  { id: 'diaper', label: 'Diaper Change', icon: '💩' },
   { id: 'pumping', label: 'Milk Pumping', icon: '💪' },
   { id: 'sleep', label: 'Sleep', icon: '😴' },
   { id: 'temperature', label: 'Temperature', icon: '🌡️' },

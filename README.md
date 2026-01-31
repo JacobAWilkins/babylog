@@ -81,7 +81,7 @@ npm run preview
 
 - **🍼 Feeding (Bottle)** - Track bottle feedings with amount in ml
 - **🤱 Breastfeeding** - Log breastfeeding sessions
-- **🩷 Diaper Change** - Record each diaper change
+- **💩 Diaper Change** - Record each diaper change
 - **💪 Milk Pumping** - Track pumped milk amount
 - **😴 Sleep** - Log sleep duration in minutes
 - **🌡️ Temperature** - Record baby's temperature

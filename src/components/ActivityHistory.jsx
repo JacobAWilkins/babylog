@@ -4,7 +4,7 @@ import './ActivityHistory.css'
 const ACTIVITY_ICONS = {
   feeding: '🍼',
   breastfeeding: '🤱',
-  diaper: '🩷',
+  diaper: '💩',
   pumping: '💪',
   sleep: '😴',
   temperature: '🌡️',

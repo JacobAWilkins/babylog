@@ -178,7 +178,7 @@ export const getActivityIcon = (type) => {
   const icons = {
     feeding: '🍼',
     breastfeeding: '🤱',
-    diaper: '🩷',
+    diaper: '💩',
     pumping: '💪',
     sleep: '😴',
     temperature: '🌡️',
