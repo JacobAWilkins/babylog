@@ -1,7 +1,7 @@
 /**
  * App Component - Main application container
  * 
- * This is the root component of the Baby Tracker application. It manages:
+ * This is the root component of the BabyLog application. It manages:
  * - Global state for all activities, settings, and UI state
  * - Page navigation (home vs analytics)
  * - Theme and unit preferences
@@ -302,7 +302,7 @@ function App() {
       <div className="app">
         <div className="setup-container">
           <div className="setup-card">
-            <h1>Baby Tracker</h1>
+            <h1>BabyLog</h1>
             <p>Welcome! Let's get started by naming your little one.</p>
             <SetupForm onComplete={handleSetupComplete} />
           </div>
@@ -342,7 +342,7 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Baby Tracker</h1>
+        <h1>BabyLog</h1>
         <div className="header-actions">
           <button
             className="btn-analytics"

@@ -186,7 +186,7 @@
  * 
  * App (root)
  * ├── Header
- * │   ├── Title "Baby Tracker"
+ * │   ├── Title "BabyLog"
  * │   ├── Analytics Button
  * │   └── Settings Button
  * ├── SettingsModal (conditional)

@@ -270,7 +270,7 @@ function SettingsModal({
           <div className="settings-section">
             <h3>ℹ️ About</h3>
             <div className="setting-item">
-              <p className="hint">Baby Tracker v1.0.0</p>
+              <p className="hint">BabyLog v1.0.0</p>
               <p className="hint">A professional baby activity tracking application</p>
             </div>
           </div>

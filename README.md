@@ -1,4 +1,4 @@
-# 👶 Baby Tracker
+# 👶 BabyLog
 
 A simple, intuitive app for tracking your baby's daily activities including feeding, diaper changes, milk pumping, sleep, and more.
 
