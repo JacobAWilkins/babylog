@@ -47,14 +47,14 @@ const ACTIVITY_TYPES = [
  * @param {Function} onTemperatureUnitChange - Callback to toggle temperature unit
  * @param {string} preSelectedType - Pre-selected activity type (e.g., from clicking a stat card)
  */
-const ActivityForm = forwardRef(function ActivityForm({ 
-  onAddActivity, 
-  selectedDate, 
-  volumeUnit = 'oz', 
+const ActivityForm = forwardRef(function ActivityForm({
+  onAddActivity,
+  selectedDate,
+  volumeUnit = 'oz',
   onVolumeUnitChange,
   temperatureUnit = 'F',
   onTemperatureUnitChange,
-  preSelectedType 
+  preSelectedType
 }, ref) {
   // Form state - type-specific fields
   const [type, setType] = useState(preSelectedType || 'feeding')

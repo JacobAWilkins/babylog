@@ -382,15 +382,15 @@ function App() {
             </button>
           </div>
 
-          {showForm && <ActivityForm 
-            ref={formRef} 
-            onAddActivity={handleAddActivity} 
-            selectedDate={selectedDate} 
-            volumeUnit={volumeUnit} 
+          {showForm && <ActivityForm
+            ref={formRef}
+            onAddActivity={handleAddActivity}
+            selectedDate={selectedDate}
+            volumeUnit={volumeUnit}
             onVolumeUnitChange={setVolumeUnit}
             temperatureUnit={temperatureUnit}
             onTemperatureUnitChange={setTemperatureUnit}
-            preSelectedType={preSelectedActivityType} 
+            preSelectedType={preSelectedActivityType}
           />}
 
           <ActivityHistory
