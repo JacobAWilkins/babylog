@@ -39,6 +39,21 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
         if (!activity.amount) return 'Completed'
         const feedingAmount = volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount
         return `${feedingAmount}${volumeUnit}`
+      case 'diaper':
+        const diaperEmojis = {
+          wet: '💧',
+          dirty: '💩',
+          mixed: '🟫',
+          dry: '🏜️',
+        }
+        const diaperLabels = {
+          wet: 'Wet',
+          dirty: 'Dirty',
+          mixed: 'Mixed',
+          dry: 'Dry',
+        }
+        const type = activity.diaperType || 'mixed'
+        return `${diaperEmojis[type]} ${diaperLabels[type]}`
       case 'pumping':
         const pumpAmount = volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount
         return `${pumpAmount}${volumeUnit}`
