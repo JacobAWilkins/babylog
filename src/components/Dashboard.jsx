@@ -5,6 +5,12 @@ import StatCard from './StatCard'
 function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
+  // Format date for display (e.g., "Friday, January 31, 2026")
+  const formatDate = (dateString) => {
+    const date = new Date(dateString + 'T00:00:00')
+    return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  }
+
   // Calculate stats for selected date
   const stats = {
     feedings: todayActivities.filter(a => a.type === 'feeding').length,
@@ -29,7 +35,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
 
   return (
     <div className="dashboard">
-      <h2 className="dashboard-title">Today's Summary - {selectedDate}</h2>
+      <h2 className="dashboard-title">Today's Summary - {formatDate(selectedDate)}</h2>
       <div className="stats-grid">
         <StatCard
           icon="🍼"
