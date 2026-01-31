@@ -11,7 +11,7 @@
  * The app follows a React hooks pattern with centralized state management.
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import Dashboard from './components/Dashboard'
 import ActivityForm from './components/ActivityForm'
@@ -48,6 +48,9 @@ function App() {
 
   // Feature flags
   const [enableNotifications, setEnableNotifications] = useState(false)  // Notifications toggle
+
+  // Refs
+  const formRef = useRef(null)  // Ref to activity form for scrolling
 
   // ============================================
   // INITIALIZATION - Load from localStorage
@@ -147,6 +150,22 @@ function App() {
   useEffect(() => {
     localStorage.setItem('enableNotifications', JSON.stringify(enableNotifications))
   }, [enableNotifications])
+
+  // ============================================
+  // SCROLL BEHAVIOR
+  // ============================================
+
+  /**
+   * Scroll to activity form when it's opened
+   * Provides smooth scrolling for better UX
+   */
+  useEffect(() => {
+    if (showForm && formRef.current) {
+      setTimeout(() => {
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
+    }
+  }, [showForm])
 
   // ============================================
   // THEME SYSTEM
@@ -325,10 +344,10 @@ function App() {
       <main className="app-main">
         <div className="container">
           <BabyProfile babyName={babyName} babyBirthDate={babyBirthDate} />
-          <Dashboard 
-            activities={activities} 
-            selectedDate={selectedDate} 
-            babyName={babyName} 
+          <Dashboard
+            activities={activities}
+            selectedDate={selectedDate}
+            babyName={babyName}
             volumeUnit={volumeUnit}
             onCardClick={(type) => {
               setPreSelectedActivityType(type)
@@ -353,7 +372,7 @@ function App() {
             </button>
           </div>
 
-          {showForm && <ActivityForm onAddActivity={handleAddActivity} selectedDate={selectedDate} volumeUnit={volumeUnit} preSelectedType={preSelectedActivityType} />}
+          {showForm && <ActivityForm ref={formRef} onAddActivity={handleAddActivity} selectedDate={selectedDate} volumeUnit={volumeUnit} preSelectedType={preSelectedActivityType} />}
 
           <ActivityHistory
             activities={activities}

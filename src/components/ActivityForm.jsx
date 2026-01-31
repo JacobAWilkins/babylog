@@ -19,7 +19,7 @@
  * - Optional notes for any activity
  */
 
-import { useState } from 'react'
+import { useState, forwardRef } from 'react'
 import { ozToMl, mlToOz } from '../utils/analytics'
 import './ActivityForm.css'
 
@@ -44,7 +44,7 @@ const ACTIVITY_TYPES = [
  * @param {string} volumeUnit - Volume unit preference ('ml' or 'oz')
  * @param {string} preSelectedType - Pre-selected activity type (e.g., from clicking a stat card)
  */
-function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz', preSelectedType }) {
+const ActivityForm = forwardRef(function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz', preSelectedType }, ref) {
   // Form state - type-specific fields
   const [type, setType] = useState(preSelectedType || 'feeding')
   const [amount, setAmount] = useState('')
@@ -124,7 +124,7 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz', preSelec
   const activityType = ACTIVITY_TYPES.find(a => a.id === type)
 
   return (
-    <form className="activity-form" onSubmit={handleSubmit}>
+    <form ref={ref} className="activity-form" onSubmit={handleSubmit}>
       <h3>Add Activity</h3>
 
       <div className="form-section">
@@ -288,6 +288,8 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz', preSelec
       </button>
     </form>
   )
-}
+})
+
+ActivityForm.displayName = 'ActivityForm'
 
 export default ActivityForm
