@@ -44,7 +44,9 @@ function SettingsModal({
 
   const handleSave = () => {
     if (localBabyName.trim()) {
-      onBabyNameChange(localBabyName.trim())
+      const trimmedName = localBabyName.trim()
+      onBabyNameChange(trimmedName)
+      localStorage.setItem('babyName', trimmedName)
     }
     onClose()
   }
