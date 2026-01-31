@@ -26,7 +26,10 @@ function App() {
   // ============================================
 
   // Activity tracking state
-  const [activities, setActivities] = useState([])  // Array of all logged activities
+  const [activities, setActivities] = useState(() => {
+    const saved = localStorage.getItem('babyActivities')
+    return saved ? JSON.parse(saved) : []
+  })  // Array of all logged activities
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])  // Currently selected date for viewing/adding activities
   const [showForm, setShowForm] = useState(false)  // Toggle for activity form visibility
   const [preSelectedActivityType, setPreSelectedActivityType] = useState(null)  // Pre-selected activity type when clicking stat cards
@@ -66,7 +69,6 @@ function App() {
   // ============================================
 
   useEffect(() => {
-    const savedActivities = localStorage.getItem('babyActivities')
     const savedVolumeUnit = localStorage.getItem('volumeUnit')
     const savedTheme = localStorage.getItem('theme')
     const savedTemperatureUnit = localStorage.getItem('temperatureUnit')
@@ -75,15 +77,9 @@ function App() {
 
     // Log storage status for debugging
     console.log('Loading from localStorage:', {
-      activities: savedActivities ? `${JSON.parse(savedActivities).length} items` : 'none',
       babyName: localStorage.getItem('babyName') || 'not set',
       theme: savedTheme || 'default'
     })
-
-    // Restore activities from storage
-    if (savedActivities) {
-      setActivities(JSON.parse(savedActivities))
-    }
 
     // Restore unit preferences
     if (savedVolumeUnit) {
