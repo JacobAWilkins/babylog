@@ -128,7 +128,7 @@
   margin-bottom: 32px;
 }
 
-.header-section > div:first-child {
+.header-section>div:first-child {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -254,7 +254,8 @@
     margin-bottom: 24px;
   }
 }
-  justify-content: center;
+
+justify-content: center;
 }
 
 /* Forms */
