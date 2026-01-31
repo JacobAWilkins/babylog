@@ -1,0 +1,268 @@
+import { useState } from 'react'
+import {
+  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend, ResponsiveContainer, ComposedChart
+} from 'recharts'
+import {
+  aggregateByDate, getWeekDateRange, getMonthDateRange,
+  getActivityLabel, getActivityIcon
+} from '../utils/analytics'
+import './Analytics.css'
+
+const TRACKABLE_ACTIVITIES = [
+  { id: 'feeding', label: 'Bottle Feeding', icon: '🍼', metricType: 'amount' },
+  { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱', metricType: 'count' },
+  { id: 'diaper', label: 'Diaper Changes', icon: '🩷', metricType: 'count' },
+  { id: 'pumping', label: 'Milk Pumping', icon: '💪', metricType: 'amount' },
+  { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
+]
+
+function Analytics({ activities, onBack }) {
+  const [viewType, setViewType] = useState('week')
+  const [selectedActivity, setSelectedActivity] = useState('feeding')
+  const [baseDate, setBaseDate] = useState(new Date().toISOString().split('T')[0])
+
+  const dateRange = viewType === 'week'
+    ? getWeekDateRange(baseDate)
+    : getMonthDateRange(baseDate)
+
+  const chartData = aggregateByDate(activities, selectedActivity, dateRange)
+  const activityInfo = TRACKABLE_ACTIVITIES.find(a => a.id === selectedActivity)
+
+  const handlePrevious = () => {
+    const d = new Date(baseDate)
+    if (viewType === 'week') {
+      d.setDate(d.getDate() - 7)
+    } else {
+      d.setMonth(d.getMonth() - 1)
+    }
+    setBaseDate(d.toISOString().split('T')[0])
+  }
+
+  const handleNext = () => {
+    const d = new Date(baseDate)
+    if (viewType === 'week') {
+      d.setDate(d.getDate() + 7)
+    } else {
+      d.setMonth(d.getMonth() + 1)
+    }
+    setBaseDate(d.toISOString().split('T')[0])
+  }
+
+  const handleToday = () => {
+    setBaseDate(new Date().toISOString().split('T')[0])
+  }
+
+  const getChartLabel = () => {
+    const d = new Date(baseDate)
+    if (viewType === 'week') {
+      const weekStart = new Date(getWeekDateRange(baseDate).startDate)
+      const weekEnd = new Date(getWeekDateRange(baseDate).endDate)
+      const format = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+      return `Week of ${format.format(weekStart)} - ${format.format(weekEnd)}`
+    } else {
+      return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(d)
+    }
+  }
+
+  const stats = {
+    total: chartData.reduce((sum, d) => sum + d.count, 0),
+    average: chartData.length > 0 ? (chartData.reduce((sum, d) => sum + d.count, 0) / chartData.length).toFixed(1) : 0,
+    totalAmount: chartData.reduce((sum, d) => sum + d.total, 0),
+  }
+
+  return (
+    <div className="analytics">
+      <header className="analytics-header">
+        <button className="btn-back" onClick={onBack}>← Back</button>
+        <h1>📊 Analytics</h1>
+        <div className="header-spacer"></div>
+      </header>
+
+      <main className="analytics-main">
+        <div className="analytics-container">
+          {/* Activity Selection */}
+          <section className="analytics-section">
+            <h2>Select Activity</h2>
+            <div className="activity-selector">
+              {TRACKABLE_ACTIVITIES.map(activity => (
+                <button
+                  key={activity.id}
+                  className={`activity-select-btn ${selectedActivity === activity.id ? 'active' : ''}`}
+                  onClick={() => setSelectedActivity(activity.id)}
+                >
+                  <span className="icon">{activity.icon}</span>
+                  <span className="label">{activity.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Date Range Selection */}
+          <section className="analytics-section">
+            <h2>Time Period</h2>
+            <div className="date-controls">
+              <div className="view-type-selector">
+                <button
+                  className={`view-btn ${viewType === 'week' ? 'active' : ''}`}
+                  onClick={() => setViewType('week')}
+                >
+                  Weekly
+                </button>
+                <button
+                  className={`view-btn ${viewType === 'month' ? 'active' : ''}`}
+                  onClick={() => setViewType('month')}
+                >
+                  Monthly
+                </button>
+              </div>
+              <div className="date-nav">
+                <button className="btn-nav" onClick={handlePrevious}>← Prev</button>
+                <span className="date-label">{getChartLabel()}</span>
+                <button className="btn-nav" onClick={handleNext}>Next →</button>
+                <button className="btn-today" onClick={handleToday}>Today</button>
+              </div>
+            </div>
+          </section>
+
+          {/* Stats Cards */}
+          <section className="analytics-section">
+            <h2>Summary</h2>
+            <div className="stats-cards">
+              <div className="stat-card-item">
+                <div className="stat-label">Total Activities</div>
+                <div className="stat-value">{stats.total}</div>
+              </div>
+              <div className="stat-card-item">
+                <div className="stat-label">Daily Average</div>
+                <div className="stat-value">{stats.average}</div>
+              </div>
+              {activityInfo?.metricType !== 'count' && (
+                <div className="stat-card-item">
+                  <div className="stat-label">Total Amount</div>
+                  <div className="stat-value">
+                    {activityInfo?.metricType === 'amount' ? `${stats.totalAmount}ml` : `${Math.floor(stats.totalAmount)}m`}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Chart */}
+          <section className="analytics-section chart-section">
+            <h2>
+              {activityInfo?.icon} {getActivityLabel(selectedActivity)} Over Time
+            </h2>
+
+            {chartData.length === 0 ? (
+              <div className="empty-chart">
+                <p>No data available for this period</p>
+              </div>
+            ) : (
+              <div className="chart-container">
+                <ResponsiveContainer width="100%" height={400}>
+                  {activityInfo?.metricType === 'count' ? (
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
+                      <XAxis
+                        dataKey="date"
+                        stroke="#7f8c8d"
+                        tick={{ fontSize: 12 }}
+                      />
+                      <YAxis stroke="#7f8c8d" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#fff',
+                          border: '1px solid #e0e6ed',
+                          borderRadius: '8px',
+                        }}
+                      />
+                      <Bar dataKey="count" fill="#ff6b9d" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  ) : (
+                    <ComposedChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
+                      <XAxis
+                        dataKey="date"
+                        stroke="#7f8c8d"
+                        tick={{ fontSize: 12 }}
+                      />
+                      <YAxis stroke="#7f8c8d" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#fff',
+                          border: '1px solid #e0e6ed',
+                          borderRadius: '8px',
+                        }}
+                      />
+                      <Legend />
+                      <Line
+                        type="monotone"
+                        dataKey="count"
+                        stroke="#ff6b9d"
+                        name="Count"
+                        strokeWidth={2}
+                        dot={{ fill: '#ff6b9d', r: 4 }}
+                      />
+                      <Bar
+                        dataKey="total"
+                        fill="#c06c84"
+                        name={activityInfo?.metricType === 'amount' ? 'Amount (ml)' : 'Duration (min)'}
+                        radius={[8, 8, 0, 0]}
+                      />
+                    </ComposedChart>
+                  )}
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
+
+          {/* Detailed Table */}
+          <section className="analytics-section">
+            <h2>Detailed View</h2>
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Count</th>
+                    {activityInfo?.metricType !== 'count' && (
+                      <th>{activityInfo?.metricType === 'amount' ? 'Total (ml)' : 'Duration (min)'}</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {chartData.length === 0 ? (
+                    <tr>
+                      <td colSpan="3" className="empty-cell">No data available</td>
+                    </tr>
+                  ) : (
+                    chartData.map((row, idx) => (
+                      <tr key={idx} className={row.count === 0 ? 'empty-row' : ''}>
+                        <td className="date-cell">
+                          {new Date(row.date + 'T00:00:00').toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </td>
+                        <td className="count-cell">{row.count}</td>
+                        {activityInfo?.metricType !== 'count' && (
+                          <td className="amount-cell">
+                            {row.total > 0 ? row.total : '-'}
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+export default Analytics

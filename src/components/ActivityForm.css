@@ -1,0 +1,165 @@
+.activity-form {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 24px;
+}
+
+.activity-form h3 {
+  font-size: 20px;
+  color: var(--text-dark);
+  margin-bottom: 20px;
+}
+
+.form-section {
+  margin-bottom: 20px;
+}
+
+.form-section label {
+  display: block;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.form-section input,
+.form-section textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  font-family: inherit;
+
+/* TimeWheel styles - compact, scrollable selectors */
+.time-wheel {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.time-select {
+  font-size: 16px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.time-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+/* On mobile, native select elements typically open a wheel picker.
+   On desktop, these appear as dropdowns but are compact and accessible. */
+  font-size: 14px;
+  transition: border-color 0.3s ease;
+}
+
+.form-section input:focus,
+.form-section textarea:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+.form-section textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+/* Activity Types */
+.activity-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.activity-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+.activity-btn:hover {
+  border-color: var(--primary-color);
+  background: var(--light-bg);
+}
+
+.activity-btn.active {
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.activity-icon {
+  font-size: 24px;
+}
+
+.activity-label {
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Mood Selector */
+.mood-selector {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.mood-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.mood-btn:hover {
+  border-color: var(--info-color);
+}
+
+.mood-btn.active {
+  background: var(--info-color);
+  color: white;
+  border-color: var(--info-color);
+}
+
+.mood-btn span:first-child {
+  font-size: 28px;
+}
+
+/* Block Button */
+.btn-block {
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .activity-types {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mood-selector {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

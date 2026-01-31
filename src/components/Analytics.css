@@ -1,0 +1,351 @@
+.analytics {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.analytics-header {
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  color: white;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.analytics-header h1 {
+  font-size: 28px;
+  margin: 0;
+  flex: 1;
+  text-align: center;
+}
+
+.btn-back {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.btn-back:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.header-spacer {
+  width: 80px;
+}
+
+.analytics-main {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.analytics-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.analytics-section {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+.analytics-section h2 {
+  font-size: 20px;
+  color: var(--text-dark);
+  margin: 0 0 20px 0;
+  font-weight: 700;
+}
+
+/* Activity Selector */
+.activity-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.activity-select-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.activity-select-btn:hover {
+  border-color: var(--primary-color);
+  background: var(--light-bg);
+}
+
+.activity-select-btn.active {
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.activity-select-btn .icon {
+  font-size: 28px;
+}
+
+.activity-select-btn .label {
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Date Controls */
+.date-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.view-type-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.view-btn {
+  flex: 1;
+  padding: 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  color: var(--text-dark);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.view-btn:hover {
+  border-color: var(--primary-color);
+}
+
+.view-btn.active {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.date-nav {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn-nav {
+  padding: 10px 16px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  color: var(--text-dark);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 13px;
+}
+
+.btn-nav:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.date-label {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-dark);
+  min-width: 180px;
+}
+
+.btn-today {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--info-color);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 13px;
+}
+
+.btn-today:hover {
+  background: #5abaad;
+}
+
+/* Stats Cards */
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.stat-card-item {
+  background: var(--light-bg);
+  padding: 16px;
+  border-radius: 8px;
+  border-left: 4px solid var(--primary-color);
+}
+
+.stat-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-light);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+/* Chart */
+.chart-section {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+.chart-container {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+}
+
+.empty-chart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 400px;
+  color: var(--text-light);
+  font-size: 16px;
+}
+
+/* Table */
+.table-container {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.data-table thead {
+  background: var(--light-bg);
+}
+
+.data-table th {
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-dark);
+  border-bottom: 2px solid var(--border-color);
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.data-table tbody tr:hover {
+  background: var(--light-bg);
+}
+
+.data-table tbody tr.empty-row {
+  opacity: 0.6;
+}
+
+.date-cell {
+  font-weight: 500;
+  color: var(--secondary-color);
+}
+
+.count-cell,
+.amount-cell {
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.empty-cell {
+  text-align: center;
+  color: var(--text-light);
+  font-style: italic;
+}
+
+@media (max-width: 768px) {
+  .analytics-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .analytics-header h1 {
+    width: 100%;
+    order: 2;
+  }
+
+  .btn-back {
+    order: 1;
+  }
+
+  .header-spacer {
+    display: none;
+  }
+
+  .activity-selector {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .date-nav {
+    flex-direction: column;
+  }
+
+  .date-label {
+    width: 100%;
+  }
+
+  .btn-nav,
+  .btn-today {
+    flex: 1;
+  }
+
+  .stats-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .data-table {
+    font-size: 12px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 8px;
+  }
+}

@@ -1,0 +1,189 @@
+/**
+ * Analytics Utilities
+ * 
+ * This module provides:
+ * - Unit conversion functions (ml ↔ oz)
+ * - Data aggregation and analysis functions
+ * - Date range helpers for charts
+ * - Activity type labels and icons
+ * 
+ * All amounts are stored internally in ml to ensure consistency
+ */
+
+// ============================================
+// UNIT CONVERSION
+// ============================================
+
+/**
+ * Convert milliliters to fluid ounces
+ * 1 fl oz = 29.5735 ml
+ * @param {number} ml - Milliliters
+ * @returns {number} Ounces (rounded to 1 decimal)
+ */
+export const mlToOz = (ml) => (ml / 29.5735).toFixed(1)
+
+/**
+ * Convert fluid ounces to milliliters
+ * @param {number} oz - Fluid ounces
+ * @returns {number} Milliliters (rounded to 1 decimal)
+ */
+export const ozToMl = (oz) => (oz * 29.5735).toFixed(1)
+
+/**
+ * Format amount with unit suffix
+ * @param {number} ml - Amount in milliliters
+ * @param {string} unit - Display unit ('ml' or 'oz')
+ * @returns {string} Formatted string like "4.2 oz" or "120 ml"
+ */
+export const formatAmount = (ml, unit = 'oz') => {
+  if (!ml) return ''
+  const value = unit === 'oz' ? mlToOz(ml) : ml
+  return `${value}${unit}`
+}
+
+// ============================================
+// DATA AGGREGATION
+// ============================================
+
+/**
+ * Get all activities of a specific type within a date range
+ * @param {Array} activities - All activities
+ * @param {string} activityType - Type to filter by (e.g., 'feeding')
+ * @param {Object} dateRange - { startDate, endDate } in YYYY-MM-DD format
+ * @returns {Array} Filtered activities
+ */
+export const getActivityCounts = (activities, activityType, dateRange) => {
+  const { startDate, endDate } = dateRange
+  const filtered = activities.filter(a =>
+    a.type === activityType &&
+    a.date >= startDate &&
+    a.date <= endDate
+  )
+
+  return filtered
+}
+
+/**
+ * Aggregate activities by date for charting
+ * Initializes all dates in range with 0 count/total, then fills in actual data
+ * @param {Array} activities - All activities
+ * @param {string} activityType - Type to analyze
+ * @param {Object} dateRange - { startDate, endDate } in YYYY-MM-DD format
+ * @returns {Object} Object with dates as keys, containing count and total
+ */
+export const aggregateByDate = (activities, activityType, dateRange) => {
+  const { startDate, endDate } = dateRange
+  const data = {}
+
+  // Initialize all dates in range with zero values
+  const start = new Date(startDate)
+  const end = new Date(endDate)
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const dateStr = d.toISOString().split('T')[0]
+    data[dateStr] = { date: dateStr, count: 0, total: 0 }
+  }
+
+  // Filter activities by type and date range
+  const filtered = activities.filter(a =>
+    a.type === activityType &&
+    a.date >= startDate &&
+    a.date <= endDate
+  )
+
+  // Aggregate data - count activities and sum amounts/durations
+  filtered.forEach(activity => {
+    if (data[activity.date]) {
+      data[activity.date].count++
+      if (activity.amount) {
+        data[activity.date].total += parseFloat(activity.amount)
+      }
+      if (activity.duration) {
+        data[activity.date].total += parseFloat(activity.duration)
+      }
+    }
+  })
+
+  return Object.values(data).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+// ============================================
+// DATE RANGE HELPERS
+// ============================================
+
+/**
+ * Get date range for a week (Sunday-Saturday)
+ * @param {string} date - Date in YYYY-MM-DD format
+ * @returns {Object} { startDate, endDate } for the week containing this date
+ */
+export const getWeekDateRange = (date) => {
+  const d = new Date(date)
+  const day = d.getDay()
+  const diff = d.getDate() - day
+  const startDate = new Date(d.setDate(diff)).toISOString().split('T')[0]
+  const endDate = new Date(new Date(startDate).getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  return { startDate, endDate }
+}
+
+/**
+ * Get date range for a month
+ * @param {string} date - Date in YYYY-MM-DD format
+ * @returns {Object} { startDate, endDate } for the month containing this date
+ */
+export const getMonthDateRange = (date) => {
+  const d = new Date(date)
+  const startDate = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0]
+  const endDate = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0]
+  return { startDate, endDate }
+}
+
+// ============================================
+// LABEL AND ICON HELPERS
+// ============================================
+
+/**
+ * Format date for display on charts (e.g., "Jan 15")
+ * @param {string} dateStr - Date in YYYY-MM-DD format
+ * @returns {string} Formatted date string
+ */
+export const getWeekLabel = (dateStr) => {
+  const date = new Date(dateStr + 'T00:00:00')
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date)
+}
+
+/**
+ * Get human-readable label for activity type
+ * @param {string} type - Activity type
+ * @returns {string} Display label
+ */
+export const getActivityLabel = (type) => {
+  const labels = {
+    feeding: 'Bottle Feeding',
+    breastfeeding: 'Breastfeeding',
+    diaper: 'Diaper Changes',
+    pumping: 'Milk Pumping',
+    sleep: 'Sleep',
+    temperature: 'Temperature',
+    weight: 'Weight',
+    mood: 'Mood',
+  }
+  return labels[type] || type
+}
+
+/**
+ * Get emoji icon for activity type
+ * @param {string} type - Activity type
+ * @returns {string} Emoji icon
+ */
+export const getActivityIcon = (type) => {
+  const icons = {
+    feeding: '🍼',
+    breastfeeding: '🤱',
+    diaper: '🩷',
+    pumping: '💪',
+    sleep: '😴',
+    temperature: '🌡️',
+    weight: '⚖️',
+    mood: '😊',
+  }
+  return icons[type] || '📊'
+}
