@@ -65,8 +65,8 @@ function App() {
   // Health tracking state
   const [healthData, setHealthData] = useState(() => {
     const saved = localStorage.getItem('babyHealth')
-    return saved ? JSON.parse(saved) : { medications: [], allergies: [], conditions: [], symptoms: [] }
-  })  // Baby health information: medications, allergies, conditions, symptoms
+    return saved ? JSON.parse(saved) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+  })  // Baby health information: medications, allergies, conditions, symptoms, vaccines
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling

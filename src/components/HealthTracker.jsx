@@ -22,6 +22,10 @@ function HealthTracker({ healthData, onUpdateHealth }) {
   const [condition, setCondition] = useState('')
   const [conditionDiagnosed, setConditionDiagnosed] = useState('')
 
+  const [vaccineName, setVaccineName] = useState('')
+  const [vaccineGivenDate, setVaccineGivenDate] = useState(new Date().toISOString().split('T')[0])
+  const [vaccineNextDueDate, setVaccineNextDueDate] = useState('')
+
   const handleAddMedication = () => {
     if (medicationName.trim()) {
       const updatedMeds = [...(healthData.medications || [])]
@@ -135,6 +139,35 @@ function HealthTracker({ healthData, onUpdateHealth }) {
     onUpdateHealth({ ...healthData, conditions: updatedConditions })
   }
 
+  const handleAddVaccine = () => {
+    if (vaccineName.trim()) {
+      const updatedVaccines = [...(healthData.vaccines || [])]
+      if (editingIndex !== null) {
+        updatedVaccines[editingIndex] = {
+          name: vaccineName,
+          givenDate: vaccineGivenDate,
+          nextDueDate: vaccineNextDueDate,
+        }
+        setEditingIndex(null)
+      } else {
+        updatedVaccines.push({
+          name: vaccineName,
+          givenDate: vaccineGivenDate,
+          nextDueDate: vaccineNextDueDate,
+        })
+      }
+      onUpdateHealth({ ...healthData, vaccines: updatedVaccines })
+      setVaccineName('')
+      setVaccineGivenDate(new Date().toISOString().split('T')[0])
+      setVaccineNextDueDate('')
+    }
+  }
+
+  const handleRemoveVaccine = (index) => {
+    const updatedVaccines = healthData.vaccines.filter((_, i) => i !== index)
+    onUpdateHealth({ ...healthData, vaccines: updatedVaccines })
+  }
+
   const getSeverityColor = (severity) => {
     switch (severity) {
       case 'mild': return '#4CAF50'
@@ -190,6 +223,16 @@ function HealthTracker({ healthData, onUpdateHealth }) {
             <div className="health-card-content">
               <div className="health-card-count">{healthData.symptoms.length}</div>
               <div className="health-card-label">Symptoms</div>
+            </div>
+          </div>
+        )}
+
+        {healthData.vaccines && healthData.vaccines.length > 0 && (
+          <div className="health-card">
+            <div className="health-card-icon">💉</div>
+            <div className="health-card-content">
+              <div className="health-card-count">{healthData.vaccines.length}</div>
+              <div className="health-card-label">Vaccines</div>
             </div>
           </div>
         )}
@@ -296,6 +339,32 @@ function HealthTracker({ healthData, onUpdateHealth }) {
             </div>
           </div>
         )}
+
+        {healthData.vaccines && healthData.vaccines.length > 0 && (
+          <div className="health-section">
+            <h3>💉 Vaccination Records</h3>
+            <div className="health-list">
+              {healthData.vaccines.map((vaccine, idx) => (
+                <div key={idx} className="health-item">
+                  <div className="health-item-content">
+                    <div className="health-item-title">{vaccine.name}</div>
+                    <div className="health-item-meta">
+                      <span>Given: {new Date(vaccine.givenDate).toLocaleDateString()}</span>
+                      {vaccine.nextDueDate && <span>Next due: {new Date(vaccine.nextDueDate).toLocaleDateString()}</span>}
+                    </div>
+                  </div>
+                  <button
+                    className="health-item-remove"
+                    onClick={() => handleRemoveVaccine(idx)}
+                    title="Remove"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {showModal && (
@@ -330,6 +399,12 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                 onClick={() => setActiveTab('symptoms')}
               >
                 🌡️ Symptoms
+              </button>
+              <button
+                className={`health-tab ${activeTab === 'vaccines' ? 'active' : ''}`}
+                onClick={() => setActiveTab('vaccines')}
+              >
+                💉 Vaccines
               </button>
             </div>
 
@@ -447,6 +522,36 @@ function HealthTracker({ healthData, onUpdateHealth }) {
 
                   <button className="btn btn-primary" onClick={handleAddSymptom}>
                     {editingIndex !== null ? 'Update Symptom' : 'Add Symptom'}
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'vaccines' && (
+                <div className="health-form-section">
+                  <label>Vaccine Name</label>
+                  <input
+                    type="text"
+                    value={vaccineName}
+                    onChange={(e) => setVaccineName(e.target.value)}
+                    placeholder="e.g., Pfizer, Moderna, DPT, Rotavirus"
+                  />
+
+                  <label>Date Given</label>
+                  <input
+                    type="date"
+                    value={vaccineGivenDate}
+                    onChange={(e) => setVaccineGivenDate(e.target.value)}
+                  />
+
+                  <label>Next Due Date</label>
+                  <input
+                    type="date"
+                    value={vaccineNextDueDate}
+                    onChange={(e) => setVaccineNextDueDate(e.target.value)}
+                  />
+
+                  <button className="btn btn-primary" onClick={handleAddVaccine}>
+                    {editingIndex !== null ? 'Update Vaccine' : 'Add Vaccine'}
                   </button>
                 </div>
               )}
