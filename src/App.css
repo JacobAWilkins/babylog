@@ -33,7 +33,7 @@
   background: linear-gradient(135deg, #ff6b9d 0%, #c06c84 50%, #6c5b7b 100%);
   color: white;
   padding: 28px 32px;
-  text-align: center;
+  text-align: left;
   box-shadow: var(--shadow-xl);
   display: flex;
   justify-content: space-between;
@@ -45,7 +45,6 @@
 .app-header h1 {
   font-size: 32px;
   margin: 0;
-  flex: 1;
   color: white;
   font-weight: 700;
   letter-spacing: -0.5px;
