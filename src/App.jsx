@@ -66,6 +66,13 @@ function App() {
     const savedWeightUnit = localStorage.getItem('weightUnit')
     const savedNotifications = localStorage.getItem('enableNotifications')
 
+    // Log storage status for debugging
+    console.log('Loading from localStorage:', {
+      activities: savedActivities ? `${JSON.parse(savedActivities).length} items` : 'none',
+      babyName: savedBabyName || 'not set',
+      theme: savedTheme || 'default'
+    })
+
     // Restore activities from storage
     if (savedActivities) {
       setActivities(JSON.parse(savedActivities))
