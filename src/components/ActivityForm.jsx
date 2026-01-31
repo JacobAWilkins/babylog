@@ -51,6 +51,7 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
   const [temperature, setTemperature] = useState('')
   const [weight, setWeight] = useState('')
   const [mood, setMood] = useState('happy')
+  const [diaperType, setDiaperType] = useState('mixed')
   const [notes, setNotes] = useState('')
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5))
 
@@ -101,6 +102,10 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
     if (type === 'mood') {
       activity.mood = mood
     }
+    // Diaper: Store diaper type (wet, dirty, mixed, dry)
+    if (type === 'diaper') {
+      activity.diaperType = diaperType
+    }
 
     // Send activity to parent component
     onAddActivity(activity)
@@ -110,6 +115,7 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
     setDuration('')
     setTemperature('')
     setWeight('')
+    setDiaperType('mixed')
     setNotes('')
     setTime(new Date().toTimeString().slice(0, 5))
   }
@@ -188,6 +194,28 @@ function ActivityForm({ onAddActivity, selectedDate, volumeUnit = 'oz' }) {
             onChange={(e) => setDuration(e.target.value)}
             required
           />
+        </div>
+      )}
+
+      {type === 'diaper' && (
+        <div className="form-section">
+          <label>Diaper Type</label>
+          <div className="diaper-selector">
+            {['wet', 'dirty', 'mixed', 'dry'].map(dt => (
+              <button
+                key={dt}
+                type="button"
+                className={`diaper-btn ${diaperType === dt ? 'active' : ''}`}
+                onClick={() => setDiaperType(dt)}
+              >
+                {dt === 'wet' && '💧'}
+                {dt === 'dirty' && '💩'}
+                {dt === 'mixed' && '💧💩'}
+                {dt === 'dry' && '✨'}
+                <span>{dt.charAt(0).toUpperCase() + dt.slice(1)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

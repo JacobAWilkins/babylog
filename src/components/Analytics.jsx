@@ -148,6 +148,62 @@ function Analytics({ activities, onBack }) {
             </div>
           </section>
 
+          {/* Diaper Breakdown - Only show for diaper activity */}
+          {selectedActivity === 'diaper' && (
+            <section className="analytics-section">
+              <h2>Diaper Type Breakdown</h2>
+              <div className="diaper-breakdown">
+                {(() => {
+                  const filtered = activities.filter(a =>
+                    a.type === 'diaper' &&
+                    a.date >= dateRange.startDate &&
+                    a.date <= dateRange.endDate
+                  )
+                  const counts = {
+                    wet: filtered.filter(a => a.diaperType === 'wet').length,
+                    dirty: filtered.filter(a => a.diaperType === 'dirty').length,
+                    mixed: filtered.filter(a => a.diaperType === 'mixed').length,
+                    dry: filtered.filter(a => a.diaperType === 'dry').length,
+                  }
+                  const total = filtered.length
+
+                  return (
+                    <div className="breakdown-items">
+                      {[
+                        { type: 'wet', label: 'Wet', emoji: '💧', color: '#4ecdc4' },
+                        { type: 'dirty', label: 'Dirty', emoji: '💩', color: '#ff9999' },
+                        { type: 'mixed', label: 'Mixed', emoji: '💧💩', color: '#ffb366' },
+                        { type: 'dry', label: 'Dry', emoji: '✨', color: '#b3d9ff' },
+                      ].map(item => (
+                        <div key={item.type} className="breakdown-item">
+                          <div className="breakdown-header">
+                            <span className="breakdown-emoji">{item.emoji}</span>
+                            <span className="breakdown-label">{item.label}</span>
+                          </div>
+                          <div className="breakdown-stats">
+                            <div className="breakdown-count">{counts[item.type]}</div>
+                            <div className="breakdown-bar">
+                              <div
+                                className="breakdown-fill"
+                                style={{
+                                  width: total > 0 ? `${(counts[item.type] / total) * 100}%` : '0%',
+                                  backgroundColor: item.color,
+                                }}
+                              />
+                            </div>
+                            <div className="breakdown-percent">
+                              {total > 0 ? `${((counts[item.type] / total) * 100).toFixed(1)}%` : '0%'}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })()}
+              </div>
+            </section>
+          )}
+
           {/* Chart */}
           <section className="analytics-section chart-section">
             <h2>
