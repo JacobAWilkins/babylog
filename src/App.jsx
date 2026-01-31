@@ -34,13 +34,14 @@ function App() {
   // Baby information state
   const [babyName, setBabyName] = useState(() => {
     const saved = localStorage.getItem('babyName')
-    return saved || 'Baby'
+    return saved || ''  // Empty string if no saved name (so setup screen appears)
   })  // Baby's name (personalization)
   const [babyBirthDate, setBabyBirthDate] = useState(() => {
     return localStorage.getItem('babyBirthDate') || ''
   })  // Baby's birth date (YYYY-MM-DD format)
   const [isSetupMode, setIsSetupMode] = useState(() => {
     const saved = localStorage.getItem('babyName')
+    console.log('isSetupMode initializing, saved babyName:', saved)
     return !saved  // Only in setup mode if no baby name saved
   })  // First-time user setup screen
 

@@ -107,7 +107,7 @@ function BabyProfile({ babyName, babyBirthDate, onImageUpdate }) {
         </div>
 
         <div className="profile-info">
-          <h2 className="baby-name">{babyName}</h2>
+          <h2 className="baby-name">{babyName || 'Your Baby'}</h2>
           {age && (
             <div className="age-display">
               <div className="age-label">Age</div>
