@@ -32,9 +32,17 @@ function App() {
   const [preSelectedActivityType, setPreSelectedActivityType] = useState(null)  // Pre-selected activity type when clicking stat cards
 
   // Baby information state
-  const [babyName, setBabyName] = useState('Baby')  // Baby's name (personalization)
-  const [babyBirthDate, setBabyBirthDate] = useState('')  // Baby's birth date (YYYY-MM-DD format)
-  const [isSetupMode, setIsSetupMode] = useState(false)  // First-time user setup screen
+  const [babyName, setBabyName] = useState(() => {
+    const saved = localStorage.getItem('babyName')
+    return saved || 'Baby'
+  })  // Baby's name (personalization)
+  const [babyBirthDate, setBabyBirthDate] = useState(() => {
+    return localStorage.getItem('babyBirthDate') || ''
+  })  // Baby's birth date (YYYY-MM-DD format)
+  const [isSetupMode, setIsSetupMode] = useState(() => {
+    const saved = localStorage.getItem('babyName')
+    return !saved  // Only in setup mode if no baby name saved
+  })  // First-time user setup screen
 
   // UI state
   const [currentPage, setCurrentPage] = useState('home')  // Current page: 'home' or 'analytics'
@@ -51,7 +59,6 @@ function App() {
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
-  const hasInitialized = useRef(false)  // Track if we've loaded from localStorage
 
   // ============================================
   // INITIALIZATION - Load from localStorage
@@ -59,10 +66,8 @@ function App() {
 
   useEffect(() => {
     const savedActivities = localStorage.getItem('babyActivities')
-    const savedBabyName = localStorage.getItem('babyName')
     const savedVolumeUnit = localStorage.getItem('volumeUnit')
     const savedTheme = localStorage.getItem('theme')
-    const savedBabyBirthDate = localStorage.getItem('babyBirthDate')
     const savedTemperatureUnit = localStorage.getItem('temperatureUnit')
     const savedWeightUnit = localStorage.getItem('weightUnit')
     const savedNotifications = localStorage.getItem('enableNotifications')
@@ -70,29 +75,13 @@ function App() {
     // Log storage status for debugging
     console.log('Loading from localStorage:', {
       activities: savedActivities ? `${JSON.parse(savedActivities).length} items` : 'none',
-      babyName: savedBabyName || 'not set',
+      babyName: localStorage.getItem('babyName') || 'not set',
       theme: savedTheme || 'default'
-    })
-    console.log('Full localStorage contents:', {
-      babyName: localStorage.getItem('babyName'),
-      babyActivities: localStorage.getItem('babyActivities') ? 'exists' : 'missing',
-      theme: localStorage.getItem('theme'),
-      volumeUnit: localStorage.getItem('volumeUnit')
     })
 
     // Restore activities from storage
     if (savedActivities) {
       setActivities(JSON.parse(savedActivities))
-    }
-
-    // Restore baby name and exit setup mode if name exists
-    if (savedBabyName && savedBabyName.trim()) {
-      console.log('Setting baby name to:', savedBabyName)
-      setBabyName(savedBabyName)
-      setIsSetupMode(false)
-    } else {
-      console.log('No baby name found, entering setup mode')
-      setIsSetupMode(true)
     }
 
     // Restore unit preferences
@@ -107,10 +96,6 @@ function App() {
       applyTheme('light')
     }
 
-    if (savedBabyBirthDate) {
-      setBabyBirthDate(savedBabyBirthDate)
-    }
-
     if (savedTemperatureUnit) {
       setTemperatureUnit(savedTemperatureUnit)
     }
@@ -122,10 +107,6 @@ function App() {
     if (savedNotifications) {
       setEnableNotifications(JSON.parse(savedNotifications))
     }
-
-    // Mark that we've finished initializing
-    hasInitialized.current = true
-    console.log('Initialization complete')
   }, [])
 
   // ============================================
@@ -142,15 +123,10 @@ function App() {
     localStorage.setItem('volumeUnit', volumeUnit)
   }, [volumeUnit])
 
-  // Save baby name (but skip the initial render to avoid overwriting localStorage)
+  // Save baby name
   useEffect(() => {
-    if (!hasInitialized.current) {
-      console.log('Skipping babyName save - still initializing')
-      return
-    }
-    console.log('babyName useEffect triggered:', babyName)
+    console.log('Saving baby name to localStorage:', babyName)
     localStorage.setItem('babyName', babyName)
-    console.log('Confirmed saved to localStorage:', localStorage.getItem('babyName'))
   }, [babyName])
 
   // Save theme and apply CSS variables for styling
