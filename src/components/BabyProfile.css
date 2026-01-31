@@ -63,6 +63,14 @@
   justify-content: center;
   transition: var(--transition);
   box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.profile-photo-wrapper:hover .btn-change-photo,
+.profile-photo-wrapper:hover .btn-remove-photo {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .btn-change-photo {
