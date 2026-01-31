@@ -139,7 +139,9 @@ function App() {
 
   // Save baby name
   useEffect(() => {
+    console.log('babyName useEffect triggered:', babyName)
     localStorage.setItem('babyName', babyName)
+    console.log('Confirmed saved to localStorage:', localStorage.getItem('babyName'))
   }, [babyName])
 
   // Save theme and apply CSS variables for styling
@@ -283,7 +285,10 @@ function App() {
    * @param {string} name - Baby's name
    */
   const handleSetupComplete = (name) => {
+    console.log('handleSetupComplete called with:', name)
     setBabyName(name)
+    localStorage.setItem('babyName', name)
+    console.log('Saved baby name to localStorage:', name)
     setIsSetupMode(false)
   }
 
