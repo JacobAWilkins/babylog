@@ -316,6 +316,25 @@ function App() {
     return <Analytics activities={activities} onBack={() => setCurrentPage('home')} />
   }
 
+  // Show health tracker page if user clicked health button
+  if (currentPage === 'health') {
+    return (
+      <div className="app">
+        <header className="app-header">
+          <button className="btn-back" onClick={() => setCurrentPage('home')}>← Back</button>
+          <h1>💊 Health & Medical</h1>
+          <div className="header-spacer"></div>
+        </header>
+        <main className="app-main">
+          <HealthTracker
+            healthData={healthData}
+            onUpdateHealth={setHealthData}
+          />
+        </main>
+      </div>
+    )
+  }
+
   // ============================================
   // MAIN APP RENDER
   // ============================================
@@ -331,6 +350,13 @@ function App() {
             title="View Analytics"
           >
             📊
+          </button>
+          <button
+            className="btn-health"
+            onClick={() => setCurrentPage('health')}
+            title="View Health Info"
+          >
+            💊
           </button>
           <button
             className="btn-settings"
@@ -410,11 +436,6 @@ function App() {
             selectedDate={selectedDate}
             onDeleteActivity={handleDeleteActivity}
             volumeUnit={volumeUnit}
-          />
-
-          <HealthTracker
-            healthData={healthData}
-            onUpdateHealth={setHealthData}
           />
         </div>
       </main>

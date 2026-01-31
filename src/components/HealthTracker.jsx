@@ -5,20 +5,20 @@ function HealthTracker({ healthData, onUpdateHealth }) {
   const [showModal, setShowModal] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
   const [editingIndex, setEditingIndex] = useState(null)
-  
+
   // Form states
   const [medicationName, setMedicationName] = useState('')
   const [medicationDosage, setMedicationDosage] = useState('')
   const [medicationFrequency, setMedicationFrequency] = useState('daily')
   const [medicationStartDate, setMedicationStartDate] = useState('')
-  
+
   const [symptom, setSymptom] = useState('')
   const [symptomSeverity, setSymptomSeverity] = useState('mild')
   const [symptomDate, setSymptomDate] = useState(new Date().toISOString().split('T')[0])
-  
+
   const [allergy, setAllergy] = useState('')
   const [allergyReaction, setAllergyReaction] = useState('')
-  
+
   const [condition, setCondition] = useState('')
   const [conditionDiagnosed, setConditionDiagnosed] = useState('')
 
@@ -136,7 +136,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
   }
 
   const getSeverityColor = (severity) => {
-    switch(severity) {
+    switch (severity) {
       case 'mild': return '#4CAF50'
       case 'moderate': return '#FF9800'
       case 'severe': return '#F44336'
@@ -163,7 +163,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
             </div>
           </div>
         )}
-        
+
         {healthData.allergies && healthData.allergies.length > 0 && (
           <div className="health-card">
             <div className="health-card-icon">⚠️</div>
@@ -173,7 +173,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
             </div>
           </div>
         )}
-        
+
         {healthData.conditions && healthData.conditions.length > 0 && (
           <div className="health-card">
             <div className="health-card-icon">🏥</div>
@@ -183,7 +183,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
             </div>
           </div>
         )}
-        
+
         {healthData.symptoms && healthData.symptoms.length > 0 && (
           <div className="health-card">
             <div className="health-card-icon">🌡️</div>
@@ -343,7 +343,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     onChange={(e) => setMedicationName(e.target.value)}
                     placeholder="e.g., Ibuprofen"
                   />
-                  
+
                   <label>Dosage</label>
                   <input
                     type="text"
@@ -351,7 +351,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     onChange={(e) => setMedicationDosage(e.target.value)}
                     placeholder="e.g., 100mg"
                   />
-                  
+
                   <label>Frequency</label>
                   <select value={medicationFrequency} onChange={(e) => setMedicationFrequency(e.target.value)}>
                     <option value="once">Once</option>
@@ -360,14 +360,14 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     <option value="three-times-daily">Three Times Daily</option>
                     <option value="as-needed">As Needed</option>
                   </select>
-                  
+
                   <label>Start Date</label>
                   <input
                     type="date"
                     value={medicationStartDate}
                     onChange={(e) => setMedicationStartDate(e.target.value)}
                   />
-                  
+
                   <button className="btn btn-primary" onClick={handleAddMedication}>
                     {editingIndex !== null ? 'Update Medication' : 'Add Medication'}
                   </button>
@@ -383,7 +383,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     onChange={(e) => setAllergy(e.target.value)}
                     placeholder="e.g., Peanuts, Dairy, Penicillin"
                   />
-                  
+
                   <label>Reaction</label>
                   <input
                     type="text"
@@ -391,7 +391,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     onChange={(e) => setAllergyReaction(e.target.value)}
                     placeholder="e.g., Rash, Anaphylaxis"
                   />
-                  
+
                   <button className="btn btn-primary" onClick={handleAddAllergy}>
                     {editingIndex !== null ? 'Update Allergy' : 'Add Allergy'}
                   </button>
@@ -407,14 +407,14 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     onChange={(e) => setCondition(e.target.value)}
                     placeholder="e.g., Eczema, Reflux, Jaundice"
                   />
-                  
+
                   <label>Diagnosed Date</label>
                   <input
                     type="date"
                     value={conditionDiagnosed}
                     onChange={(e) => setConditionDiagnosed(e.target.value)}
                   />
-                  
+
                   <button className="btn btn-primary" onClick={handleAddCondition}>
                     {editingIndex !== null ? 'Update Condition' : 'Add Condition'}
                   </button>
@@ -430,21 +430,21 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                     onChange={(e) => setSymptom(e.target.value)}
                     placeholder="e.g., Cough, Fever, Diarrhea"
                   />
-                  
+
                   <label>Severity</label>
                   <select value={symptomSeverity} onChange={(e) => setSymptomSeverity(e.target.value)}>
                     <option value="mild">Mild</option>
                     <option value="moderate">Moderate</option>
                     <option value="severe">Severe</option>
                   </select>
-                  
+
                   <label>Date</label>
                   <input
                     type="date"
                     value={symptomDate}
                     onChange={(e) => setSymptomDate(e.target.value)}
                   />
-                  
+
                   <button className="btn btn-primary" onClick={handleAddSymptom}>
                     {editingIndex !== null ? 'Update Symptom' : 'Add Symptom'}
                   </button>
