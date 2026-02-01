@@ -423,25 +423,27 @@ function App() {
 
           <div className="controls-section">
             <label className="date-label">Select Date:</label>
-            <div className="date-selector">
-              <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">
-                ‹
-              </button>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-              />
-              <button className="btn-nav-next" onClick={handleNextDay} title="Next day">
-                ›
+            <div className="controls-row">
+              <div className="date-selector">
+                <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">
+                  ‹
+                </button>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                />
+                <button className="btn-nav-next" onClick={handleNextDay} title="Next day">
+                  ›
+                </button>
+              </div>
+              <button
+                className="btn btn-primary"
+                onClick={() => setShowForm(!showForm)}
+              >
+                {showForm ? '✕ Cancel' : '+ Add Activity'}
               </button>
             </div>
-            <button
-              className="btn btn-primary"
-              onClick={() => setShowForm(!showForm)}
-            >
-              {showForm ? '✕ Cancel' : '+ Add Activity'}
-            </button>
           </div>
 
           {showForm && <ActivityForm
