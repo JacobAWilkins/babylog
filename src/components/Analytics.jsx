@@ -88,52 +88,55 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
     <div className="analytics">
       <header className="analytics-header">
         <button className="btn-back" onClick={onBack}>← Back</button>
-        <h1>📊 Analytics</h1>
+        <h2>📊 Analytics</h2>
         <div className="header-spacer"></div>
       </header>
 
       <main className="analytics-main">
         <div className="analytics-container">
-          {/* Activity Selection */}
+          {/* Activity Selection & Time Period */}
           <section className="analytics-section">
-            <h2>Select Activity</h2>
-            <div className="activity-selector">
-              {TRACKABLE_ACTIVITIES.map(activity => (
-                <button
-                  key={activity.id}
-                  className={`activity-select-btn ${selectedActivity === activity.id ? 'active' : ''}`}
-                  onClick={() => setSelectedActivity(activity.id)}
-                >
-                  <span className="icon">{activity.icon}</span>
-                  <span className="label">{activity.label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* Date Range Selection */}
-          <section className="analytics-section">
-            <h2>Time Period</h2>
-            <div className="date-controls">
-              <div className="view-type-selector">
-                <button
-                  className={`view-btn ${viewType === 'week' ? 'active' : ''}`}
-                  onClick={() => setViewType('week')}
-                >
-                  Weekly
-                </button>
-                <button
-                  className={`view-btn ${viewType === 'month' ? 'active' : ''}`}
-                  onClick={() => setViewType('month')}
-                >
-                  Monthly
-                </button>
+            <div className="controls-grid">
+              <div className="control-group">
+                <h3>Select Activity</h3>
+                <div className="activity-selector">
+                  {TRACKABLE_ACTIVITIES.map(activity => (
+                    <button
+                      key={activity.id}
+                      className={`activity-select-btn ${selectedActivity === activity.id ? 'active' : ''}`}
+                      onClick={() => setSelectedActivity(activity.id)}
+                    >
+                      <span className="icon">{activity.icon}</span>
+                      <span className="label">{activity.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="date-nav">
-                <button className="btn-nav" onClick={handlePrevious}>← Prev</button>
-                <span className="date-label">{getChartLabel()}</span>
-                <button className="btn-nav" onClick={handleNext}>Next →</button>
-                <button className="btn-today" onClick={handleToday}>Today</button>
+
+              <div className="control-group">
+                <h3>Time Period</h3>
+                <div className="date-controls">
+                  <div className="view-type-selector">
+                    <button
+                      className={`view-btn ${viewType === 'week' ? 'active' : ''}`}
+                      onClick={() => setViewType('week')}
+                    >
+                      Weekly
+                    </button>
+                    <button
+                      className={`view-btn ${viewType === 'month' ? 'active' : ''}`}
+                      onClick={() => setViewType('month')}
+                    >
+                      Monthly
+                    </button>
+                  </div>
+                  <div className="date-nav">
+                    <button className="btn-nav" onClick={handlePrevious}>← Prev</button>
+                    <span className="date-label">{getChartLabel()}</span>
+                    <button className="btn-nav" onClick={handleNext}>Next →</button>
+                    <button className="btn-today" onClick={handleToday}>Today</button>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
