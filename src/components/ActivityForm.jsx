@@ -28,14 +28,14 @@ import './ActivityForm.css'
  * Used to render activity selection buttons
  */
 const ACTIVITY_TYPES = [
-  { id: 'feeding', label: 'Feeding (Bottle)', icon: '🍼' },
-  { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱' },
-  { id: 'diaper', label: 'Diaper Change', icon: '💩' },
-  { id: 'pumping', label: 'Milk Pumping', icon: '💪' },
-  { id: 'sleep', label: 'Sleep', icon: '😴' },
-  { id: 'temperature', label: 'Temperature', icon: '🌡️' },
-  { id: 'weight', label: 'Weight', icon: '⚖️' },
-  { id: 'mood', label: 'Mood', icon: '😊' },
+  { id: 'feeding', label: 'Feeding (Bottle)', emoji: '🍼' },
+  { id: 'breastfeeding', label: 'Breastfeeding', emoji: '🤱' },
+  { id: 'diaper', label: 'Diaper Change', emoji: '💩' },
+  { id: 'pumping', label: 'Milk Pumping', emoji: '💪' },
+  { id: 'sleep', label: 'Sleep', emoji: '😴' },
+  { id: 'temperature', label: 'Temperature', emoji: '🌡️' },
+  { id: 'weight', label: 'Weight', emoji: '⚖️' },
+  { id: 'mood', label: 'Mood', emoji: '😊' },
 ]
 
 /**
@@ -148,7 +148,7 @@ const ActivityForm = forwardRef(function ActivityForm({
               className={`activity-btn ${type === a.id ? 'active' : ''}`}
               onClick={() => setType(a.id)}
             >
-              <span className="activity-icon">{a.icon}</span>
+              <span className="activity-icon">{a.emoji}</span>
               <span className="activity-label">{a.label}</span>
             </button>
           ))}
@@ -240,10 +240,12 @@ const ActivityForm = forwardRef(function ActivityForm({
                 className={`diaper-btn ${diaperType === dt ? 'active' : ''}`}
                 onClick={() => setDiaperType(dt)}
               >
-                {dt === 'wet' && '💧'}
-                {dt === 'dirty' && '💩'}
-                {dt === 'mixed' && '💧💩'}
-                {dt === 'dry' && '✨'}
+                <span className="diaper-emoji">
+                  {dt === 'wet' && '💧'}
+                  {dt === 'dirty' && '💩'}
+                  {dt === 'mixed' && '💧💩'}
+                  {dt === 'dry' && '✨'}
+                </span>
                 <span>{dt.charAt(0).toUpperCase() + dt.slice(1)}</span>
               </button>
             ))}
@@ -303,10 +305,12 @@ const ActivityForm = forwardRef(function ActivityForm({
                 className={`mood-btn ${mood === m ? 'active' : ''}`}
                 onClick={() => setMood(m)}
               >
-                {m === 'happy' && '😊'}
-                {m === 'calm' && '😌'}
-                {m === 'fussy' && '😤'}
-                {m === 'sleeping' && '😴'}
+                <span className="mood-emoji">
+                  {m === 'happy' && '😊'}
+                  {m === 'calm' && '😌'}
+                  {m === 'fussy' && '😤'}
+                  {m === 'sleeping' && '😴'}
+                </span>
                 <span>{m.charAt(0).toUpperCase() + m.slice(1)}</span>
               </button>
             ))}
