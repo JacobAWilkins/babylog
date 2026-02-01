@@ -82,6 +82,8 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
     total: chartData.reduce((sum, d) => sum + d.count, 0),
     average: chartData.length > 0 ? (chartData.reduce((sum, d) => sum + d.count, 0) / chartData.length).toFixed(1) : 0,
     totalAmount: chartData.reduce((sum, d) => sum + d.total, 0),
+    maxAmount: chartData.length > 0 ? Math.max(...chartData.map(d => d.total)) : 0,
+    minAmount: chartData.filter(d => d.total > 0).length > 0 ? Math.min(...chartData.filter(d => d.total > 0).map(d => d.total)) : 0,
   }
 
   return (
@@ -98,7 +100,7 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
           <section className="analytics-section">
             <div className="controls-grid">
               <div className="control-group">
-                <h3>Select Activity</h3>
+                <h3>Activity</h3>
                 <div className="activity-selector">
                   {TRACKABLE_ACTIVITIES.map(activity => (
                     <button
@@ -156,12 +158,26 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                   <div className="stat-value">{stats.average}</div>
                 </div>
                 {activityInfo?.metricType !== 'count' && (
-                  <div className="stat-card-item">
-                    <div className="stat-label">Total Amount</div>
-                    <div className="stat-value">
-                      {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.totalAmount)}${volumeUnitLabel}` : `${Math.floor(stats.totalAmount)}m`}
+                  <>
+                    <div className="stat-card-item">
+                      <div className="stat-label">Total Amount</div>
+                      <div className="stat-value">
+                        {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.totalAmount)}${volumeUnitLabel}` : `${Math.floor(stats.totalAmount)}m`}
+                      </div>
                     </div>
-                  </div>
+                    <div className="stat-card-item">
+                      <div className="stat-label">Max Daily Amount</div>
+                      <div className="stat-value">
+                        {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.maxAmount)}${volumeUnitLabel}` : `${Math.floor(stats.maxAmount)}m`}
+                      </div>
+                    </div>
+                    <div className="stat-card-item">
+                      <div className="stat-label">Min Daily Amount</div>
+                      <div className="stat-value">
+                        {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.minAmount)}${volumeUnitLabel}` : `${Math.floor(stats.minAmount)}m`}
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
             </section>
@@ -179,61 +195,61 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
               ) : (
                 <div className="chart-container">
                   <ResponsiveContainer width="100%" height={300}>
-                  {activityInfo?.metricType === 'count' ? (
-                    <BarChart data={displayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
-                      <XAxis
-                        dataKey="date"
-                        stroke="#7f8c8d"
-                        tick={{ fontSize: 12 }}
-                      />
-                      <YAxis stroke="#7f8c8d" />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#fff',
-                          border: '1px solid #e0e6ed',
-                          borderRadius: '8px',
-                        }}
-                      />
-                      <Bar dataKey="count" fill="#ff6b9d" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  ) : (
-                    <ComposedChart data={displayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
-                      <XAxis
-                        dataKey="date"
-                        stroke="#7f8c8d"
-                        tick={{ fontSize: 12 }}
-                      />
-                      <YAxis stroke="#7f8c8d" />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#fff',
-                          border: '1px solid #e0e6ed',
-                          borderRadius: '8px',
-                        }}
-                      />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="count"
-                        stroke="#ff6b9d"
-                        name="Count"
-                        strokeWidth={2}
-                        dot={{ fill: '#ff6b9d', r: 4 }}
-                      />
-                      <Bar
-                        dataKey="total"
-                        fill="#c06c84"
-                        name={activityInfo?.metricType === 'amount' ? `Amount (${volumeUnitLabel})` : 'Duration (min)'}
-                        radius={[8, 8, 0, 0]}
-                      />
-                    </ComposedChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
+                    {activityInfo?.metricType === 'count' ? (
+                      <BarChart data={displayChartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
+                        <XAxis
+                          dataKey="date"
+                          stroke="#7f8c8d"
+                          tick={{ fontSize: 12 }}
+                        />
+                        <YAxis stroke="#7f8c8d" />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#fff',
+                            border: '1px solid #e0e6ed',
+                            borderRadius: '8px',
+                          }}
+                        />
+                        <Bar dataKey="count" fill="#ff6b9d" radius={[8, 8, 0, 0]} />
+                      </BarChart>
+                    ) : (
+                      <ComposedChart data={displayChartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
+                        <XAxis
+                          dataKey="date"
+                          stroke="#7f8c8d"
+                          tick={{ fontSize: 12 }}
+                        />
+                        <YAxis stroke="#7f8c8d" />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#fff',
+                            border: '1px solid #e0e6ed',
+                            borderRadius: '8px',
+                          }}
+                        />
+                        <Legend />
+                        <Line
+                          type="monotone"
+                          dataKey="count"
+                          stroke="#ff6b9d"
+                          name="Count"
+                          strokeWidth={2}
+                          dot={{ fill: '#ff6b9d', r: 4 }}
+                        />
+                        <Bar
+                          dataKey="total"
+                          fill="#c06c84"
+                          name={activityInfo?.metricType === 'amount' ? `Amount (${volumeUnitLabel})` : 'Duration (min)'}
+                          radius={[8, 8, 0, 0]}
+                        />
+                      </ComposedChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </section>
           </div>
 
           {/* Diaper Breakdown - Only show for diaper activity */}
@@ -247,6 +263,25 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                     a.date >= dateRange.startDate &&
                     a.date <= dateRange.endDate
                   )
+
+                  // Calculate daily stats for each diaper type
+                  const getDailyStats = (diaperType) => {
+                    const dailyCount = {}
+                    filtered.filter(a => a.diaperType === diaperType).forEach(a => {
+                      if (!dailyCount[a.date]) {
+                        dailyCount[a.date] = 0
+                      }
+                      dailyCount[a.date]++
+                    })
+                    const counts = Object.values(dailyCount)
+                    return {
+                      total: counts.reduce((sum, c) => sum + c, 0),
+                      average: counts.length > 0 ? (counts.reduce((sum, c) => sum + c, 0) / counts.length).toFixed(1) : 0,
+                      max: counts.length > 0 ? Math.max(...counts) : 0,
+                      min: counts.length > 0 ? Math.min(...counts) : 0,
+                    }
+                  }
+
                   const counts = {
                     wet: filtered.filter(a => a.diaperType === 'wet').length,
                     dirty: filtered.filter(a => a.diaperType === 'dirty').length,
@@ -262,29 +297,39 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                         { type: 'dirty', label: 'Dirty', emoji: '💩', color: '#ff9999' },
                         { type: 'mixed', label: 'Mixed', emoji: '💧💩', color: '#ffb366' },
                         { type: 'dry', label: 'Dry', emoji: '✨', color: '#b3d9ff' },
-                      ].map(item => (
-                        <div key={item.type} className="breakdown-item">
-                          <div className="breakdown-header">
-                            <span className="breakdown-emoji">{item.emoji}</span>
-                            <span className="breakdown-label">{item.label}</span>
-                          </div>
-                          <div className="breakdown-stats">
-                            <div className="breakdown-count">{counts[item.type]}</div>
-                            <div className="breakdown-bar">
-                              <div
-                                className="breakdown-fill"
-                                style={{
-                                  width: total > 0 ? `${(counts[item.type] / total) * 100}%` : '0%',
-                                  backgroundColor: item.color,
-                                }}
-                              />
+                      ].map(item => {
+                        const stats = getDailyStats(item.type)
+                        return (
+                          <div key={item.type} className="breakdown-item">
+                            <div className="breakdown-header">
+                              <span className="breakdown-emoji">{item.emoji}</span>
+                              <span className="breakdown-label">{item.label}</span>
                             </div>
-                            <div className="breakdown-percent">
-                              {total > 0 ? `${((counts[item.type] / total) * 100).toFixed(1)}%` : '0%'}
+                            <div className="breakdown-stats">
+                              <div className="breakdown-count">{counts[item.type]}</div>
+                              <div className="breakdown-bar">
+                                <div
+                                  className="breakdown-fill"
+                                  style={{
+                                    width: total > 0 ? `${(counts[item.type] / total) * 100}%` : '0%',
+                                    backgroundColor: item.color,
+                                  }}
+                                />
+                              </div>
+                              <div className="breakdown-percent">
+                                {total > 0 ? `${((counts[item.type] / total) * 100).toFixed(1)}%` : '0%'}
+                              </div>
                             </div>
+                            {counts[item.type] > 0 && (
+                              <div className="diaper-stats-mini">
+                                <span className="stat-mini">Avg: {stats.average}</span>
+                                <span className="stat-mini">Max: {stats.max}</span>
+                                <span className="stat-mini">Min: {stats.min}</span>
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )
                 })()}
