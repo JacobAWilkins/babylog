@@ -121,45 +121,51 @@ function Auth() {
 
           {error && <div className="auth-error">{error}</div>}
           {message && <div className="auth-message">{message}</div>}
-{isSignUp && (
-          <div className="auth-legal-section">
-            <label className="legal-checkbox-auth">
-              <input
-                type="checkbox"
-                checked={acceptedPrivacy}
-                onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-              />
-              <span>
-                I accept the{' '}
-                <button
-                  type="button"
-                  className="legal-link"
-                  onClick={() => setShowPrivacyModal(true)}
-                >
-                  Privacy Policy
-                </button>
-              </span>
-            </label>
 
-            <label className="legal-checkbox-auth">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-              />
-              <span>
-                I accept the{' '}
-                <button
-                  type="button"
-                  className="legal-link"
-                  onClick={() => setShowTermsModal(true)}
-                >
-                  Terms of Service
-                </button>
-              </span>
-            </label>
-          </div>
-        )}
+          {isSignUp && (
+            <div className="auth-legal-section">
+              <label className="legal-checkbox-auth">
+                <input
+                  type="checkbox"
+                  checked={acceptedPrivacy}
+                  onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                />
+                <span>
+                  I accept the{' '}
+                  <button
+                    type="button"
+                    className="legal-link"
+                    onClick={() => setShowPrivacyModal(true)}
+                  >
+                    Privacy Policy
+                  </button>
+                </span>
+              </label>
+
+              <label className="legal-checkbox-auth">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                />
+                <span>
+                  I accept the{' '}
+                  <button
+                    type="button"
+                    className="legal-link"
+                    onClick={() => setShowTermsModal(true)}
+                  >
+                    Terms of Service
+                  </button>
+                </span>
+              </label>
+            </div>
+          )}
+
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
+          </button>
+        </form>
 
         <button
           type="button"
@@ -194,13 +200,7 @@ function Auth() {
           setShowTermsModal(false)
         }}
         type="terms"
-      / setError('')
-            setMessage('')
-          }}
-        >
-          {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
-        </button>
-      </div>
+      />
     </div>
   )
 }
