@@ -171,6 +171,14 @@
   align-items: flex-start;
 }
 
+.controls-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+}
+
 .date-label {
   font-weight: 600;
   color: var(--text-primary);
