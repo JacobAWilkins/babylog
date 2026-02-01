@@ -8,13 +8,14 @@ import {
   getActivityLabel, getActivityIcon
 } from '../utils/analytics'
 import './Analytics.css'
+import { FiDroplet, FiHeart, FiActivity, FiZap, FiMoon } from 'react-icons/fi'
 
 const TRACKABLE_ACTIVITIES = [
-  { id: 'feeding', label: 'Bottle Feeding', icon: '🍼', metricType: 'amount' },
-  { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱', metricType: 'count' },
-  { id: 'diaper', label: 'Diaper Changes', icon: '💩', metricType: 'count' },
-  { id: 'pumping', label: 'Milk Pumping', icon: '💪', metricType: 'amount' },
-  { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
+  { id: 'feeding', label: 'Bottle Feeding', Icon: FiDroplet, metricType: 'amount' },
+  { id: 'breastfeeding', label: 'Breastfeeding', Icon: FiHeart, metricType: 'count' },
+  { id: 'diaper', label: 'Diaper Changes', Icon: FiActivity, metricType: 'count' },
+  { id: 'pumping', label: 'Milk Pumping', Icon: FiZap, metricType: 'amount' },
+  { id: 'sleep', label: 'Sleep', Icon: FiMoon, metricType: 'duration' },
 ]
 
 function Analytics({ activities, volumeUnit = 'oz', onBack }) {
@@ -108,7 +109,7 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                       className={`activity-select-btn ${selectedActivity === activity.id ? 'active' : ''}`}
                       onClick={() => setSelectedActivity(activity.id)}
                     >
-                      <span className="icon">{activity.icon}</span>
+                      <activity.Icon size={18} className="icon" />
                       <span className="label">{activity.label}</span>
                     </button>
                   ))}

@@ -22,20 +22,21 @@
 import { useState, forwardRef } from 'react'
 import { ozToMl, mlToOz } from '../utils/analytics'
 import './ActivityForm.css'
+import { FiDroplet, FiHeart, FiActivity, FiZap, FiMoon, FiThermometer, FiTrendingUp, FiSmile } from 'react-icons/fi'
 
 /**
  * Available activity types with icons
  * Used to render activity selection buttons
  */
 const ACTIVITY_TYPES = [
-  { id: 'feeding', label: 'Feeding (Bottle)', emoji: '🍼' },
-  { id: 'breastfeeding', label: 'Breastfeeding', emoji: '🤱' },
-  { id: 'diaper', label: 'Diaper Change', emoji: '💩' },
-  { id: 'pumping', label: 'Milk Pumping', emoji: '💪' },
-  { id: 'sleep', label: 'Sleep', emoji: '😴' },
-  { id: 'temperature', label: 'Temperature', emoji: '🌡️' },
-  { id: 'weight', label: 'Weight', emoji: '⚖️' },
-  { id: 'mood', label: 'Mood', emoji: '😊' },
+  { id: 'feeding', label: 'Feeding (Bottle)', Icon: FiDroplet },
+  { id: 'breastfeeding', label: 'Breastfeeding', Icon: FiHeart },
+  { id: 'diaper', label: 'Diaper Change', Icon: FiActivity },
+  { id: 'pumping', label: 'Milk Pumping', Icon: FiZap },
+  { id: 'sleep', label: 'Sleep', Icon: FiMoon },
+  { id: 'temperature', label: 'Temperature', Icon: FiThermometer },
+  { id: 'weight', label: 'Weight', Icon: FiTrendingUp },
+  { id: 'mood', label: 'Mood', Icon: FiSmile },
 ]
 
 /**
@@ -148,7 +149,7 @@ const ActivityForm = forwardRef(function ActivityForm({
               className={`activity-btn ${type === a.id ? 'active' : ''}`}
               onClick={() => setType(a.id)}
             >
-              <span className="activity-icon">{a.emoji}</span>
+              <a.Icon size={20} className="activity-icon" />
               <span className="activity-label">{a.label}</span>
             </button>
           ))}
