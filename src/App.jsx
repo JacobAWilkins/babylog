@@ -422,7 +422,6 @@ function App() {
           </div>
 
           <div className="controls-section">
-            <label className="date-label">Select Date:</label>
             <div className="controls-row">
               <div className="date-selector">
                 <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">
@@ -441,7 +440,7 @@ function App() {
                 className="btn btn-primary"
                 onClick={() => setShowForm(!showForm)}
               >
-                {showForm ? '✕ Cancel' : '+ Add Activity'}
+                {showShow ? '✕ Cancel' : '+ Add Activity'}
               </button>
             </div>
           </div>
