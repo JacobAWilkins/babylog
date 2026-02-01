@@ -11,7 +11,7 @@ import './Analytics.css'
 
 const TRACKABLE_ACTIVITIES = [
   { id: 'feeding', label: 'Bottle Feeding', icon: '🍼', metricType: 'amount' },
-  { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱', metricType: 'count' },
+  { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱', metricType: 'duration' },
   { id: 'diaper', label: 'Diaper Changes', icon: '💩', metricType: 'count' },
   { id: 'pumping', label: 'Milk Pumping', icon: '💪', metricType: 'amount' },
   { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
@@ -84,6 +84,7 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
     totalAmount: chartData.reduce((sum, d) => sum + d.total, 0),
     maxAmount: chartData.length > 0 ? Math.max(...chartData.map(d => d.total)) : 0,
     minAmount: chartData.filter(d => d.total > 0).length > 0 ? Math.min(...chartData.filter(d => d.total > 0).map(d => d.total)) : 0,
+    averageAmount: chartData.filter(d => d.total > 0).length > 0 ? (chartData.filter(d => d.total > 0).reduce((sum, d) => sum + d.total, 0) / chartData.filter(d => d.total > 0).length).toFixed(1) : 0,
   }
 
   return (
@@ -175,6 +176,12 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                       <div className="stat-label">Min Daily Amount</div>
                       <div className="stat-value">
                         {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.minAmount)}${volumeUnitLabel}` : `${Math.floor(stats.minAmount)}m`}
+                      </div>
+                    </div>
+                    <div className="stat-card-item">
+                      <div className="stat-label">Avg Daily Amount</div>
+                      <div className="stat-value">
+                        {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.averageAmount)}${volumeUnitLabel}` : `${Math.floor(stats.averageAmount)}m`}
                       </div>
                     </div>
                   </>

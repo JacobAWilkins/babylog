@@ -2,7 +2,7 @@ import './Dashboard.css'
 import { mlToOz } from '../utils/analytics'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick }) {
+function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick, pinnedActivities = ['feeding', 'diaper', 'pumping', 'sleep'], onCustomize }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
   // Format date for display (e.g., "Friday, January 31, 2026")
@@ -79,41 +79,60 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
       <div className="dashboard-header">
         <h2 className="dashboard-title">Summary</h2>
         <p className="dashboard-date">{formatDate(selectedDate)}</p>
+        <button className="btn-customize" onClick={onCustomize} title="Customize dashboard">⚙️</button>
       </div>
       <div className="stats-grid">
-        <StatCard
-          icon="🍼"
-          label="Feedings"
-          value={stats.feedings}
-          subText={`${displayMilk}${volumeUnit} total • ${getTimeSinceLastActivity('feeding') || 'Never'}`}
-          color="primary"
-          onClick={() => onCardClick && onCardClick('feeding')}
-        />
-        <StatCard
-          icon="💩"
-          label="Diaper Changes"
-          value={stats.diaperChanges}
-          subText={`${getDiaperBreakdown()} • ${getTimeSinceLastActivity('diaper') || 'Never'}`}
-          color="secondary"
-          onClick={() => onCardClick && onCardClick('diaper')}
-        />
-        <StatCard
-          icon="💪"
-          label="Milk Pumped"
-          value={`${displayPumpedMilk}${volumeUnit}`}
-          subText={`${getTimeSinceLastActivity('pumping') || 'Never'}`}
-          color="accent"
-          onClick={() => onCardClick && onCardClick('pumping')}
-        />
-        <StatCard
-          icon="😴"
-          label="Sleep"
-          value={sleepHours > 0 ? `${sleepHours}h ${sleepMins}m` : `${sleepMins}m`}
-          subText={`${getTimeSinceLastActivity('sleep') || 'Never'}`}
-          color="info"
-          onClick={() => onCardClick && onCardClick('sleep')}
-        />
-        {stats.temperature && (
+        {pinnedActivities.includes('feeding') && (
+          <StatCard
+            icon="🍼"
+            label="Feedings"
+            value={stats.feedings}
+            subText={`${displayMilk}${volumeUnit} total • ${getTimeSinceLastActivity('feeding') || 'Never'}`}
+            color="primary"
+            onClick={() => onCardClick && onCardClick('feeding')}
+          />
+        )}
+        {pinnedActivities.includes('diaper') && (
+          <StatCard
+            icon="💩"
+            label="Diaper Changes"
+            value={stats.diaperChanges}
+            subText={`${getDiaperBreakdown()} • ${getTimeSinceLastActivity('diaper') || 'Never'}`}
+            color="secondary"
+            onClick={() => onCardClick && onCardClick('diaper')}
+          />
+        )}
+        {pinnedActivities.includes('pumping') && (
+          <StatCard
+            icon="💪"
+            label="Milk Pumped"
+            value={`${displayPumpedMilk}${volumeUnit}`}
+            subText={`${getTimeSinceLastActivity('pumping') || 'Never'}`}
+            color="accent"
+            onClick={() => onCardClick && onCardClick('pumping')}
+          />
+        )}
+        {pinnedActivities.includes('sleep') && (
+          <StatCard
+            icon="😴"
+            label="Sleep"
+            value={sleepHours > 0 ? `${sleepHours}h ${sleepMins}m` : `${sleepMins}m`}
+            subText={`${getTimeSinceLastActivity('sleep') || 'Never'}`}
+            color="info"
+            onClick={() => onCardClick && onCardClick('sleep')}
+          />
+        )}
+        {pinnedActivities.includes('breastfeeding') && (
+          <StatCard
+            icon="🤱"
+            label="Breastfeeding"
+            value={`${todayActivities.filter(a => a.type === 'breastfeeding').reduce((sum, a) => sum + (parseFloat(a.leftDuration || 0) + parseFloat(a.rightDuration || 0)), 0) || 0}m`}
+            subText={`${todayActivities.filter(a => a.type === 'breastfeeding').length} session(s) • ${getTimeSinceLastActivity('breastfeeding') || 'Never'}`}
+            color="secondary"
+            onClick={() => onCardClick && onCardClick('breastfeeding')}
+          />
+        )}
+        {pinnedActivities.includes('temperature') && stats.temperature && (
           <StatCard
             icon="🌡️"
             label="Temperature"
@@ -123,7 +142,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             onClick={() => onCardClick && onCardClick('temperature')}
           />
         )}
-        {stats.weight && (
+        {pinnedActivities.includes('weight') && stats.weight && (
           <StatCard
             icon="⚖️"
             label="Weight"

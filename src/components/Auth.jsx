@@ -24,6 +24,12 @@ function Auth() {
       return
     }
 
+    // Check if sign up requires legal agreement
+    if (isSignUp && (!acceptedPrivacy || !acceptedTerms)) {
+      setError('You must accept the Privacy Policy and Terms of Service to create an account.')
+      return
+    }
+
     setLoading(true)
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({

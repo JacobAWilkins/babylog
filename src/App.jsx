@@ -23,6 +23,7 @@ import HealthTracker from './components/HealthTracker'
 import Auth from './components/Auth'
 import BabySelector from './components/BabySelector'
 import AddBabyModal from './components/AddBabyModal'
+import DashboardCustomizer from './components/DashboardCustomizer'
 import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 
@@ -38,7 +39,12 @@ function App() {
   const [babies, setBabies] = useState(() => {
     const saved = localStorage.getItem('babies')
     if (saved) {
-      return JSON.parse(saved)
+      const parsedBabies = JSON.parse(saved)
+      // Migration: Add pinnedActivities to babies that don't have it
+      return parsedBabies.map(baby => ({
+        ...baby,
+        pinnedActivities: baby.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']
+      }))
     }
     // Migration: Check for legacy single-baby data
     const legacyName = localStorage.getItem('babyName')
@@ -56,7 +62,8 @@ function App() {
         birthDate: legacyBirthDate || '',
         photoUrl: legacyImage || '',
         activities: legacyActivities ? JSON.parse(legacyActivities) : [],
-        healthData: legacyHealth ? JSON.parse(legacyHealth) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+        healthData: legacyHealth ? JSON.parse(legacyHealth) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+        pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
       }]
     }
     return []
@@ -85,6 +92,7 @@ function App() {
   // UI state
   const [currentPage, setCurrentPage] = useState('home')  // Current page: 'home' or 'analytics'
   const [showSettings, setShowSettings] = useState(false)  // Settings modal visibility
+  const [showDashboardCustomizer, setShowDashboardCustomizer] = useState(false)  // Dashboard customizer modal visibility
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
 
   // Auth state
@@ -484,7 +492,8 @@ function App() {
       birthDate: birthDate || '',
       photoUrl: photoUrl || '',
       activities: [],
-      healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+      healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+      pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
     }
 
     setBabies([newBaby])
@@ -506,7 +515,8 @@ function App() {
       birthDate: birthDate,
       photoUrl: photoUrl || '',
       activities: [],
-      healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+      healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+      pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
     }
 
     setBabies([...babies, newBaby])
@@ -553,6 +563,26 @@ function App() {
     setBabies(babies.map(baby =>
       baby.id === activeBabyId
         ? { ...baby, photoUrl: photoUrl || '' }
+        : baby
+    ))
+  }
+
+  const handleUpdateHealthData = (newHealthData) => {
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, healthData: newHealthData }
+        : baby
+    ))
+  }
+
+  const handleUpdatePinnedActivities = (pinnedActivities) => {
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, pinnedActivities: pinnedActivities }
         : baby
     ))
   }
@@ -736,6 +766,14 @@ function App() {
         onAddBaby={handleAddBaby}
       />
 
+      {showDashboardCustomizer && (
+        <DashboardCustomizer
+          pinnedActivities={activeBaby?.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']}
+          onSave={handleUpdatePinnedActivities}
+          onClose={() => setShowDashboardCustomizer(false)}
+        />
+      )}
+
       <main className="app-main">
         <div className="container">
           <div className="header-section">
@@ -750,10 +788,12 @@ function App() {
               selectedDate={selectedDate}
               babyName={babyName}
               volumeUnit={volumeUnit}
+              pinnedActivities={activeBaby?.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']}
               onCardClick={(type) => {
                 setPreSelectedActivityType(type)
                 setShowForm(true)
               }}
+              onCustomize={() => setShowDashboardCustomizer(true)}
             />
           </div>
 

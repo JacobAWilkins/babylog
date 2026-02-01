@@ -21,6 +21,7 @@
 
 import { useState, forwardRef } from 'react'
 import { ozToMl, mlToOz } from '../utils/analytics'
+import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
 
 /**
@@ -66,6 +67,30 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [diaperType, setDiaperType] = useState('mixed')
   const [notes, setNotes] = useState('')
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5))
+  const [showTimer, setShowTimer] = useState(false)
+
+  // Left/Right breast tracking for breastfeeding and pumping
+  const [leftDuration, setLeftDuration] = useState('')
+  const [rightDuration, setRightDuration] = useState('')
+  const [leftAmount, setLeftAmount] = useState('')
+  const [rightAmount, setRightAmount] = useState('')
+
+  const handleTimerSave = (timerData) => {
+    // Set the left/right duration and amount from timer
+    if (timerData.leftDuration) {
+      setLeftDuration(Math.ceil(timerData.leftDuration / 60))
+    }
+    if (timerData.rightDuration) {
+      setRightDuration(Math.ceil(timerData.rightDuration / 60))
+    }
+    if (timerData.leftAmount !== undefined) {
+      setLeftAmount(timerData.leftAmount)
+    }
+    if (timerData.rightAmount !== undefined) {
+      setRightAmount(timerData.rightAmount)
+    }
+    setShowTimer(false)
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -83,19 +108,39 @@ const ActivityForm = forwardRef(function ActivityForm({
       notes,
     }
 
-    // Feeding & Breastfeeding: Store amount (convert oz to ml if needed)
-    if (type === 'feeding' || type === 'breastfeeding') {
+    // Feeding: Store amount (convert oz to ml if needed)
+    if (type === 'feeding') {
       if (amount) {
         // Always store as ml internally, convert if user selected oz
         const amountInMl = volumeUnit === 'oz' ? ozToMl(amount) : amount
         activity.amount = amountInMl
       }
     }
+    // Breastfeeding: Store only duration for left/right breast
+    if (type === 'breastfeeding') {
+      if (leftDuration) activity.leftDuration = parseInt(leftDuration)
+      if (rightDuration) activity.rightDuration = parseInt(rightDuration)
+    }
     // Pumping: Store amount (convert oz to ml if needed)
     if (type === 'pumping') {
       if (amount) {
         const amountInMl = volumeUnit === 'oz' ? ozToMl(amount) : amount
         activity.amount = amountInMl
+      }
+      // Add left/right breast data for pumping
+      if (leftDuration) activity.leftDuration = parseInt(leftDuration)
+      if (rightDuration) activity.rightDuration = parseInt(rightDuration)
+      if (leftAmount) {
+        const leftAmountInMl = volumeUnit === 'oz' ? ozToMl(leftAmount) : leftAmount
+        activity.leftAmount = parseFloat(leftAmountInMl)
+      }
+      if (rightAmount) {
+        const rightAmountInMl = volumeUnit === 'oz' ? ozToMl(rightAmount) : rightAmount
+        activity.rightAmount = parseFloat(rightAmountInMl)
+      }
+      // Calculate total from left and right if available
+      if (activity.leftAmount || activity.rightAmount) {
+        activity.amount = (activity.leftAmount || 0) + (activity.rightAmount || 0)
       }
     }
     // Sleep: Store duration in minutes
@@ -130,6 +175,10 @@ const ActivityForm = forwardRef(function ActivityForm({
     setDiaperType('mixed')
     setNotes('')
     setTime(new Date().toTimeString().slice(0, 5))
+    setLeftDuration('')
+    setRightDuration('')
+    setLeftAmount('')
+    setRightAmount('')
   }
 
   const activityType = ACTIVITY_TYPES.find(a => a.id === type)
@@ -165,10 +214,46 @@ const ActivityForm = forwardRef(function ActivityForm({
         />
       </div>
 
-      {(type === 'feeding' || type === 'breastfeeding') && (
+      {type === 'breastfeeding' && (
+        <>
+          <div className="form-section">
+            <label>Left Breast</label>
+            <div className="breast-input-group">
+              <label htmlFor="left-duration">Duration (min)</label>
+              <input
+                id="left-duration"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="e.g., 10"
+                value={leftDuration}
+                onChange={(e) => setLeftDuration(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-section">
+            <label>Right Breast</label>
+            <div className="breast-input-group">
+              <label htmlFor="right-duration">Duration (min)</label>
+              <input
+                id="right-duration"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="e.g., 10"
+                value={rightDuration}
+                onChange={(e) => setRightDuration(e.target.value)}
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {type === 'feeding' && (
         <div className="form-section">
           <div className="label-with-toggle">
-            <label>Amount ({volumeUnit}) {type === 'breastfeeding' ? '(optional - just for notes)' : ''}</label>
+            <label>Amount ({volumeUnit})</label>
             <button
               type="button"
               className="unit-toggle"
@@ -190,28 +275,91 @@ const ActivityForm = forwardRef(function ActivityForm({
       )}
 
       {type === 'pumping' && (
-        <div className="form-section">
-          <div className="label-with-toggle">
-            <label>Amount ({volumeUnit})</label>
-            <button
-              type="button"
-              className="unit-toggle"
-              onClick={() => onVolumeUnitChange && onVolumeUnitChange(volumeUnit === 'oz' ? 'ml' : 'oz')}
-              title="Toggle unit"
-            >
-              {volumeUnit === 'oz' ? 'Switch to ml' : 'Switch to oz'}
-            </button>
+        <>
+          <div className="form-section">
+            <label>Left Breast</label>
+            <div className="breast-tracking-row">
+              <div className="breast-input-group">
+                <label htmlFor="pump-left-duration">Duration (min)</label>
+                <input
+                  id="pump-left-duration"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="e.g., 15"
+                  value={leftDuration}
+                  onChange={(e) => setLeftDuration(e.target.value)}
+                />
+              </div>
+              <div className="breast-input-group">
+                <label htmlFor="pump-left-amount">Amount ({volumeUnit})</label>
+                <input
+                  id="pump-left-amount"
+                  type="number"
+                  min="0"
+                  step={volumeUnit === 'oz' ? '0.1' : '5'}
+                  placeholder={volumeUnit === 'oz' ? 'e.g., 3.0' : 'e.g., 90'}
+                  value={leftAmount}
+                  onChange={(e) => setLeftAmount(e.target.value)}
+                />
+              </div>
+            </div>
           </div>
-          <input
-            type="number"
-            min="0"
-            step={volumeUnit === 'oz' ? '0.1' : '5'}
-            placeholder={volumeUnit === 'oz' ? 'e.g., 3.4' : 'e.g., 100'}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-          />
-        </div>
+
+          <div className="form-section">
+            <label>Right Breast</label>
+            <div className="breast-tracking-row">
+              <div className="breast-input-group">
+                <label htmlFor="pump-right-duration">Duration (min)</label>
+                <input
+                  id="pump-right-duration"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="e.g., 15"
+                  value={rightDuration}
+                  onChange={(e) => setRightDuration(e.target.value)}
+                />
+              </div>
+              <div className="breast-input-group">
+                <label htmlFor="pump-right-amount">Amount ({volumeUnit})</label>
+                <input
+                  id="pump-right-amount"
+                  type="number"
+                  min="0"
+                  step={volumeUnit === 'oz' ? '0.1' : '5'}
+                  placeholder={volumeUnit === 'oz' ? 'e.g., 3.0' : 'e.g., 90'}
+                  value={rightAmount}
+                  onChange={(e) => setRightAmount(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {(leftAmount || rightAmount) && (
+            <div className="form-section total-display">
+              <strong>Total Amount:</strong> {' '}
+              {volumeUnit === 'oz'
+                ? ((parseFloat(leftAmount) || 0) + (parseFloat(rightAmount) || 0)).toFixed(1)
+                : Math.round((parseFloat(leftAmount) || 0) + (parseFloat(rightAmount) || 0))
+              }{volumeUnit}
+            </div>
+          )}
+
+          <div className="form-section">
+            <div className="label-with-toggle">
+              <label>Volume Unit</label>
+              <button
+                type="button"
+                className="unit-toggle"
+                onClick={() => onVolumeUnitChange && onVolumeUnitChange(volumeUnit === 'oz' ? 'ml' : 'oz')}
+                title="Toggle unit"
+              >
+                {volumeUnit === 'oz' ? 'Switch to ml' : 'Switch to oz'}
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
       {type === 'sleep' && (
@@ -315,6 +463,25 @@ const ActivityForm = forwardRef(function ActivityForm({
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {(type === 'breastfeeding' || type === 'pumping') && (
+        <div className="form-section">
+          <button
+            type="button"
+            className="btn btn-secondary btn-block"
+            onClick={() => setShowTimer(!showTimer)}
+          >
+            {showTimer ? 'Hide Timer' : 'Use Timer ⏱️'}
+          </button>
+          {showTimer && (
+            <ActivityTimer
+              onTimerSave={handleTimerSave}
+              activityType={type}
+              volumeUnit={volumeUnit}
+            />
+          )}
         </div>
       )}
 

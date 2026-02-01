@@ -100,6 +100,12 @@ export const aggregateByDate = (activities, activityType, dateRange) => {
       if (activity.duration) {
         data[activity.date].total += parseFloat(activity.duration)
       }
+      // For breastfeeding, sum left and right durations
+      if (activityType === 'breastfeeding') {
+        const leftDur = activity.leftDuration ? parseFloat(activity.leftDuration) : 0
+        const rightDur = activity.rightDuration ? parseFloat(activity.rightDuration) : 0
+        data[activity.date].total += leftDur + rightDur
+      }
     }
   })
 

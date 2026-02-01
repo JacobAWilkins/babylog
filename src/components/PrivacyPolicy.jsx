@@ -13,7 +13,7 @@ export default function PrivacyPolicy() {
       <section>
         <h2>1. Introduction</h2>
         <p>
-          BabyLog ("we," "us," "our," or "Company") is committed to protecting your privacy. This Privacy Policy explains how 
+          BabyLog ("we," "us," "our," or "Company") is committed to protecting your privacy. This Privacy Policy explains how
           we collect, use, disclose, and safeguard your information when you use our mobile application and website (the "Service").
         </p>
       </section>
@@ -42,8 +42,8 @@ export default function PrivacyPolicy() {
 
       <section>
         <h2>3. Use of Your Information</h2>
-        <p>Having accurate information about you permits us to provide you with a smooth, efficient, and customized experience. 
-        Specifically, we may use information collected about you via the Service to:</p>
+        <p>Having accurate information about you permits us to provide you with a smooth, efficient, and customized experience.
+          Specifically, we may use information collected about you via the Service to:</p>
         <ul>
           <li>Create and manage your user account</li>
           <li>Process your transactions and provide Services</li>
@@ -61,12 +61,12 @@ export default function PrivacyPolicy() {
         <h2>4. Disclosure of Your Information</h2>
         <p>We may share your information in the following situations:</p>
         <ul>
-          <li><strong>By Law or to Protect Rights:</strong> If required by law or if in good faith we believe disclosure is necessary 
-          to protect your rights, our rights, or the rights of others</li>
-          <li><strong>Third-Party Service Providers:</strong> We may share your information with vendors and service providers who assist 
-          us in operating our website and conducting business (e.g., Supabase for data storage, Vercel for hosting)</li>
-          <li><strong>Business Transfers:</strong> In the event of a merger, acquisition, or sale of assets, your information may be 
-          transferred as part of that transaction</li>
+          <li><strong>By Law or to Protect Rights:</strong> If required by law or if in good faith we believe disclosure is necessary
+            to protect your rights, our rights, or the rights of others</li>
+          <li><strong>Third-Party Service Providers:</strong> We may share your information with vendors and service providers who assist
+            us in operating our website and conducting business (e.g., Supabase for data storage, Vercel for hosting)</li>
+          <li><strong>Business Transfers:</strong> In the event of a merger, acquisition, or sale of assets, your information may be
+            transferred as part of that transaction</li>
           <li><strong>With Your Consent:</strong> We may disclose your information with your explicit consent for specific purposes</li>
           <li><strong>Aggregated Data:</strong> We may share aggregated, anonymized data that cannot identify you</li>
         </ul>
@@ -75,8 +75,8 @@ export default function PrivacyPolicy() {
       <section>
         <h2>5. Security of Your Information</h2>
         <p>
-          We use administrative, technical, and physical security measures to protect your personal information. While we strive to 
-          use commercially acceptable means to protect your personal information, we cannot guarantee its absolute security. Your 
+          We use administrative, technical, and physical security measures to protect your personal information. While we strive to
+          use commercially acceptable means to protect your personal information, we cannot guarantee its absolute security. Your
           privacy and security are important to us, but no method of transmission over the Internet or electronic storage is 100% secure.
         </p>
       </section>
@@ -105,8 +105,8 @@ export default function PrivacyPolicy() {
       <section>
         <h2>8. Children's Privacy</h2>
         <p>
-          BabyLog is not intended for children under 13. We do not knowingly collect personal information from children under 13. 
-          If we learn that we have collected personal information from a child under 13 without parental consent, we will delete such 
+          BabyLog is not intended for children under 13. We do not knowingly collect personal information from children under 13.
+          If we learn that we have collected personal information from a child under 13 without parental consent, we will delete such
           information immediately. If you believe we have collected information from a child under 13, please contact us immediately.
         </p>
       </section>
@@ -114,7 +114,7 @@ export default function PrivacyPolicy() {
       <section>
         <h2>9. Third-Party Services</h2>
         <p>
-          Our Service may contain links to third-party websites and services. We are not responsible for the privacy practices of 
+          Our Service may contain links to third-party websites and services. We are not responsible for the privacy practices of
           these third parties. Please review their privacy policies before providing any personal information.
         </p>
         <p><strong>Third-party services we use:</strong></p>
@@ -128,8 +128,8 @@ export default function PrivacyPolicy() {
       <section>
         <h2>10. Policy Changes</h2>
         <p>
-          We may update this Privacy Policy from time to time to reflect changes in our practices, technology, legal requirements, or 
-          other factors. We will notify you of any material changes by updating the "Last Updated" date of this Privacy Policy. Your 
+          We may update this Privacy Policy from time to time to reflect changes in our practices, technology, legal requirements, or
+          other factors. We will notify you of any material changes by updating the "Last Updated" date of this Privacy Policy. Your
           continued use of the Service following the posting of revised Privacy Policy means that you accept and agree to the changes.
         </p>
       </section>
@@ -137,7 +137,7 @@ export default function PrivacyPolicy() {
       <section>
         <h2>11. California Privacy Rights (CCPA)</h2>
         <p>
-          If you are a California resident, you have the right to know what personal information is collected, used, and shared. 
+          If you are a California resident, you have the right to know what personal information is collected, used, and shared.
           You have the right to delete personal information collected from you, and the right to opt-out of the sale of your personal information.
         </p>
       </section>
@@ -148,7 +148,7 @@ export default function PrivacyPolicy() {
           If you have questions about this Privacy Policy, please contact us at:
         </p>
         <p>
-          Email: privacy@babylog.app<br/>
+          Email: privacy@babylog.app<br />
           For GDPR/EU Privacy Concerns: privacy@babylog.app
         </p>
       </section>

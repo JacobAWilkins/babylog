@@ -294,6 +294,11 @@ function calculateAge(birthDate) {
   const today = new Date()
   let months = today.getMonth() - birth.getMonth()
   let years = today.getFullYear() - birth.getFullYear()
+  const days = today.getDate() - birth.getDate()
+
+  if (days < 0) {
+    months--
+  }
 
   if (months < 0) {
     years--
@@ -302,8 +307,8 @@ function calculateAge(birthDate) {
 
   if (years === 0) {
     if (months === 0) {
-      const days = Math.floor((today - birth) / (1000 * 60 * 60 * 24))
-      return `${days} day${days !== 1 ? 's' : ''} old`
+      const daysDiff = Math.floor((today - birth) / (1000 * 60 * 60 * 24))
+      return `${daysDiff} day${daysDiff !== 1 ? 's' : ''} old`
     }
     return `${months} month${months !== 1 ? 's' : ''} old`
   }

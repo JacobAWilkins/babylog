@@ -247,3 +247,111 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+/* Breast Tracking Layout */
+.breast-tracking-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.breast-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.breast-input-group label {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.breast-input-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  transition: var(--transition);
+}
+
+.breast-input-group input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.1);
+}
+
+.total-display {
+  background: linear-gradient(135deg, #e8f5e9 0%, #f1f8f2 100%);
+  border: 2px solid #4caf50;
+  border-radius: 10px;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 16px;
+  color: #2e7d32;
+}
+
+.total-display strong {
+  color: #1b5e20;
+}
+
+/* Breast Tracking Layout */
+.breast-tracking-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.breast-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.breast-input-group label {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.breast-input-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  transition: var(--transition);
+}
+
+.breast-input-group input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.1);
+}
+
+.total-display {
+  background: linear-gradient(135deg, #e8f5e9 0%, #f1f8f2 100%);
+  border: 2px solid #4caf50;
+  border-radius: 10px;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 16px;
+  color: #2e7d32;
+}
+
+.total-display strong {
+  color: #1b5e20;
+}
+
+@media (max-width: 768px) {
+  .breast-tracking-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

@@ -35,10 +35,21 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
   const getActivityDetails = (activity) => {
     switch (activity.type) {
       case 'feeding':
-      case 'breastfeeding':
         if (!activity.amount) return 'Completed'
         const feedingAmount = volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount
         return `${feedingAmount}${volumeUnit}`
+      case 'breastfeeding':
+        const parts = []
+        if (activity.leftDuration) {
+          parts.push(`L: ${activity.leftDuration}min`)
+        }
+        if (activity.rightDuration) {
+          parts.push(`R: ${activity.rightDuration}min`)
+        }
+        if (parts.length > 0) {
+          return parts.join(' | ')
+        }
+        return 'Completed'
       case 'diaper':
         const diaperEmojis = {
           wet: '💧',
@@ -55,6 +66,21 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
         const type = activity.diaperType || 'mixed'
         return `${diaperEmojis[type]} ${diaperLabels[type]}`
       case 'pumping':
+        const pumpParts = []
+        if (activity.leftDuration || activity.leftAmount) {
+          const leftAmt = activity.leftAmount ? (volumeUnit === 'oz' ? mlToOz(activity.leftAmount) : activity.leftAmount) : ''
+          const leftDur = activity.leftDuration ? `${activity.leftDuration}min` : ''
+          pumpParts.push(`L: ${[leftDur, leftAmt && `${leftAmt}${volumeUnit}`].filter(Boolean).join(', ')}`)
+        }
+        if (activity.rightDuration || activity.rightAmount) {
+          const rightAmt = activity.rightAmount ? (volumeUnit === 'oz' ? mlToOz(activity.rightAmount) : activity.rightAmount) : ''
+          const rightDur = activity.rightDuration ? `${activity.rightDuration}min` : ''
+          pumpParts.push(`R: ${[rightDur, rightAmt && `${rightAmt}${volumeUnit}`].filter(Boolean).join(', ')}`)
+        }
+        if (pumpParts.length > 0) {
+          const total = activity.amount ? (volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount) : null
+          return pumpParts.join(' | ') + (total ? ` (Total: ${total}${volumeUnit})` : '')
+        }
         const pumpAmount = volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount
         return `${pumpAmount}${volumeUnit}`
       case 'sleep':
