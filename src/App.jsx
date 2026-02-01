@@ -20,6 +20,8 @@ import BabyProfile from './components/BabyProfile'
 import Analytics from './components/Analytics'
 import SettingsModal from './components/SettingsModal'
 import HealthTracker from './components/HealthTracker'
+import Auth from './components/Auth'
+import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 
 function App() {
@@ -55,6 +57,11 @@ function App() {
   const [showSettings, setShowSettings] = useState(false)  // Settings modal visibility
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
 
+  // Auth state
+  const [session, setSession] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [dataLoaded, setDataLoaded] = useState(false)
+
   // Unit preferences
   const [volumeUnit, setVolumeUnit] = useState('oz')  // Volume unit: 'ml' or 'oz'
   const [temperatureUnit, setTemperatureUnit] = useState('F')  // Temperature unit: 'F' or 'C'
@@ -71,6 +78,7 @@ function App() {
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
+  const saveTimeoutRef = useRef(null)
 
   // ============================================
   // INITIALIZATION - Load from localStorage
@@ -113,6 +121,135 @@ function App() {
       setEnableNotifications(JSON.parse(savedNotifications))
     }
   }, [])
+
+  // ============================================
+  // AUTH INITIALIZATION
+  // ============================================
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false)
+      return
+    }
+
+    let isMounted = true
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!isMounted) return
+      setSession(data.session || null)
+      setAuthLoading(false)
+    })
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession || null)
+    })
+
+    return () => {
+      isMounted = false
+      authListener.subscription.unsubscribe()
+    }
+  }, [])
+
+  // ============================================
+  // LOAD USER DATA FROM SUPABASE
+  // ============================================
+
+  useEffect(() => {
+    const loadUserData = async () => {
+      if (!supabase || !session?.user?.id) return
+
+      setDataLoaded(false)
+
+      const { data, error } = await supabase
+        .from('user_data')
+        .select('data')
+        .eq('user_id', session.user.id)
+        .maybeSingle()
+
+      if (error) {
+        console.error('Failed to load user data:', error.message)
+        setDataLoaded(true)
+        return
+      }
+
+      if (data?.data) {
+        const saved = data.data
+        setActivities(saved.activities || [])
+        setBabyName(saved.babyName || '')
+        setBabyBirthDate(saved.babyBirthDate || '')
+        setTheme(saved.theme || 'light')
+        setVolumeUnit(saved.volumeUnit || 'oz')
+        setTemperatureUnit(saved.temperatureUnit || 'F')
+        setWeightUnit(saved.weightUnit || 'lbs')
+        setEnableNotifications(Boolean(saved.enableNotifications))
+        setHealthData(saved.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] })
+        setIsSetupMode(!saved.babyName)
+      }
+
+      setDataLoaded(true)
+    }
+
+    loadUserData()
+  }, [session?.user?.id])
+
+  // ============================================
+  // SAVE USER DATA TO SUPABASE
+  // ============================================
+
+  useEffect(() => {
+    if (!supabase || !session?.user?.id || !dataLoaded) return
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current)
+    }
+
+    const payload = {
+      activities,
+      babyName,
+      babyBirthDate,
+      theme,
+      volumeUnit,
+      temperatureUnit,
+      weightUnit,
+      enableNotifications,
+      healthData,
+    }
+
+    saveTimeoutRef.current = setTimeout(async () => {
+      const { error } = await supabase
+        .from('user_data')
+        .upsert(
+          {
+            user_id: session.user.id,
+            data: payload,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id' }
+        )
+
+      if (error) {
+        console.error('Failed to save user data:', error.message)
+      }
+    }, 600)
+
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current)
+      }
+    }
+  }, [
+    activities,
+    babyName,
+    babyBirthDate,
+    theme,
+    volumeUnit,
+    temperatureUnit,
+    weightUnit,
+    enableNotifications,
+    healthData,
+    dataLoaded,
+    session?.user?.id,
+  ])
 
   // ============================================
   // PERSISTENCE - Save to localStorage on change
@@ -311,9 +448,54 @@ function App() {
     setIsSetupMode(false)
   }
 
+  const handleSignOut = async () => {
+    if (!supabase) return
+    await supabase.auth.signOut()
+  }
+
   // ============================================
   // CONDITIONAL RENDERING
   // ============================================
+
+  if (!supabase) {
+    return (
+      <div className="app">
+        <div className="auth-container">
+          <div className="auth-card">
+            <h1>BabyLog</h1>
+            <p className="auth-subtitle">Supabase is not configured.</p>
+            <div className="auth-note">
+              Add <strong>VITE_SUPABASE_URL</strong> and <strong>VITE_SUPABASE_ANON_KEY</strong> to your .env file.
+            </div>
+          </div>
+        </div>
+        <VercelAnalytics />
+      </div>
+    )
+  }
+
+  if (authLoading) {
+    return (
+      <div className="app">
+        <div className="auth-container">
+          <div className="auth-card">
+            <h1>BabyLog</h1>
+            <p className="auth-subtitle">Loading...</p>
+          </div>
+        </div>
+        <VercelAnalytics />
+      </div>
+    )
+  }
+
+  if (!session) {
+    return (
+      <>
+        <Auth />
+        <VercelAnalytics />
+      </>
+    )
+  }
 
   // Show setup screen if first time user (no baby name set)
   if (isSetupMode) {
@@ -324,6 +506,7 @@ function App() {
             <h1>BabyLog</h1>
             <p>Welcome! Let's get started by naming your little one.</p>
             <SetupForm onComplete={handleSetupComplete} />
+            <button className="auth-toggle" onClick={handleSignOut}>Sign out</button>
           </div>
         </div>
         <VercelAnalytics />
@@ -348,7 +531,15 @@ function App() {
         <header className="app-header">
           <button className="btn-back" onClick={() => setCurrentPage('home')}>← Back</button>
           <h1>💊 Health & Medical</h1>
-          <div className="header-spacer"></div>
+          <div className="header-actions">
+            <button
+              className="btn-logout"
+              onClick={handleSignOut}
+              title="Sign out"
+            >
+              🚪
+            </button>
+          </div>
         </header>
         <main className="app-main">
           <HealthTracker
@@ -390,6 +581,13 @@ function App() {
             title="Open settings"
           >
             ⚙️
+          </button>
+          <button
+            className="btn-logout"
+            onClick={handleSignOut}
+            title="Sign out"
+          >
+            🚪
           </button>
         </div>
       </header>
