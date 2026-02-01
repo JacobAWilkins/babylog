@@ -157,22 +157,26 @@
 
 .controls-section {
   display: flex;
+  gap: 16px;
+  margin: 28px auto;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 700px;
+}
+
+.controls-section {
+  display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 16px;
+  align-items: flex-start;
 }
 
 .controls-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
   gap: 16px;
-}
-
-.date-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
 }
 
 .date-label {
