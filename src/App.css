@@ -613,6 +613,57 @@ input[type=number] {
   cursor: pointer;
 }
 
+/* Legal Agreement Section */
+.auth-legal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: var(--primary-color-light);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.legal-checkbox-auth {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.legal-checkbox-auth input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  cursor: pointer;
+  accent-color: var(--primary-color);
+  flex-shrink: 0;
+}
+
+.legal-checkbox-auth span {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.legal-link {
+  background: none;
+  border: none;
+  color: var(--primary-color);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  font-size: inherit;
+}
+
+.legal-link:hover {
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
   .app-header {

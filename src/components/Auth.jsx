@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
 import { supabase } from '../lib/supabaseClient'
+import LegalModal from './LegalModal'
 
 function Auth() {
   const [isSignUp, setIsSignUp] = useState(false)
@@ -9,6 +10,10 @@ function Auth() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false)
+  const [showTermsModal, setShowTermsModal] = useState(false)
 
   const handleGoogleSignIn = async () => {
     setError('')
@@ -41,6 +46,12 @@ function Auth() {
 
     if (!supabase) {
       setError('Missing Supabase configuration. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.')
+      return
+    }
+
+    // Check if sign up requires legal agreement
+    if (isSignUp && (!acceptedPrivacy || !acceptedTerms)) {
+      setError('You must accept the Privacy Policy and Terms of Service to create an account.')
       return
     }
 
@@ -110,11 +121,45 @@ function Auth() {
 
           {error && <div className="auth-error">{error}</div>}
           {message && <div className="auth-message">{message}</div>}
+{isSignUp && (
+          <div className="auth-legal-section">
+            <label className="legal-checkbox-auth">
+              <input
+                type="checkbox"
+                checked={acceptedPrivacy}
+                onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+              />
+              <span>
+                I accept the{' '}
+                <button
+                  type="button"
+                  className="legal-link"
+                  onClick={() => setShowPrivacyModal(true)}
+                >
+                  Privacy Policy
+                </button>
+              </span>
+            </label>
 
-          <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
-          </button>
-        </form>
+            <label className="legal-checkbox-auth">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+              />
+              <span>
+                I accept the{' '}
+                <button
+                  type="button"
+                  className="legal-link"
+                  onClick={() => setShowTermsModal(true)}
+                >
+                  Terms of Service
+                </button>
+              </span>
+            </label>
+          </div>
+        )}
 
         <button
           type="button"
@@ -122,6 +167,34 @@ function Auth() {
           onClick={() => {
             setIsSignUp(!isSignUp)
             setError('')
+            setMessage('')
+            setAcceptedPrivacy(false)
+            setAcceptedTerms(false)
+          }}
+        >
+          {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
+        </button>
+      </div>
+
+      <LegalModal
+        isOpen={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+        onAccept={() => {
+          setAcceptedPrivacy(true)
+          setShowPrivacyModal(false)
+        }}
+        type="privacy"
+      />
+
+      <LegalModal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        onAccept={() => {
+          setAcceptedTerms(true)
+          setShowTermsModal(false)
+        }}
+        type="terms"
+      / setError('')
             setMessage('')
           }}
         >
