@@ -20,6 +20,7 @@ import BabyProfile from './components/BabyProfile'
 import Analytics from './components/Analytics'
 import SettingsModal from './components/SettingsModal'
 import HealthTracker from './components/HealthTracker'
+import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 
 function App() {
   // ============================================
@@ -325,13 +326,19 @@ function App() {
             <SetupForm onComplete={handleSetupComplete} />
           </div>
         </div>
+        <VercelAnalytics />
       </div>
     )
   }
 
   // Show analytics page if user clicked analytics button
   if (currentPage === 'analytics') {
-    return <Analytics activities={activities} volumeUnit={volumeUnit} onBack={() => setCurrentPage('home')} />
+    return (
+      <>
+        <Analytics activities={activities} volumeUnit={volumeUnit} onBack={() => setCurrentPage('home')} />
+        <VercelAnalytics />
+      </>
+    )
   }
 
   // Show health tracker page if user clicked health button
@@ -349,6 +356,7 @@ function App() {
             onUpdateHealth={setHealthData}
           />
         </main>
+        <VercelAnalytics />
       </div>
     )
   }
@@ -464,6 +472,7 @@ function App() {
           />
         </div>
       </main>
+      <VercelAnalytics />
     </div>
   )
 }
