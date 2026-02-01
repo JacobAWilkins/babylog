@@ -1,16 +1,15 @@
 import { mlToOz } from '../utils/analytics'
 import './ActivityHistory.css'
-import { FiDroplet, FiHeart, FiActivity, FiZap, FiMoon, FiThermometer, FiTrendingUp, FiSmile } from 'react-icons/fi'
 
 const ACTIVITY_ICONS = {
-  feeding: FiDroplet,
-  breastfeeding: FiHeart,
-  diaper: FiActivity,
-  pumping: FiZap,
-  sleep: FiMoon,
-  temperature: FiThermometer,
-  weight: FiTrendingUp,
-  mood: FiSmile,
+  feeding: '🍼',
+  breastfeeding: '🤱',
+  diaper: '💩',
+  pumping: '💪',
+  sleep: '😴',
+  temperature: '🌡️',
+  weight: '⚖️',
+  mood: '😊',
 }
 
 const ACTIVITY_LABELS = {
@@ -87,10 +86,9 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
           {todayActivities.map(activity => (
             <div key={activity.id} className="activity-item">
               <div className="activity-item-left">
-                {(() => {
-                  const IconComponent = ACTIVITY_ICONS[activity.type]
-                  return IconComponent ? <IconComponent size={20} className="activity-item-icon" /> : null
-                })()}
+                <span className="activity-item-icon">
+                  {ACTIVITY_ICONS[activity.type]}
+                </span>
                 <div className="activity-item-details">
                   <div className="activity-item-title">
                     {ACTIVITY_LABELS[activity.type]}

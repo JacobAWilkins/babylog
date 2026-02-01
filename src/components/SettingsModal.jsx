@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import './SettingsModal.css'
-import { FiSun, FiMoon, FiDroplet, FiWind } from 'react-icons/fi'
 
 const THEMES = [
-  { id: 'light', name: 'Light', Icon: FiSun },
-  { id: 'dark', name: 'Dark', Icon: FiMoon },
-  { id: 'pastel', name: 'Pastel', Icon: FiDroplet },
-  { id: 'ocean', name: 'Ocean', Icon: FiWind },
+  { id: 'light', name: 'Light', icon: '☀️' },
+  { id: 'dark', name: 'Dark', icon: '🌙' },
+  { id: 'pastel', name: 'Pastel', icon: '🎨' },
+  { id: 'ocean', name: 'Ocean', icon: '🌊' },
 ]
 
 const TEMPERATURE_UNITS = [
@@ -168,7 +167,7 @@ function SettingsModal({
                     title={t.name}
                   >
                     <span className={`theme-preview theme-${t.id}`}></span>
-                    <t.Icon size={20} />
+                    <span>{t.icon}</span>
                     <span>{t.name}</span>
                   </button>
                 ))}
