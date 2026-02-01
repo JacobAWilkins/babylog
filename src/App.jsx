@@ -331,7 +331,7 @@ function App() {
 
   // Show analytics page if user clicked analytics button
   if (currentPage === 'analytics') {
-    return <Analytics activities={activities} onBack={() => setCurrentPage('home')} />
+    return <Analytics activities={activities} volumeUnit={volumeUnit} onBack={() => setCurrentPage('home')} />
   }
 
   // Show health tracker page if user clicked health button
@@ -422,7 +422,6 @@ function App() {
           </div>
 
           <div className="controls-section">
-            <label className="date-label">Select Date:</label>
             <div className="controls-row">
               <div className="date-selector">
                 <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">

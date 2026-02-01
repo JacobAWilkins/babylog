@@ -17,10 +17,17 @@ const TRACKABLE_ACTIVITIES = [
   { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
 ]
 
-function Analytics({ activities, onBack }) {
+function Analytics({ activities, volumeUnit = 'oz', onBack }) {
   const [viewType, setViewType] = useState('week')
   const [selectedActivity, setSelectedActivity] = useState('feeding')
   const [baseDate, setBaseDate] = useState(new Date().toISOString().split('T')[0])
+
+  const volumeUnitLabel = volumeUnit === 'ml' ? 'ml' : 'oz'
+
+  const convertVolume = (ml) => {
+    if (volumeUnit === 'ml') return Math.round(ml)
+    return Math.round(ml / 29.5735)  // Convert ml to oz
+  }
 
   const dateRange = viewType === 'week'
     ? getWeekDateRange(baseDate)
@@ -28,6 +35,12 @@ function Analytics({ activities, onBack }) {
 
   const chartData = aggregateByDate(activities, selectedActivity, dateRange)
   const activityInfo = TRACKABLE_ACTIVITIES.find(a => a.id === selectedActivity)
+
+  // Convert chart data for display based on volumeUnit
+  const displayChartData = chartData.map(item => ({
+    ...item,
+    total: activityInfo?.metricType === 'amount' ? convertVolume(item.total) : item.total
+  }))
 
   const handlePrevious = () => {
     const d = new Date(baseDate)
@@ -141,7 +154,7 @@ function Analytics({ activities, onBack }) {
                 <div className="stat-card-item">
                   <div className="stat-label">Total Amount</div>
                   <div className="stat-value">
-                    {activityInfo?.metricType === 'amount' ? `${stats.totalAmount}ml` : `${Math.floor(stats.totalAmount)}m`}
+                    {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.totalAmount)}${volumeUnitLabel}` : `${Math.floor(stats.totalAmount)}m`}
                   </div>
                 </div>
               )}
@@ -218,7 +231,7 @@ function Analytics({ activities, onBack }) {
               <div className="chart-container">
                 <ResponsiveContainer width="100%" height={400}>
                   {activityInfo?.metricType === 'count' ? (
-                    <BarChart data={chartData}>
+                    <BarChart data={displayChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
                       <XAxis
                         dataKey="date"
@@ -236,7 +249,7 @@ function Analytics({ activities, onBack }) {
                       <Bar dataKey="count" fill="#ff6b9d" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   ) : (
-                    <ComposedChart data={chartData}>
+                    <ComposedChart data={displayChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
                       <XAxis
                         dataKey="date"
@@ -263,7 +276,7 @@ function Analytics({ activities, onBack }) {
                       <Bar
                         dataKey="total"
                         fill="#c06c84"
-                        name={activityInfo?.metricType === 'amount' ? 'Amount (ml)' : 'Duration (min)'}
+                        name={activityInfo?.metricType === 'amount' ? `Amount (${volumeUnitLabel})` : 'Duration (min)'}
                         radius={[8, 8, 0, 0]}
                       />
                     </ComposedChart>
@@ -283,7 +296,7 @@ function Analytics({ activities, onBack }) {
                     <th>Date</th>
                     <th>Count</th>
                     {activityInfo?.metricType !== 'count' && (
-                      <th>{activityInfo?.metricType === 'amount' ? 'Total (ml)' : 'Duration (min)'}</th>
+                      <th>{activityInfo?.metricType === 'amount' ? `Total (${volumeUnitLabel})` : 'Duration (min)'}</th>
                     )}
                   </tr>
                 </thead>
@@ -305,7 +318,7 @@ function Analytics({ activities, onBack }) {
                         <td className="count-cell">{row.count}</td>
                         {activityInfo?.metricType !== 'count' && (
                           <td className="amount-cell">
-                            {row.total > 0 ? row.total : '-'}
+                            {row.total > 0 ? convertVolume(row.total) : '-'}
                           </td>
                         )}
                       </tr>
