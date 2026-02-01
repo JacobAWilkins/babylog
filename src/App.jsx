@@ -251,6 +251,24 @@ function App() {
   // ============================================
 
   /**
+   * Navigate to previous day
+   */
+  const handlePreviousDay = () => {
+    const date = new Date(selectedDate + 'T00:00:00')
+    date.setDate(date.getDate() - 1)
+    setSelectedDate(date.toISOString().split('T')[0])
+  }
+
+  /**
+   * Navigate to next day
+   */
+  const handleNextDay = () => {
+    const date = new Date(selectedDate + 'T00:00:00')
+    date.setDate(date.getDate() + 1)
+    setSelectedDate(date.toISOString().split('T')[0])
+  }
+
+  /**
    * Add a new activity to the activities list
    * @param {Object} activity - Activity object with type, amount, duration, etc.
    * Creates a unique ID and timestamp for the activity before storing
@@ -405,12 +423,20 @@ function App() {
 
           <div className="controls-section">
             <div className="date-selector">
-              <label>Select Date:</label>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-              />
+              <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">
+                ‹
+              </button>
+              <div className="date-input-wrapper">
+                <label>Select Date:</label>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                />
+              </div>
+              <button className="btn-nav-next" onClick={handleNextDay} title="Next day">
+                ›
+              </button>
             </div>
             <button
               className="btn btn-primary"

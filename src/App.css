@@ -178,6 +178,42 @@
   letter-spacing: 0.5px;
 }
 
+.date-input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.btn-nav-prev,
+.btn-nav-next {
+  background: rgba(255, 107, 157, 0.1);
+  border: 1.5px solid var(--border-color);
+  color: var(--primary-color);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 600;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+}
+
+.btn-nav-prev:hover,
+.btn-nav-next:hover {
+  background: var(--primary-color-light);
+  border-color: var(--primary-color);
+  transform: scale(1.05);
+}
+
+.btn-nav-prev:active,
+.btn-nav-next:active {
+  transform: scale(0.95);
+}
+
 .date-selector input {
   padding: 11px 16px;
   border: 1.5px solid var(--border-color);
