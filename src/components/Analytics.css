@@ -64,10 +64,13 @@
 }
 
 .analytics-section h2 {
-  font-size: 20px;
-  color: var(--text-dark);
-  margin: 0 0 20px 0;
+  font-size: 24px;
+  color: white;
+  margin: -24px -24px 20px -24px;
+  padding: 20px 24px;
   font-weight: 700;
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  border-radius: 12px 12px 0 0;
 }
 
 /* Activity Selector */
