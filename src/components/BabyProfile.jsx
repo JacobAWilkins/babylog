@@ -16,18 +16,9 @@
 import { useState, useEffect } from 'react'
 import './BabyProfile.css'
 
-function BabyProfile({ babyName, babyBirthDate, onImageUpdate }) {
-  const [babyImage, setBabyImage] = useState(null)
+function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [age, setAge] = useState('')
-
-  // Load baby photo from localStorage on component mount
-  useEffect(() => {
-    const savedImage = localStorage.getItem('babyImage')
-    if (savedImage) {
-      setBabyImage(savedImage)
-    }
-  }, [])
 
   // Calculate age whenever birth date changes
   useEffect(() => {
@@ -45,12 +36,10 @@ function BabyProfile({ babyName, babyBirthDate, onImageUpdate }) {
         return
       }
 
-      // Convert image to base64 for localStorage persistence
+      // Convert image to base64
       const reader = new FileReader()
       reader.onload = (event) => {
         const imageData = event.target.result
-        setBabyImage(imageData)
-        localStorage.setItem('babyImage', imageData)
         onImageUpdate?.(imageData)
         setShowUploadModal(false)
       }
@@ -59,12 +48,10 @@ function BabyProfile({ babyName, babyBirthDate, onImageUpdate }) {
   }
 
   /**
-   * Remove baby photo from display and localStorage
+   * Remove baby photo
    */
   const handleRemoveImage = () => {
     if (confirm('Remove baby photo?')) {
-      setBabyImage(null)
-      localStorage.removeItem('babyImage')
       onImageUpdate?.(null)
     }
   }
@@ -73,10 +60,10 @@ function BabyProfile({ babyName, babyBirthDate, onImageUpdate }) {
     <div className="baby-profile">
       <div className="profile-container">
         <div className="profile-photo-container">
-          {babyImage ? (
+          {babyPhotoUrl ? (
             <div className="profile-photo-wrapper">
               <img
-                src={babyImage}
+                src={babyPhotoUrl}
                 alt={babyName}
                 className="profile-photo"
               />

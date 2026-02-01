@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FcGoogle } from 'react-icons/fc'
 import { supabase } from '../lib/supabaseClient'
 
 function Auth() {
@@ -8,6 +9,30 @@ function Auth() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+
+  const handleGoogleSignIn = async () => {
+    setError('')
+    setMessage('')
+
+    if (!supabase) {
+      setError('Missing Supabase configuration. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      })
+      if (oauthError) throw oauthError
+    } catch (err) {
+      setError(err?.message || 'Google sign-in failed.')
+      setLoading(false)
+    }
+  }
 
   const handleAuth = async (e) => {
     e.preventDefault()
@@ -47,6 +72,20 @@ function Auth() {
       <div className="auth-card">
         <h1>BabyLog</h1>
         <p className="auth-subtitle">Sign in to keep your data safe and synced.</p>
+
+        <button
+          type="button"
+          className="btn btn-google"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+        >
+          <span className="auth-google-icon"><FcGoogle /></span>
+          {loading ? 'Please wait...' : 'Continue with Google'}
+        </button>
+
+        <div className="auth-divider">
+          <span>or</span>
+        </div>
 
         <form className="auth-form" onSubmit={handleAuth}>
           <label htmlFor="auth-email">Email</label>

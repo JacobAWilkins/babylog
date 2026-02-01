@@ -21,35 +21,65 @@ import Analytics from './components/Analytics'
 import SettingsModal from './components/SettingsModal'
 import HealthTracker from './components/HealthTracker'
 import Auth from './components/Auth'
+import BabySelector from './components/BabySelector'
+import AddBabyModal from './components/AddBabyModal'
 import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
+
+// Utility function to generate unique IDs
+const generateId = () => `baby_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
 
 function App() {
   // ============================================
   // STATE MANAGEMENT
   // ============================================
 
-  // Activity tracking state
-  const [activities, setActivities] = useState(() => {
-    const saved = localStorage.getItem('babyActivities')
-    return saved ? JSON.parse(saved) : []
-  })  // Array of all logged activities
+  // Multi-baby support
+  const [babies, setBabies] = useState(() => {
+    const saved = localStorage.getItem('babies')
+    if (saved) {
+      return JSON.parse(saved)
+    }
+    // Migration: Check for legacy single-baby data
+    const legacyName = localStorage.getItem('babyName')
+    const legacyBirthDate = localStorage.getItem('babyBirthDate')
+    const legacyActivities = localStorage.getItem('babyActivities')
+    const legacyHealth = localStorage.getItem('babyHealth')
+    const legacyImage = localStorage.getItem('babyImage')
+
+    if (legacyName) {
+      // Migrate legacy data to new multi-baby structure
+      const babyId = generateId()
+      return [{
+        id: babyId,
+        name: legacyName,
+        birthDate: legacyBirthDate || '',
+        photoUrl: legacyImage || '',
+        activities: legacyActivities ? JSON.parse(legacyActivities) : [],
+        healthData: legacyHealth ? JSON.parse(legacyHealth) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+      }]
+    }
+    return []
+  })
+
+  const [activeBabyId, setActiveBabyId] = useState(() => {
+    const saved = localStorage.getItem('activeBabyId')
+    return saved || null
+  })
+
+  // Get active baby and its data
+  const activeBaby = babies.find(b => b.id === activeBabyId) || babies[0]
+  const activities = activeBaby?.activities || []
+  const babyName = activeBaby?.name || ''
+  const babyBirthDate = activeBaby?.birthDate || ''
+  const healthData = activeBaby?.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])  // Currently selected date for viewing/adding activities
   const [showForm, setShowForm] = useState(false)  // Toggle for activity form visibility
   const [preSelectedActivityType, setPreSelectedActivityType] = useState(null)  // Pre-selected activity type when clicking stat cards
-
-  // Baby information state
-  const [babyName, setBabyName] = useState(() => {
-    const saved = localStorage.getItem('babyName')
-    return saved || ''  // Empty string if no saved name (so setup screen appears)
-  })  // Baby's name (personalization)
-  const [babyBirthDate, setBabyBirthDate] = useState(() => {
-    return localStorage.getItem('babyBirthDate') || ''
-  })  // Baby's birth date (YYYY-MM-DD format)
+  const [showAddBabyModal, setShowAddBabyModal] = useState(false)  // Add baby modal visibility
   const [isSetupMode, setIsSetupMode] = useState(() => {
-    const saved = localStorage.getItem('babyName')
-    console.log('isSetupMode initializing, saved babyName:', saved)
-    return !saved  // Only in setup mode if no baby name saved
+    return babies.length === 0  // Setup mode if no babies exist
   })  // First-time user setup screen
 
   // UI state
@@ -69,12 +99,6 @@ function App() {
 
   // Feature flags
   const [enableNotifications, setEnableNotifications] = useState(false)  // Notifications toggle
-
-  // Health tracking state
-  const [healthData, setHealthData] = useState(() => {
-    const saved = localStorage.getItem('babyHealth')
-    return saved ? JSON.parse(saved) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
-  })  // Baby health information: medications, allergies, conditions, symptoms, vaccines
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
@@ -174,16 +198,31 @@ function App() {
 
       if (data?.data) {
         const saved = data.data
-        setActivities(saved.activities || [])
-        setBabyName(saved.babyName || '')
-        setBabyBirthDate(saved.babyBirthDate || '')
+
+        // Load multi-baby data or migrate legacy data
+        if (saved.babies && Array.isArray(saved.babies)) {
+          setBabies(saved.babies)
+          setActiveBabyId(saved.activeBabyId || saved.babies[0]?.id || null)
+        } else if (saved.babyName) {
+          // Migrate legacy single-baby data from Supabase
+          const babyId = generateId()
+          setBabies([{
+            id: babyId,
+            name: saved.babyName,
+            birthDate: saved.babyBirthDate || '',
+            photoUrl: saved.babyImage || '',
+            activities: saved.activities || [],
+            healthData: saved.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+          }])
+          setActiveBabyId(babyId)
+        }
+
         setTheme(saved.theme || 'light')
         setVolumeUnit(saved.volumeUnit || 'oz')
         setTemperatureUnit(saved.temperatureUnit || 'F')
         setWeightUnit(saved.weightUnit || 'lbs')
         setEnableNotifications(Boolean(saved.enableNotifications))
-        setHealthData(saved.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] })
-        setIsSetupMode(!saved.babyName)
+        setIsSetupMode((!saved.babies || saved.babies.length === 0) && !saved.babyName)
       }
 
       setDataLoaded(true)
@@ -204,15 +243,13 @@ function App() {
     }
 
     const payload = {
-      activities,
-      babyName,
-      babyBirthDate,
+      babies,
+      activeBabyId,
       theme,
       volumeUnit,
       temperatureUnit,
       weightUnit,
       enableNotifications,
-      healthData,
     }
 
     saveTimeoutRef.current = setTimeout(async () => {
@@ -238,15 +275,13 @@ function App() {
       }
     }
   }, [
-    activities,
-    babyName,
-    babyBirthDate,
+    babies,
+    activeBabyId,
     theme,
     volumeUnit,
     temperatureUnit,
     weightUnit,
     enableNotifications,
-    healthData,
     dataLoaded,
     session?.user?.id,
   ])
@@ -255,32 +290,28 @@ function App() {
   // PERSISTENCE - Save to localStorage on change
   // ============================================
 
-  // Save activities whenever they change
+  // Save babies array
   useEffect(() => {
-    localStorage.setItem('babyActivities', JSON.stringify(activities))
-  }, [activities])
+    localStorage.setItem('babies', JSON.stringify(babies))
+  }, [babies])
+
+  // Save active baby ID
+  useEffect(() => {
+    if (activeBabyId) {
+      localStorage.setItem('activeBabyId', activeBabyId)
+    }
+  }, [activeBabyId])
 
   // Save volume unit preference
   useEffect(() => {
     localStorage.setItem('volumeUnit', volumeUnit)
   }, [volumeUnit])
 
-  // Save baby name
-  useEffect(() => {
-    console.log('Saving baby name to localStorage:', babyName)
-    localStorage.setItem('babyName', babyName)
-  }, [babyName])
-
   // Save theme and apply CSS variables for styling
   useEffect(() => {
     localStorage.setItem('theme', theme)
     applyTheme(theme)
   }, [theme])
-
-  // Save baby birth date
-  useEffect(() => {
-    localStorage.setItem('babyBirthDate', babyBirthDate)
-  }, [babyBirthDate])
 
   // Save temperature unit preference
   useEffect(() => {
@@ -294,11 +325,6 @@ function App() {
   useEffect(() => {
     localStorage.setItem('enableNotifications', JSON.stringify(enableNotifications))
   }, [enableNotifications])
-
-  // Save health data
-  useEffect(() => {
-    localStorage.setItem('babyHealth', JSON.stringify(healthData))
-  }, [healthData])
 
   // ============================================
   // SCROLL BEHAVIOR
@@ -412,13 +438,21 @@ function App() {
    * Creates a unique ID and timestamp for the activity before storing
    */
   const handleAddActivity = (activity) => {
+    if (!activeBaby) return
+
     const newActivity = {
       id: Date.now(),  // Unique ID based on current timestamp
       ...activity,
       date: activity.date || selectedDate,
       timestamp: new Date().toISOString(),
     }
-    setActivities([newActivity, ...activities])
+
+    // Update the active baby's activities
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, activities: [newActivity, ...baby.activities] }
+        : baby
+    ))
     setShowForm(false)
   }
 
@@ -427,25 +461,100 @@ function App() {
    * @param {number} id - Activity ID to delete
    */
   const handleDeleteActivity = (id) => {
-    setActivities(activities.filter(activity => activity.id !== id))
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, activities: baby.activities.filter(activity => activity.id !== id) }
+        : baby
+    ))
   }
 
   /**
-   * Complete setup process and store baby name and birth date
+   * Complete setup process and create first baby
    * @param {string} name - Baby's name
    * @param {string} birthDate - Baby's birth date
+   * @param {string} photoUrl - Baby's profile photo (optional)
    */
-  const handleSetupComplete = (name, birthDate) => {
-    console.log('handleSetupComplete called with:', name, birthDate)
-    setBabyName(name)
-    localStorage.setItem('babyName', name)
-    console.log('Saved baby name to localStorage:', name)
-    if (birthDate) {
-      setBabyBirthDate(birthDate)
-      localStorage.setItem('babyBirthDate', birthDate)
-      console.log('Saved baby birth date to localStorage:', birthDate)
+  const handleSetupComplete = (name, birthDate, photoUrl = '') => {
+    const babyId = generateId()
+    const newBaby = {
+      id: babyId,
+      name: name,
+      birthDate: birthDate || '',
+      photoUrl: photoUrl || '',
+      activities: [],
+      healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
     }
+
+    setBabies([newBaby])
+    setActiveBabyId(babyId)
     setIsSetupMode(false)
+  }
+
+  /**
+   * Add a new baby profile
+   * @param {string} name - Baby's name
+   * @param {string} birthDate - Baby's birth date (optional)
+   * @param {string} photoUrl - Baby's profile photo (optional)
+   */
+  const handleAddBaby = (name, birthDate = '', photoUrl = '') => {
+    const babyId = generateId()
+    const newBaby = {
+      id: babyId,
+      name: name,
+      birthDate: birthDate,
+      photoUrl: photoUrl || '',
+      activities: [],
+      healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+    }
+
+    setBabies([...babies, newBaby])
+    setActiveBabyId(babyId)
+  }
+
+  /**
+   * Open add baby modal
+   */
+  const handleOpenAddBaby = () => {
+    setShowAddBabyModal(true)
+  }
+
+  /**
+   * Switch to a different baby
+   * @param {string} babyId - ID of baby to switch to
+   */
+  const handleSelectBaby = (babyId) => {
+    setActiveBabyId(babyId)
+  }
+
+  /**
+   * Update baby profile information
+   * @param {string} name - Updated baby name
+   * @param {string} birthDate - Updated birth date
+   */
+  const handleUpdateBabyProfile = (name, birthDate) => {
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, name: name, birthDate: birthDate }
+        : baby
+    ))
+  }
+
+  /**
+   * Update baby photo
+   * @param {string} photoUrl - Updated photo URL (base64)
+   */
+  const handleUpdateBabyPhoto = (photoUrl) => {
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, photoUrl: photoUrl || '' }
+        : baby
+    ))
   }
 
   const handleSignOut = async () => {
@@ -544,7 +653,7 @@ function App() {
         <main className="app-main">
           <HealthTracker
             healthData={healthData}
-            onUpdateHealth={setHealthData}
+            onUpdateHealth={handleUpdateHealthData}
           />
         </main>
         <VercelAnalytics />
@@ -559,7 +668,17 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>BabyLog</h1>
+        <div className="header-left">
+          <h1>BabyLog</h1>
+          {babies.length > 0 && (
+            <BabySelector
+              babies={babies}
+              activeBabyId={activeBabyId}
+              onSelectBaby={handleSelectBaby}
+              onAddBaby={handleOpenAddBaby}
+            />
+          )}
+        </div>
         <div className="header-actions">
           <button
             className="btn-analytics"
@@ -596,13 +715,13 @@ function App() {
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
         babyName={babyName}
-        onBabyNameChange={setBabyName}
+        onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate)}
         theme={theme}
         onThemeChange={setTheme}
         volumeUnit={volumeUnit}
         onVolumeUnitChange={setVolumeUnit}
         babyBirthDate={babyBirthDate}
-        onBabyBirthDateChange={setBabyBirthDate}
+        onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate)}
         temperatureUnit={temperatureUnit}
         onTemperatureUnitChange={setTemperatureUnit}
         weightUnit={weightUnit}
@@ -611,10 +730,21 @@ function App() {
         onNotificationsChange={setEnableNotifications}
       />
 
+      <AddBabyModal
+        isOpen={showAddBabyModal}
+        onClose={() => setShowAddBabyModal(false)}
+        onAddBaby={handleAddBaby}
+      />
+
       <main className="app-main">
         <div className="container">
           <div className="header-section">
-            <BabyProfile babyName={babyName} babyBirthDate={babyBirthDate} />
+            <BabyProfile
+              babyName={babyName}
+              babyBirthDate={babyBirthDate}
+              babyPhotoUrl={activeBaby?.photoUrl || ''}
+              onImageUpdate={handleUpdateBabyPhoto}
+            />
             <Dashboard
               activities={activities}
               selectedDate={selectedDate}

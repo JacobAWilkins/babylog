@@ -211,8 +211,8 @@
     min-width: 0;
   }
 
-  .baby-name {
-    font-size: 22px;
+  .profile-info .baby-name {
+    font-size: 32px;
     margin: 0 0 8px 0;
   }
 
@@ -243,8 +243,8 @@
   flex: 1;
 }
 
-.baby-name {
-  font-size: 28px;
+.profile-info .baby-name {
+  font-size: 36px;
   font-weight: 800;
   margin: 0 0 8px 0;
   color: var(--text-primary);

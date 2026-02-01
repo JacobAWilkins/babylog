@@ -1,0 +1,157 @@
+/**
+ * AddBabyModal Component
+ * 
+ * Professional modal for adding new baby profiles
+ * Replaces browser prompts with clean UI
+ */
+
+import { useState } from 'react'
+import './AddBabyModal.css'
+
+export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
+  const [name, setName] = useState('')
+  const [birthDate, setBirthDate] = useState('')
+  const [photoUrl, setPhotoUrl] = useState('')
+  const [photoPreview, setPhotoPreview] = useState(null)
+  const [errors, setErrors] = useState({})
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+
+    // Validation
+    const newErrors = {}
+    if (!name.trim()) {
+      newErrors.name = 'Baby name is required'
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      return
+    }
+
+    // Add baby
+    onAddBaby(name.trim(), birthDate, photoUrl)
+
+    // Reset and close
+    setName('')
+    setBirthDate('')
+    setPhotoUrl('')
+    setPhotoPreview(null)
+    setErrors({})
+    onClose()
+  }
+
+  const handleClose = () => {
+    setName('')
+    setBirthDate('')
+    setPhotoUrl('')
+    setPhotoPreview(null)
+    setErrors({})
+    onClose()
+  }
+
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      // Validate file size (limit to 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors({ ...errors, photo: 'Image size should be less than 5MB' })
+        return
+      }
+
+      // Convert image to base64
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const base64Image = event.target.result
+        setPhotoUrl(base64Image)
+        setPhotoPreview(base64Image)
+        setErrors({ ...errors, photo: null })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const handleRemovePhoto = () => {
+    setPhotoUrl('')
+    setPhotoPreview(null)
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <>
+      <div className="modal-overlay" onClick={handleClose} />
+      <div className="add-baby-modal">
+        <div className="modal-header">
+          <h2>Add New Baby</h2>
+          <button className="modal-close" onClick={handleClose}>✕</button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="add-baby-form">
+          <div className="form-group">
+            <label htmlFor="baby-name">Baby's Name *</label>
+            <input
+              id="baby-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter baby's name"
+              autoFocus
+              className={errors.name ? 'error' : ''}
+            />
+            {errors.name && <span className="error-message">{errors.name}</span>}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="baby-birthdate">Birth Date (Optional)</label>
+            <input
+              id="baby-birthdate"
+              type="date"
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+              max={new Date().toISOString().split('T')[0]}
+            />
+            <span className="form-hint">Used to calculate age and milestones</span>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="baby-photo">Profile Picture (Optional)</label>
+            {photoPreview ? (
+              <div className="photo-preview-container">
+                <img src={photoPreview} alt="Baby preview" className="photo-preview" />
+                <button type="button" className="btn-remove-photo" onClick={handleRemovePhoto}>
+                  ✕ Remove
+                </button>
+              </div>
+            ) : (
+              <div className="photo-upload-area">
+                <input
+                  id="baby-photo"
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  style={{ display: 'none' }}
+                />
+                <label htmlFor="baby-photo" className="photo-upload-label">
+                  <span className="upload-icon">📷</span>
+                  <span>Click to upload photo</span>
+                </label>
+              </div>
+            )}
+            {errors.photo && <span className="error-message">{errors.photo}</span>}
+            <span className="form-hint">Max size: 5MB</span>
+          </div>
+
+          <div className="modal-actions">
+            <button type="button" className="btn-cancel" onClick={handleClose}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-add-baby">
+              Add Baby
+            </button>
+          </div>
+        </form>
+      </div>
+    </>
+  )
+}
