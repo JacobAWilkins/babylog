@@ -141,28 +141,100 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
             </div>
           </section>
 
-          {/* Stats Cards */}
-          <section className="analytics-section">
-            <h2>Summary</h2>
-            <div className="stats-cards">
-              <div className="stat-card-item">
-                <div className="stat-label">Total Activities</div>
-                <div className="stat-value">{stats.total}</div>
-              </div>
-              <div className="stat-card-item">
-                <div className="stat-label">Daily Average</div>
-                <div className="stat-value">{stats.average}</div>
-              </div>
-              {activityInfo?.metricType !== 'count' && (
+          {/* Summary & Chart Grid */}
+          <div className="summary-chart-grid">
+            {/* Stats Cards */}
+            <section className="analytics-section">
+              <h3>Summary</h3>
+              <div className="stats-cards">
                 <div className="stat-card-item">
-                  <div className="stat-label">Total Amount</div>
-                  <div className="stat-value">
-                    {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.totalAmount)}${volumeUnitLabel}` : `${Math.floor(stats.totalAmount)}m`}
-                  </div>
+                  <div className="stat-label">Total Activities</div>
+                  <div className="stat-value">{stats.total}</div>
                 </div>
-              )}
-            </div>
+                <div className="stat-card-item">
+                  <div className="stat-label">Daily Average</div>
+                  <div className="stat-value">{stats.average}</div>
+                </div>
+                {activityInfo?.metricType !== 'count' && (
+                  <div className="stat-card-item">
+                    <div className="stat-label">Total Amount</div>
+                    <div className="stat-value">
+                      {activityInfo?.metricType === 'amount' ? `${convertVolume(stats.totalAmount)}${volumeUnitLabel}` : `${Math.floor(stats.totalAmount)}m`}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Chart */}
+            <section className="analytics-section chart-section">
+              <h3>
+                {activityInfo?.icon} Over Time
+              </h3>
+
+              {chartData.length === 0 ? (
+                <div className="empty-chart">
+                  <p>No data available for this period</p>
+                </div>
+              ) : (
+                <div className="chart-container">
+                  <ResponsiveContainer width="100%" height={300}>
+                  {activityInfo?.metricType === 'count' ? (
+                    <BarChart data={displayChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
+                      <XAxis
+                        dataKey="date"
+                        stroke="#7f8c8d"
+                        tick={{ fontSize: 12 }}
+                      />
+                      <YAxis stroke="#7f8c8d" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#fff',
+                          border: '1px solid #e0e6ed',
+                          borderRadius: '8px',
+                        }}
+                      />
+                      <Bar dataKey="count" fill="#ff6b9d" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  ) : (
+                    <ComposedChart data={displayChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
+                      <XAxis
+                        dataKey="date"
+                        stroke="#7f8c8d"
+                        tick={{ fontSize: 12 }}
+                      />
+                      <YAxis stroke="#7f8c8d" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#fff',
+                          border: '1px solid #e0e6ed',
+                          borderRadius: '8px',
+                        }}
+                      />
+                      <Legend />
+                      <Line
+                        type="monotone"
+                        dataKey="count"
+                        stroke="#ff6b9d"
+                        name="Count"
+                        strokeWidth={2}
+                        dot={{ fill: '#ff6b9d', r: 4 }}
+                      />
+                      <Bar
+                        dataKey="total"
+                        fill="#c06c84"
+                        name={activityInfo?.metricType === 'amount' ? `Amount (${volumeUnitLabel})` : 'Duration (min)'}
+                        radius={[8, 8, 0, 0]}
+                      />
+                    </ComposedChart>
+                  )}
+                </ResponsiveContainer>
+              </div>
+            )}
           </section>
+          </div>
 
           {/* Diaper Breakdown - Only show for diaper activity */}
           {selectedActivity === 'diaper' && (
@@ -219,75 +291,6 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
               </div>
             </section>
           )}
-
-          {/* Chart */}
-          <section className="analytics-section chart-section">
-            <h2>
-              {activityInfo?.icon} {getActivityLabel(selectedActivity)} Over Time
-            </h2>
-
-            {chartData.length === 0 ? (
-              <div className="empty-chart">
-                <p>No data available for this period</p>
-              </div>
-            ) : (
-              <div className="chart-container">
-                <ResponsiveContainer width="100%" height={400}>
-                  {activityInfo?.metricType === 'count' ? (
-                    <BarChart data={displayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
-                      <XAxis
-                        dataKey="date"
-                        stroke="#7f8c8d"
-                        tick={{ fontSize: 12 }}
-                      />
-                      <YAxis stroke="#7f8c8d" />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#fff',
-                          border: '1px solid #e0e6ed',
-                          borderRadius: '8px',
-                        }}
-                      />
-                      <Bar dataKey="count" fill="#ff6b9d" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  ) : (
-                    <ComposedChart data={displayChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e0e6ed" />
-                      <XAxis
-                        dataKey="date"
-                        stroke="#7f8c8d"
-                        tick={{ fontSize: 12 }}
-                      />
-                      <YAxis stroke="#7f8c8d" />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#fff',
-                          border: '1px solid #e0e6ed',
-                          borderRadius: '8px',
-                        }}
-                      />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="count"
-                        stroke="#ff6b9d"
-                        name="Count"
-                        strokeWidth={2}
-                        dot={{ fill: '#ff6b9d', r: 4 }}
-                      />
-                      <Bar
-                        dataKey="total"
-                        fill="#c06c84"
-                        name={activityInfo?.metricType === 'amount' ? `Amount (${volumeUnitLabel})` : 'Duration (min)'}
-                        radius={[8, 8, 0, 0]}
-                      />
-                    </ComposedChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
 
           {/* Detailed Table */}
           <section className="analytics-section">

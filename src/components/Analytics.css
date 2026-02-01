@@ -87,6 +87,12 @@
   letter-spacing: 0.5px;
 }
 
+.summary-chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
 /* Activity Selector */
 .activity-selector {
   display: grid;
@@ -415,6 +421,10 @@
   .controls-grid {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+
+  .summary-chart-grid {
+    grid-template-columns: 1fr;
   }
 
   .activity-selector {
