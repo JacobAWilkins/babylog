@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { generatePDFReport, sharePDFReport, downloadPDFReport, DATE_RANGE_PRESETS, getActivitiesByDateRange, calculateReportStats } from '../utils/reportGenerator'
 import './ReportModal.css'
 
@@ -9,6 +9,19 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
   const [useCustomRange, setUseCustomRange] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [previewStats, setPreviewStats] = useState(null)
+
+  // Generate preview on mount with default preset
+  useEffect(() => {
+    const preset = DATE_RANGE_PRESETS['last7days']
+    const dateRange = preset.getValue(activities)
+    const rangeActivities = getActivitiesByDateRange(
+      activities,
+      dateRange.startDate,
+      dateRange.endDate
+    )
+    const stats = calculateReportStats(rangeActivities, volumeUnit, weightUnit)
+    setPreviewStats(stats)
+  }, [])
 
   // Get date range based on selection
   const getDateRange = () => {
@@ -60,9 +73,8 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
       const result = await sharePDFReport(pdf, babyName, dateRange)
 
       if (result.success) {
-        alert(result.message)
         onClose()
-      } else {
+      } else if (result.message !== 'Share cancelled') {
         alert(result.message)
       }
     } catch (error) {

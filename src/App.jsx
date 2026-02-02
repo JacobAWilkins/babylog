@@ -725,10 +725,16 @@ function App() {
           ]}
         />
         <main className="app-main">
-          <HealthTracker
-            healthData={healthData}
-            onUpdateHealth={handleUpdateHealthData}
-          />
+          <div className="container">
+            <HealthTracker
+              healthData={healthData}
+              onUpdateHealth={handleUpdateHealthData}
+              activities={activities}
+              babyName={babyName}
+              volumeUnit={volumeUnit}
+              weightUnit={weightUnit}
+            />
+          </div>
         </main>
         <VercelAnalytics />
         <SettingsModal

@@ -18,6 +18,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .health-header h2 {
@@ -25,6 +27,12 @@
   font-size: 24px;
   font-weight: 700;
   color: var(--text-primary);
+}
+
+.health-header-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .health-overview {

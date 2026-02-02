@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { HEALTH_TABS, MEDICATION_FREQUENCIES, SYMPTOM_SEVERITY, SYMPTOM_SEVERITY_COLORS } from '../constants/health'
+import { generateMedicalReportPDF, downloadMedicalReportPDF, shareMedicalReportPDF } from '../utils/reportGenerator'
 import './HealthTracker.css'
 
-function HealthTracker({ healthData, onUpdateHealth }) {
+function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName = 'Baby', volumeUnit = 'oz', weightUnit = 'lbs' }) {
   const [showModal, setShowModal] = useState(false)
   const [activeTab, setActiveTab] = useState(HEALTH_TABS.OVERVIEW)
   const [editingIndex, setEditingIndex] = useState(null)
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false)
 
   // Form states
   const [medicationName, setMedicationName] = useState('')
@@ -169,22 +171,83 @@ function HealthTracker({ healthData, onUpdateHealth }) {
     onUpdateHealth({ ...healthData, vaccines: updatedVaccines })
   }
 
+  // Generate and download medical report
+  const handleDownloadMedicalReport = () => {
+    setIsGeneratingReport(true)
+    try {
+      const pdf = generateMedicalReportPDF(babyName, healthData, activities, volumeUnit, weightUnit)
+      downloadMedicalReportPDF(pdf, babyName)
+    } catch (error) {
+      alert(`Error generating report: ${error.message}`)
+    } finally {
+      setIsGeneratingReport(false)
+    }
+  }
+
+  // Generate and share medical report
+  const handleShareMedicalReport = async () => {
+    setIsGeneratingReport(true)
+    try {
+      const pdf = generateMedicalReportPDF(babyName, healthData, activities, volumeUnit, weightUnit)
+      const result = await shareMedicalReportPDF(pdf, babyName)
+
+      if (result.success) {
+        // Only close on success, not on cancellation
+      } else if (result.message !== 'Share cancelled') {
+        alert(result.message)
+      }
+    } catch (error) {
+      alert(`Error generating report: ${error.message}`)
+    } finally {
+      setIsGeneratingReport(false)
+    }
+  }
+
   const getSeverityColor = (severity) => {
     return SYMPTOM_SEVERITY_COLORS[severity] || '#999'
+  }
+
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId)
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }
 
   return (
     <div className="health-tracker">
       <div className="health-header">
         <h2>💊 Health & Medical</h2>
-        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-          + Add Health Info
-        </button>
+        <div className="health-header-buttons">
+          <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+            + Add Health Info
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={handleShareMedicalReport}
+            disabled={isGeneratingReport}
+            title="Share medical report with healthcare providers"
+          >
+            📤
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={handleDownloadMedicalReport}
+            disabled={isGeneratingReport}
+            title="Download medical report as PDF"
+          >
+            ⬇️
+          </button>
+        </div>
       </div>
 
       <div className="health-overview">
         {healthData.medications && healthData.medications.length > 0 && (
-          <div className="health-card">
+          <div
+            className="health-card"
+            onClick={() => scrollToSection('medications-section')}
+            style={{ cursor: 'pointer' }}
+          >
             <div className="health-card-icon">💉</div>
             <div className="health-card-content">
               <div className="health-card-count">{healthData.medications.length}</div>
@@ -194,7 +257,11 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.allergies && healthData.allergies.length > 0 && (
-          <div className="health-card">
+          <div
+            className="health-card"
+            onClick={() => scrollToSection('allergies-section')}
+            style={{ cursor: 'pointer' }}
+          >
             <div className="health-card-icon">⚠️</div>
             <div className="health-card-content">
               <div className="health-card-count">{healthData.allergies.length}</div>
@@ -204,7 +271,11 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.conditions && healthData.conditions.length > 0 && (
-          <div className="health-card">
+          <div
+            className="health-card"
+            onClick={() => scrollToSection('conditions-section')}
+            style={{ cursor: 'pointer' }}
+          >
             <div className="health-card-icon">🏥</div>
             <div className="health-card-content">
               <div className="health-card-count">{healthData.conditions.length}</div>
@@ -214,7 +285,11 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.symptoms && healthData.symptoms.length > 0 && (
-          <div className="health-card">
+          <div
+            className="health-card"
+            onClick={() => scrollToSection('symptoms-section')}
+            style={{ cursor: 'pointer' }}
+          >
             <div className="health-card-icon">🌡️</div>
             <div className="health-card-content">
               <div className="health-card-count">{healthData.symptoms.length}</div>
@@ -224,7 +299,11 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.vaccines && healthData.vaccines.length > 0 && (
-          <div className="health-card">
+          <div
+            className="health-card"
+            onClick={() => scrollToSection('vaccines-section')}
+            style={{ cursor: 'pointer' }}
+          >
             <div className="health-card-icon">💉</div>
             <div className="health-card-content">
               <div className="health-card-count">{healthData.vaccines.length}</div>
@@ -236,7 +315,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
 
       <div className="health-details">
         {healthData.medications && healthData.medications.length > 0 && (
-          <div className="health-section">
+          <div className="health-section" id="medications-section">
             <h3>💉 Current Medications</h3>
             <div className="health-list">
               {healthData.medications.map((med, idx) => (
@@ -263,7 +342,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.allergies && healthData.allergies.length > 0 && (
-          <div className="health-section">
+          <div className="health-section" id="allergies-section">
             <h3>⚠️ Known Allergies</h3>
             <div className="health-list">
               {healthData.allergies.map((allergy, idx) => (
@@ -286,7 +365,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.conditions && healthData.conditions.length > 0 && (
-          <div className="health-section">
+          <div className="health-section" id="conditions-section">
             <h3>🏥 Medical Conditions</h3>
             <div className="health-list">
               {healthData.conditions.map((cond, idx) => (
@@ -309,7 +388,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.symptoms && healthData.symptoms.length > 0 && (
-          <div className="health-section">
+          <div className="health-section" id="symptoms-section">
             <h3>🌡️ Recent Symptoms</h3>
             <div className="health-list">
               {healthData.symptoms.map((sym, idx) => (
@@ -337,7 +416,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
         )}
 
         {healthData.vaccines && healthData.vaccines.length > 0 && (
-          <div className="health-section">
+          <div className="health-section" id="vaccines-section">
             <h3>💉 Vaccination Records</h3>
             <div className="health-list">
               {healthData.vaccines.map((vaccine, idx) => (
