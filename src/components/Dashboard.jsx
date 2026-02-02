@@ -68,7 +68,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
         <h2 className="dashboard-title">Summary</h2>
         <p className="dashboard-date">{formatDate(selectedDate)}</p>
         <div className="dashboard-buttons">
-          <button className="btn-customize" onClick={() => onOpenReport && onOpenReport()} title="Generate report">📊</button>
+          <button className="btn-customize" onClick={() => onOpenReport && onOpenReport()} title="Generate report">�</button>
           <button className="btn-customize" onClick={onCustomize} title="Customize dashboard">⚙️</button>
         </div>
       </div>
