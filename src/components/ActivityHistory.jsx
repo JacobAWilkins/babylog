@@ -1,27 +1,6 @@
 import { mlToOz } from '../utils/analytics'
+import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS } from '../constants/activity'
 import './ActivityHistory.css'
-
-const ACTIVITY_ICONS = {
-  feeding: '🍼',
-  breastfeeding: '🤱',
-  diaper: '💩',
-  pumping: '💪',
-  sleep: '😴',
-  temperature: '🌡️',
-  weight: '⚖️',
-  mood: '😊',
-}
-
-const ACTIVITY_LABELS = {
-  feeding: 'Feeding (Bottle)',
-  breastfeeding: 'Breastfeeding',
-  diaper: 'Diaper Change',
-  pumping: 'Milk Pumping',
-  sleep: 'Sleep',
-  temperature: 'Temperature',
-  weight: 'Weight',
-  mood: 'Mood',
-}
 
 function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUnit = 'oz' }) {
   const todayActivities = activities
@@ -51,20 +30,14 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
         }
         return 'Completed'
       case 'diaper':
-        const diaperEmojis = {
-          wet: '💧',
-          dirty: '💩',
-          mixed: '🟫',
-          dry: '🏜️',
-        }
         const diaperLabels = {
           wet: 'Wet',
           dirty: 'Dirty',
           mixed: 'Mixed',
           dry: 'Dry',
         }
-        const type = activity.diaperType || 'mixed'
-        return `${diaperEmojis[type]} ${diaperLabels[type]}`
+        const type = activity.diaperType || DIAPER_TYPES.MIXED
+        return `${DIAPER_EMOJIS[type]} ${diaperLabels[type]}`
       case 'pumping':
         const pumpParts = []
         if (activity.leftDuration || activity.leftAmount) {
@@ -92,8 +65,7 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
       case 'weight':
         return `${activity.weight}lbs`
       case 'mood':
-        const moods = { happy: '😊', calm: '😌', fussy: '😤', sleeping: '😴' }
-        return moods[activity.mood] || activity.mood
+        return `${ACTIVITY_CONFIG.mood.icon} ${activity.mood.charAt(0).toUpperCase() + activity.mood.slice(1)}`
       default:
         return 'Recorded'
     }
@@ -113,11 +85,11 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
             <div key={activity.id} className="activity-item">
               <div className="activity-item-left">
                 <span className="activity-item-icon">
-                  {ACTIVITY_ICONS[activity.type]}
+                  {ACTIVITY_CONFIG[activity.type]?.icon || '•'}
                 </span>
                 <div className="activity-item-details">
                   <div className="activity-item-title">
-                    {ACTIVITY_LABELS[activity.type]}
+                    {ACTIVITY_CONFIG[activity.type]?.label || activity.type}
                   </div>
                   <div className="activity-item-meta">
                     <span className="time">{activity.time}</span>

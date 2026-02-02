@@ -1,42 +1,21 @@
-/**
- * ActivityForm Component
- * 
- * Form for logging baby activities with type-specific input fields
- * 
- * Activity Types:
- * - Feeding/Breastfeeding: Amount in ml/oz
- * - Pumping: Amount in ml/oz
- * - Sleep: Duration in minutes
- * - Diaper: Just timestamp and notes
- * - Temperature: Fahrenheit or Celsius
- * - Weight: Pounds or kilograms
- * - Mood: Selection from happy, calm, fussy, sleeping
- * 
- * Features:
- * - Automatic unit conversion (oz to ml for storage)
- * - Dynamic fields based on activity type
- * - Auto-filled current time
- * - Optional notes for any activity
- */
-
 import { useState, forwardRef } from 'react'
 import { ozToMl, mlToOz } from '../utils/analytics'
+import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS } from '../constants/activity'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
 
 /**
- * Available activity types with icons
- * Used to render activity selection buttons
+ * Build activity types array from ACTIVITY_CONFIG for form display
  */
 const ACTIVITY_TYPES = [
-  { id: 'feeding', label: 'Feeding (Bottle)', emoji: '🍼' },
-  { id: 'breastfeeding', label: 'Breastfeeding', emoji: '🤱' },
-  { id: 'diaper', label: 'Diaper Change', emoji: '💩' },
-  { id: 'pumping', label: 'Milk Pumping', emoji: '💪' },
-  { id: 'sleep', label: 'Sleep', emoji: '😴' },
-  { id: 'temperature', label: 'Temperature', emoji: '🌡️' },
-  { id: 'weight', label: 'Weight', emoji: '⚖️' },
-  { id: 'mood', label: 'Mood', emoji: '😊' },
+  { id: 'feeding', label: ACTIVITY_CONFIG.feeding.label, emoji: ACTIVITY_CONFIG.feeding.icon },
+  { id: 'breastfeeding', label: ACTIVITY_CONFIG.breastfeeding.label, emoji: ACTIVITY_CONFIG.breastfeeding.icon },
+  { id: 'diaper', label: ACTIVITY_CONFIG.diaper.label, emoji: ACTIVITY_CONFIG.diaper.icon },
+  { id: 'pumping', label: ACTIVITY_CONFIG.pumping.label, emoji: ACTIVITY_CONFIG.pumping.icon },
+  { id: 'sleep', label: ACTIVITY_CONFIG.sleep.label, emoji: ACTIVITY_CONFIG.sleep.icon },
+  { id: 'temperature', label: ACTIVITY_CONFIG.temperature.label, emoji: ACTIVITY_CONFIG.temperature.icon },
+  { id: 'weight', label: ACTIVITY_CONFIG.weight.label, emoji: ACTIVITY_CONFIG.weight.icon },
+  { id: 'mood', label: ACTIVITY_CONFIG.mood.label, emoji: ACTIVITY_CONFIG.mood.icon },
 ]
 
 /**
@@ -381,7 +360,7 @@ const ActivityForm = forwardRef(function ActivityForm({
         <div className="form-section">
           <label>Diaper Type</label>
           <div className="diaper-selector">
-            {['wet', 'dirty', 'mixed', 'dry'].map(dt => (
+            {Object.values(DIAPER_TYPES).map(dt => (
               <button
                 key={dt}
                 type="button"
@@ -446,20 +425,20 @@ const ActivityForm = forwardRef(function ActivityForm({
         <div className="form-section">
           <label>Mood</label>
           <div className="mood-selector">
-            {['happy', 'calm', 'fussy', 'sleeping'].map(m => (
+            {Object.entries(MOOD_LABELS).map(([moodKey, moodLabel]) => (
               <button
-                key={m}
+                key={moodKey}
                 type="button"
-                className={`mood-btn ${mood === m ? 'active' : ''}`}
-                onClick={() => setMood(m)}
+                className={`mood-btn ${mood === moodKey ? 'active' : ''}`}
+                onClick={() => setMood(moodKey)}
               >
                 <span className="mood-emoji">
-                  {m === 'happy' && '😊'}
-                  {m === 'calm' && '😌'}
-                  {m === 'fussy' && '😤'}
-                  {m === 'sleeping' && '😴'}
+                  {moodKey === 'happy' && '😊'}
+                  {moodKey === 'calm' && '😌'}
+                  {moodKey === 'fussy' && '😤'}
+                  {moodKey === 'sleeping' && '😴'}
                 </span>
-                <span>{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                <span>{moodLabel}</span>
               </button>
             ))}
           </div>

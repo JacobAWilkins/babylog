@@ -1,19 +1,20 @@
 import { useState } from 'react'
+import { HEALTH_TABS, MEDICATION_FREQUENCIES, SYMPTOM_SEVERITY, SYMPTOM_SEVERITY_COLORS } from '../constants/health'
 import './HealthTracker.css'
 
 function HealthTracker({ healthData, onUpdateHealth }) {
   const [showModal, setShowModal] = useState(false)
-  const [activeTab, setActiveTab] = useState('overview')
+  const [activeTab, setActiveTab] = useState(HEALTH_TABS.OVERVIEW)
   const [editingIndex, setEditingIndex] = useState(null)
 
   // Form states
   const [medicationName, setMedicationName] = useState('')
   const [medicationDosage, setMedicationDosage] = useState('')
-  const [medicationFrequency, setMedicationFrequency] = useState('daily')
+  const [medicationFrequency, setMedicationFrequency] = useState(MEDICATION_FREQUENCIES.DAILY)
   const [medicationStartDate, setMedicationStartDate] = useState('')
 
   const [symptom, setSymptom] = useState('')
-  const [symptomSeverity, setSymptomSeverity] = useState('mild')
+  const [symptomSeverity, setSymptomSeverity] = useState(SYMPTOM_SEVERITY.MILD)
   const [symptomDate, setSymptomDate] = useState(new Date().toISOString().split('T')[0])
 
   const [allergy, setAllergy] = useState('')
@@ -48,7 +49,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
       onUpdateHealth({ ...healthData, medications: updatedMeds })
       setMedicationName('')
       setMedicationDosage('')
-      setMedicationFrequency('daily')
+      setMedicationFrequency(MEDICATION_FREQUENCIES.DAILY)
       setMedicationStartDate('')
     }
   }
@@ -77,7 +78,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
       }
       onUpdateHealth({ ...healthData, symptoms: updatedSymptoms })
       setSymptom('')
-      setSymptomSeverity('mild')
+      setSymptomSeverity(SYMPTOM_SEVERITY.MILD)
       setSymptomDate(new Date().toISOString().split('T')[0])
     }
   }
@@ -169,12 +170,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
   }
 
   const getSeverityColor = (severity) => {
-    switch (severity) {
-      case 'mild': return '#4CAF50'
-      case 'moderate': return '#FF9800'
-      case 'severe': return '#F44336'
-      default: return '#999'
-    }
+    return SYMPTOM_SEVERITY_COLORS[severity] || '#999'
   }
 
   return (
@@ -377,39 +373,39 @@ function HealthTracker({ healthData, onUpdateHealth }) {
 
             <div className="health-tabs">
               <button
-                className={`health-tab ${activeTab === 'medications' ? 'active' : ''}`}
-                onClick={() => setActiveTab('medications')}
+                className={`health-tab ${activeTab === HEALTH_TABS.MEDICATIONS ? 'active' : ''}`}
+                onClick={() => setActiveTab(HEALTH_TABS.MEDICATIONS)}
               >
                 💉 Medications
               </button>
               <button
-                className={`health-tab ${activeTab === 'allergies' ? 'active' : ''}`}
-                onClick={() => setActiveTab('allergies')}
+                className={`health-tab ${activeTab === HEALTH_TABS.ALLERGIES ? 'active' : ''}`}
+                onClick={() => setActiveTab(HEALTH_TABS.ALLERGIES)}
               >
                 ⚠️ Allergies
               </button>
               <button
-                className={`health-tab ${activeTab === 'conditions' ? 'active' : ''}`}
-                onClick={() => setActiveTab('conditions')}
+                className={`health-tab ${activeTab === HEALTH_TABS.CONDITIONS ? 'active' : ''}`}
+                onClick={() => setActiveTab(HEALTH_TABS.CONDITIONS)}
               >
                 🏥 Conditions
               </button>
               <button
-                className={`health-tab ${activeTab === 'symptoms' ? 'active' : ''}`}
-                onClick={() => setActiveTab('symptoms')}
+                className={`health-tab ${activeTab === HEALTH_TABS.SYMPTOMS ? 'active' : ''}`}
+                onClick={() => setActiveTab(HEALTH_TABS.SYMPTOMS)}
               >
                 🌡️ Symptoms
               </button>
               <button
-                className={`health-tab ${activeTab === 'vaccines' ? 'active' : ''}`}
-                onClick={() => setActiveTab('vaccines')}
+                className={`health-tab ${activeTab === HEALTH_TABS.VACCINES ? 'active' : ''}`}
+                onClick={() => setActiveTab(HEALTH_TABS.VACCINES)}
               >
                 💉 Vaccines
               </button>
             </div>
 
             <div className="health-modal-content">
-              {activeTab === 'medications' && (
+              {activeTab === HEALTH_TABS.MEDICATIONS && (
                 <div className="health-form-section">
                   <label>Medication Name</label>
                   <input
@@ -449,7 +445,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                 </div>
               )}
 
-              {activeTab === 'allergies' && (
+              {activeTab === HEALTH_TABS.ALLERGIES && (
                 <div className="health-form-section">
                   <label>Allergen</label>
                   <input
@@ -473,7 +469,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                 </div>
               )}
 
-              {activeTab === 'conditions' && (
+              {activeTab === HEALTH_TABS.CONDITIONS && (
                 <div className="health-form-section">
                   <label>Medical Condition</label>
                   <input
@@ -496,7 +492,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                 </div>
               )}
 
-              {activeTab === 'symptoms' && (
+              {activeTab === HEALTH_TABS.SYMPTOMS && (
                 <div className="health-form-section">
                   <label>Symptom</label>
                   <input
@@ -526,7 +522,7 @@ function HealthTracker({ healthData, onUpdateHealth }) {
                 </div>
               )}
 
-              {activeTab === 'vaccines' && (
+              {activeTab === HEALTH_TABS.VACCINES && (
                 <div className="health-form-section">
                   <label>Vaccine Name</label>
                   <input

@@ -7,15 +7,17 @@ import {
   aggregateByDate, getWeekDateRange, getMonthDateRange, getAllTimeeDateRange,
   getActivityLabel, getActivityIcon
 } from '../utils/analytics'
+import { ACTIVITY_CONFIG } from '../constants/activity'
 import Header from './Header'
 import './Analytics.css'
 
+// Map of trackable activities with their metadata and metric types
 const TRACKABLE_ACTIVITIES = [
-  { id: 'feeding', label: 'Bottle Feeding', icon: '🍼', metricType: 'amount' },
-  { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱', metricType: 'duration' },
-  { id: 'diaper', label: 'Diaper Changes', icon: '💩', metricType: 'count' },
-  { id: 'pumping', label: 'Milk Pumping', icon: '💪', metricType: 'amount' },
-  { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
+  { id: 'feeding', label: ACTIVITY_CONFIG.feeding.label, icon: ACTIVITY_CONFIG.feeding.icon, metricType: 'amount' },
+  { id: 'breastfeeding', label: ACTIVITY_CONFIG.breastfeeding.label, icon: ACTIVITY_CONFIG.breastfeeding.icon, metricType: 'duration' },
+  { id: 'diaper', label: ACTIVITY_CONFIG.diaper.label, icon: ACTIVITY_CONFIG.diaper.icon, metricType: 'count' },
+  { id: 'pumping', label: ACTIVITY_CONFIG.pumping.label, icon: ACTIVITY_CONFIG.pumping.icon, metricType: 'amount' },
+  { id: 'sleep', label: ACTIVITY_CONFIG.sleep.label, icon: ACTIVITY_CONFIG.sleep.icon, metricType: 'duration' },
 ]
 
 function Analytics({ activities, volumeUnit = 'oz', onBack, onNavigateHealth, onSettings, onLogout, babies, activeBabyId, onSelectBaby, onAddBaby }) {

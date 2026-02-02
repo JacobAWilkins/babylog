@@ -1,17 +1,14 @@
 import './Dashboard.css'
 import { mlToOz } from '../utils/analytics'
+import { formatDate, getTimeSinceActivity } from '../utils/dateTime'
+import { getDiaperEmojiString, getActivityIcon } from '../utils/activityUtils'
+import { ACTIVITY_CONFIG, DEFAULT_PINNED_ACTIVITIES, DIAPER_TYPES } from '../constants/activity'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick, pinnedActivities = ['feeding', 'diaper', 'pumping', 'sleep'], onCustomize }) {
+function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
-  // Format date for display (e.g., "Friday, January 31, 2026")
-  const formatDate = (dateString) => {
-    const date = new Date(dateString + 'T00:00:00')
-    return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-  }
-
-  // Calculate time since last activity of a given type
+  // Helper to get time since last activity of a given type
   const getTimeSinceLastActivity = (activityType) => {
     const allActivities = activities.filter(a => a.type === activityType)
     if (allActivities.length === 0) return null
@@ -23,17 +20,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
       return currentTime > latestTime ? current : latest
     })
 
-    const lastTime = new Date(lastActivity.date + 'T' + (lastActivity.time || '00:00'))
-    const now = new Date()
-    const diffMs = now - lastTime
-    const diffMinutes = Math.floor(diffMs / 60000)
-    const diffHours = Math.floor(diffMs / 3600000)
-    const diffDays = Math.floor(diffMs / 86400000)
-
-    if (diffMinutes < 1) return 'Just now'
-    if (diffMinutes < 60) return `${diffMinutes}m ago`
-    if (diffHours < 24) return `${diffHours}h ago`
-    return `${diffDays}d ago`
+    return getTimeSinceActivity(lastActivity.date, lastActivity.time || '00:00')
   }
 
   // Calculate stats for selected date
@@ -44,10 +31,10 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
       .reduce((sum, a) => sum + (parseFloat(a.amount) || 0), 0),
     diaperChanges: todayActivities.filter(a => a.type === 'diaper').length,
     diaperTypes: {
-      wet: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'wet').length,
-      dirty: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'dirty').length,
-      mixed: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'mixed').length,
-      dry: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === 'dry').length,
+      wet: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === DIAPER_TYPES.wet).length,
+      dirty: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === DIAPER_TYPES.dirty).length,
+      mixed: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === DIAPER_TYPES.mixed).length,
+      dry: todayActivities.filter(a => a.type === 'diaper' && a.diaperType === DIAPER_TYPES.dry).length,
     },
     pumpedMilk: todayActivities
       .filter(a => a.type === 'pumping')
