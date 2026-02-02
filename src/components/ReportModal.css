@@ -200,29 +200,3 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-
-.btn-share-icon {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  font-size: 20px;
-  background: #28a745;
-  color: white;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-share-icon:hover:not(:disabled) {
-  background: #218838;
-  transform: scale(1.05);
-}
-
-.btn-share-icon:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}

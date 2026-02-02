@@ -246,12 +246,11 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
           </button>
           {navigator.share && (
             <button
-              className="btn-share-icon"
+              className="btn-accent"
               onClick={handleShare}
               disabled={isGenerating || !previewStats}
-              title="Share report"
             >
-              ↗️
+              {isGenerating ? 'Generating...' : '📤 Share'}
             </button>
           )}
         </div>
