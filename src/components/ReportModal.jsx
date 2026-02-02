@@ -81,7 +81,6 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
     try {
       const pdf = generatePDFReport(activities, babyName, dateRange, volumeUnit, weightUnit)
       downloadPDFReport(pdf, babyName, dateRange)
-      alert('Report downloaded successfully')
       onClose()
     } catch (error) {
       alert(`Error generating report: ${error.message}`)
