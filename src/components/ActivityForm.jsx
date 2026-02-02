@@ -1,5 +1,5 @@
 import { useState, forwardRef } from 'react'
-import { ozToMl, mlToOz } from '../utils/analytics'
+import { ozToMl, mlToOz, kgToLbs, lbsToKg } from '../utils/analytics'
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS } from '../constants/activity'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
@@ -27,6 +27,17 @@ const ACTIVITY_TYPES = [
  * @param {Function} onTemperatureUnitChange - Callback to toggle temperature unit
  * @param {string} preSelectedType - Pre-selected activity type (e.g., from clicking a stat card)
  */
+/**
+ * @param {Function} onAddActivity - Callback when activity is submitted
+ * @param {string} selectedDate - Current selected date (YYYY-MM-DD)
+ * @param {string} volumeUnit - Volume unit preference ('ml' or 'oz')
+ * @param {Function} onVolumeUnitChange - Callback to toggle volume unit
+ * @param {string} temperatureUnit - Temperature unit preference ('F' or 'C')
+ * @param {Function} onTemperatureUnitChange - Callback to toggle temperature unit
+ * @param {string} weightUnit - Weight unit preference ('lbs' or 'kg')
+ * @param {Function} onWeightUnitChange - Callback to toggle weight unit
+ * @param {string} preSelectedType - Pre-selected activity type (e.g., from clicking a stat card)
+ */
 const ActivityForm = forwardRef(function ActivityForm({
   onAddActivity,
   selectedDate,
@@ -34,6 +45,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   onVolumeUnitChange,
   temperatureUnit = 'F',
   onTemperatureUnitChange,
+  weightUnit = 'lbs',
+  onWeightUnitChange,
   preSelectedType
 }, ref) {
   // Form state - type-specific fields
@@ -130,9 +143,13 @@ const ActivityForm = forwardRef(function ActivityForm({
     if (type === 'temperature') {
       if (temperature) activity.temperature = temperature
     }
-    // Weight: Store weight reading
+    // Weight: Store weight reading (always in lbs internally, convert if user selected kg)
     if (type === 'weight') {
-      if (weight) activity.weight = weight
+      if (weight) {
+        // Always store as lbs internally, convert from kg if needed
+        const weightInLbs = weightUnit === 'kg' ? kgToLbs(weight) : weight
+        activity.weight = parseFloat(weightInLbs)
+      }
     }
     // Mood: Store mood selection
     if (type === 'mood') {
@@ -408,12 +425,22 @@ const ActivityForm = forwardRef(function ActivityForm({
 
       {type === 'weight' && (
         <div className="form-section">
-          <label>Weight (lbs)</label>
+          <div className="label-with-toggle">
+            <label>Weight ({weightUnit})</label>
+            <button
+              type="button"
+              className="unit-toggle"
+              onClick={() => onWeightUnitChange && onWeightUnitChange(weightUnit === 'lbs' ? 'kg' : 'lbs')}
+              title="Toggle unit"
+            >
+              {weightUnit === 'lbs' ? 'Switch to kg' : 'Switch to lbs'}
+            </button>
+          </div>
           <input
             type="number"
             min="0"
-            step="0.1"
-            placeholder="e.g., 8.5"
+            step={weightUnit === 'lbs' ? '0.1' : '0.1'}
+            placeholder={weightUnit === 'lbs' ? 'e.g., 8.5' : 'e.g., 3.9'}
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             required

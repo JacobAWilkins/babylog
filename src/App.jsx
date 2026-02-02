@@ -858,6 +858,8 @@ function App() {
             onVolumeUnitChange={setVolumeUnit}
             temperatureUnit={temperatureUnit}
             onTemperatureUnitChange={setTemperatureUnit}
+            weightUnit={weightUnit}
+            onWeightUnitChange={setWeightUnit}
             preSelectedType={preSelectedActivityType}
           />}
 
@@ -866,6 +868,7 @@ function App() {
             selectedDate={selectedDate}
             onDeleteActivity={handleDeleteActivity}
             volumeUnit={volumeUnit}
+            weightUnit={weightUnit}
           />
         </div>
       </main>

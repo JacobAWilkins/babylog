@@ -30,6 +30,21 @@ export const mlToOz = (ml) => (ml / 29.5735).toFixed(1)
 export const ozToMl = (oz) => (oz * 29.5735).toFixed(1)
 
 /**
+ * Convert kilograms to pounds
+ * 1 kg = 2.20462 lbs
+ * @param {number} kg - Kilograms
+ * @returns {number} Pounds (rounded to 2 decimals)
+ */
+export const kgToLbs = (kg) => (kg * 2.20462).toFixed(2)
+
+/**
+ * Convert pounds to kilograms
+ * @param {number} lbs - Pounds
+ * @returns {number} Kilograms (rounded to 2 decimals)
+ */
+export const lbsToKg = (lbs) => (lbs / 2.20462).toFixed(2)
+
+/**
  * Format amount with unit suffix
  * @param {number} ml - Amount in milliliters
  * @param {string} unit - Display unit ('ml' or 'oz')

@@ -12,24 +12,24 @@ import { ACTIVITY_CONFIG, DIAPER_EMOJIS } from '../constants/activity'
  */
 export const getDiaperEmojiString = (diaperBreakdown) => {
   if (!diaperBreakdown) return ''
-  
+
   let emojis = ''
-  
+
   // Handle wet diapers
   if (diaperBreakdown.wet) {
     emojis += DIAPER_EMOJIS.wet.repeat(diaperBreakdown.wet)
   }
-  
+
   // Handle dirty diapers
   if (diaperBreakdown.dirty) {
     emojis += DIAPER_EMOJIS.dirty.repeat(diaperBreakdown.dirty)
   }
-  
+
   // Handle both
   if (diaperBreakdown.both) {
     emojis += DIAPER_EMOJIS.both.repeat(diaperBreakdown.both)
   }
-  
+
   return emojis
 }
 
@@ -79,7 +79,7 @@ export const calculateBabyAge = (birthDate) => {
   const birth = new Date(birthDate + 'T00:00:00')
   const diffTime = today - birth
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-  
+
   return {
     days: diffDays,
     weeks: Math.floor(diffDays / 7),

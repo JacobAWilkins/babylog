@@ -1,8 +1,8 @@
-import { mlToOz } from '../utils/analytics'
+import { mlToOz, lbsToKg } from '../utils/analytics'
 import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS } from '../constants/activity'
 import './ActivityHistory.css'
 
-function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUnit = 'oz' }) {
+function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUnit = 'oz', weightUnit = 'lbs' }) {
   const todayActivities = activities
     .filter(activity => activity.date === selectedDate)
     .sort((a, b) => {
@@ -63,7 +63,8 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
       case 'temperature':
         return `${activity.temperature}°F`
       case 'weight':
-        return `${activity.weight}lbs`
+        const weightDisplay = weightUnit === 'kg' ? lbsToKg(activity.weight) : activity.weight
+        return `${weightDisplay}${weightUnit}`
       case 'mood':
         return `${ACTIVITY_CONFIG.mood.icon} ${activity.mood.charAt(0).toUpperCase() + activity.mood.slice(1)}`
       default:
