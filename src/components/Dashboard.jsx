@@ -45,6 +45,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
     temperature: todayActivities.find(a => a.type === 'temperature')?.temperature || null,
     growth: todayActivities.find(a => a.type === 'growth'),
     mood: todayActivities.find(a => a.type === 'mood'),
+    medications: todayActivities.filter(a => a.type === 'medication'),
   }
 
   const sleepHours = Math.floor(stats.sleepMinutes / 60)
@@ -158,7 +159,16 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
             onClick={() => onCardClick && onCardClick('mood')}
           />
         )}
-      </div>
+        {pinnedActivities.includes('medication') && (
+          <StatCard
+            icon="💊"
+            label="Medication"
+            value={stats.medications.length}
+            subText={[`${stats.medications.length} dose(s) today`, `${getTimeSinceLastActivity('medication') || 'Never'}`]}
+            color="primary"
+            onClick={() => onCardClick && onCardClick('medication')}
+          />
+        )}      </div>
     </div>
   )
 }

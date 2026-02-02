@@ -9,6 +9,7 @@ const AVAILABLE_ACTIVITIES = [
   { id: 'temperature', label: 'Temperature', icon: '🌡️' },
   { id: 'growth', label: 'Growth', icon: '📏' },
   { id: 'mood', label: 'Mood', icon: '😊' },
+  { id: 'medication', label: 'Medication', icon: '💊' },
 ]
 
 function DashboardCustomizer({ pinnedActivities, onSave, onClose }) {

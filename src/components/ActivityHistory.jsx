@@ -80,6 +80,14 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
         return growthParts.length > 0 ? growthParts.join(' • ') : 'Recorded'
       case 'mood':
         return `${ACTIVITY_CONFIG.mood.icon} ${activity.mood.charAt(0).toUpperCase() + activity.mood.slice(1)}`
+      case 'medication':
+        return activity.medicationName && activity.amount
+          ? `${activity.medicationName} - ${activity.amount}`
+          : activity.medicationName
+            ? activity.medicationName
+            : activity.amount
+              ? activity.amount
+              : 'Recorded'
       default:
         return 'Recorded'
     }
@@ -117,11 +125,7 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
                 </span>
                 <button
                   className="btn-delete"
-                  onClick={() => {
-                    if (confirm('Delete this activity?')) {
-                      onDeleteActivity(activity.id)
-                    }
-                  }}
+                  onClick={() => onDeleteActivity(activity.id)}
                   title="Delete"
                 >
                   ✕

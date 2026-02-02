@@ -12,6 +12,7 @@ export const ACTIVITY_TYPES = {
   TEMPERATURE: 'temperature',
   GROWTH: 'growth',
   MOOD: 'mood',
+  MEDICATION: 'medication',
 }
 
 export const ACTIVITY_CONFIG = {
@@ -62,6 +63,12 @@ export const ACTIVITY_CONFIG = {
     icon: '😊',
     metricType: 'value',
     defaultColor: 'info',
+  },
+  [ACTIVITY_TYPES.MEDICATION]: {
+    label: 'Medication',
+    icon: '💊',
+    metricType: 'amount',
+    defaultColor: 'warning',
   },
 }
 

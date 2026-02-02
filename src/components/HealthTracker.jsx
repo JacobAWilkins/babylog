@@ -34,6 +34,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       const updatedMeds = [...(healthData.medications || [])]
       if (editingIndex !== null) {
         updatedMeds[editingIndex] = {
+          id: updatedMeds[editingIndex].id || `med_${Date.now()}`,
           name: medicationName,
           dosage: medicationDosage,
           frequency: medicationFrequency,
@@ -42,6 +43,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
         setEditingIndex(null)
       } else {
         updatedMeds.push({
+          id: `med_${Date.now()}`,
           name: medicationName,
           dosage: medicationDosage,
           frequency: medicationFrequency,
@@ -217,7 +219,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
   return (
     <div className="health-tracker">
       <div className="health-header">
-        <h2>💊 Health & Medical</h2>
+        <h2>Summary</h2>
         <div className="health-header-buttons">
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             + Add Health Info
@@ -248,7 +250,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             onClick={() => scrollToSection('medications-section')}
             style={{ cursor: 'pointer' }}
           >
-            <div className="health-card-icon">💉</div>
+            <div className="health-card-icon">💊</div>
             <div className="health-card-content">
               <div className="health-card-count">{healthData.medications.length}</div>
               <div className="health-card-label">Medications</div>
@@ -316,7 +318,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       <div className="health-details">
         {healthData.medications && healthData.medications.length > 0 && (
           <div className="health-section" id="medications-section">
-            <h3>💉 Current Medications</h3>
+            <h3>💊 Current Medications</h3>
             <div className="health-list">
               {healthData.medications.map((med, idx) => (
                 <div key={idx} className="health-item">
@@ -455,7 +457,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
                 className={`health-tab ${activeTab === HEALTH_TABS.MEDICATIONS ? 'active' : ''}`}
                 onClick={() => setActiveTab(HEALTH_TABS.MEDICATIONS)}
               >
-                💉 Medications
+                💊 Medications
               </button>
               <button
                 className={`health-tab ${activeTab === HEALTH_TABS.ALLERGIES ? 'active' : ''}`}

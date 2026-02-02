@@ -48,9 +48,13 @@ function App() {
         const migratedPinned = pinnedActivities.map(activity =>
           activity === 'weight' ? 'growth' : activity
         )
+        // Ensure healthData structure is complete and remove old separate medications array
+        const healthData = baby.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
         return {
           ...baby,
-          pinnedActivities: migratedPinned
+          pinnedActivities: migratedPinned,
+          healthData,
+          medications: undefined // Remove old separate medications array
         }
       })
     }
@@ -488,6 +492,26 @@ function App() {
   }
 
   /**
+   * Add a new medication for the active baby
+   * @param {Object} medication - Medication object with name and defaultAmount
+   */
+  const handleAddMedication = (medication) => {
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? {
+          ...baby,
+          healthData: {
+            ...baby.healthData,
+            medications: [...(baby.healthData?.medications || []), medication]
+          }
+        }
+        : baby
+    ))
+  }
+
+  /**
    * Complete setup process and create first baby
    * @param {string} name - Baby's name
    * @param {string} birthDate - Baby's birth date
@@ -887,6 +911,8 @@ function App() {
             onTemperatureUnitChange={setTemperatureUnit}
             weightUnit={weightUnit}
             onWeightUnitChange={setWeightUnit}
+            medications={healthData?.medications || []}
+            onAddMedication={handleAddMedication}
             preSelectedType={preSelectedActivityType}
           />}
 

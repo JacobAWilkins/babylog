@@ -454,3 +454,31 @@
     font-size: 20px;
   }
 }
+
+/* Growth Charts Styling */
+.growth-charts-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.growth-chart {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+}
+
+.growth-chart h4 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (max-width: 1024px) {
+  .growth-charts-container {
+    grid-template-columns: 1fr;
+  }
+}

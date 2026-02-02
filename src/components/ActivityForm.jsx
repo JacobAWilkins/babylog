@@ -1,4 +1,4 @@
-import { useState, forwardRef } from 'react'
+import { useState, forwardRef, useEffect } from 'react'
 import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analytics'
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS } from '../constants/activity'
 import ActivityTimer from './ActivityTimer'
@@ -16,6 +16,7 @@ const ACTIVITY_TYPES = [
   { id: 'temperature', label: ACTIVITY_CONFIG.temperature.label, emoji: ACTIVITY_CONFIG.temperature.icon },
   { id: 'growth', label: ACTIVITY_CONFIG.growth.label, emoji: ACTIVITY_CONFIG.growth.icon },
   { id: 'mood', label: ACTIVITY_CONFIG.mood.label, emoji: ACTIVITY_CONFIG.mood.icon },
+  { id: 'medication', label: ACTIVITY_CONFIG.medication.label, emoji: ACTIVITY_CONFIG.medication.icon },
 ]
 
 /**
@@ -47,6 +48,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   onTemperatureUnitChange,
   weightUnit = 'lbs',
   onWeightUnitChange,
+  medications = [],
+  onAddMedication,
   preSelectedType
 }, ref) {
   // Form state - type-specific fields
@@ -62,6 +65,23 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [notes, setNotes] = useState('')
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5))
   const [showTimer, setShowTimer] = useState(false)
+
+  // Medication-specific fields
+  const [selectedMedicationId, setSelectedMedicationId] = useState('')
+  const [medicationAmount, setMedicationAmount] = useState('')
+  const [showNewMedicationForm, setShowNewMedicationForm] = useState(false)
+  const [newMedicationName, setNewMedicationName] = useState('')
+  const [newMedicationDosage, setNewMedicationDosage] = useState('')
+
+  // Auto-fill medication amount when a medication is selected
+  useEffect(() => {
+    if (selectedMedicationId && type === 'medication') {
+      const selectedMed = medications.find(m => m.id === selectedMedicationId)
+      if (selectedMed?.dosage && !medicationAmount) {
+        setMedicationAmount(selectedMed.dosage)
+      }
+    }
+  }, [selectedMedicationId, type, medications])
 
   // Left/Right breast tracking for breastfeeding and pumping
   const [leftDuration, setLeftDuration] = useState('')
@@ -180,6 +200,21 @@ const ActivityForm = forwardRef(function ActivityForm({
     if (type === 'diaper') {
       activity.diaperType = diaperType
     }
+    // Medication: Store selected medication and amount
+    if (type === 'medication') {
+      if (!selectedMedicationId) {
+        alert('Please select a medication')
+        return
+      }
+      const selectedMed = medications.find(m => m.id === selectedMedicationId)
+      if (!selectedMed) {
+        alert('Invalid medication selected')
+        return
+      }
+      activity.medicationId = selectedMedicationId
+      activity.medicationName = selectedMed.name
+      activity.amount = medicationAmount || selectedMed.dosage
+    }
     // Send activity to parent component
     onAddActivity(activity)
 
@@ -197,6 +232,11 @@ const ActivityForm = forwardRef(function ActivityForm({
     setRightDuration('')
     setLeftAmount('')
     setRightAmount('')
+    setSelectedMedicationId('')
+    setMedicationAmount('')
+    setShowNewMedicationForm(false)
+    setNewMedicationName('')
+    setNewMedicationDosage('')
   }
 
   const activityType = ACTIVITY_TYPES.find(a => a.id === type)
@@ -548,6 +588,113 @@ const ActivityForm = forwardRef(function ActivityForm({
             />
           )}
         </div>
+      )}
+
+      {type === 'medication' && (
+        <>
+          {!showNewMedicationForm ? (
+            <>
+              <div className="form-section">
+                <label>Select Medication</label>
+                <select
+                  value={selectedMedicationId}
+                  onChange={(e) => {
+                    setSelectedMedicationId(e.target.value)
+                  }}
+                >
+                  <option value="">-- Choose a medication --</option>
+                  {medications.map(med => (
+                    <option key={med.id} value={med.id}>
+                      {med.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedMedicationId && (
+                <div className="form-section">
+                  <label>Amount</label>
+                  <input
+                    type="text"
+                    placeholder={`Default: ${medications.find(m => m.id === selectedMedicationId)?.dosage || 'No default'}`}
+                    value={medicationAmount}
+                    onChange={(e) => setMedicationAmount(e.target.value)}
+                  />
+                  <small style={{ color: '#666', marginTop: '4px', display: 'block' }}>
+                    Default dosage: {medications.find(m => m.id === selectedMedicationId)?.dosage || 'Not set'}
+                  </small>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-block"
+                onClick={() => setShowNewMedicationForm(true)}
+              >
+                + Add New Medication
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="form-section">
+                <label>Medication Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g., Ibuprofen, Acetaminophen"
+                  value={newMedicationName}
+                  onChange={(e) => setNewMedicationName(e.target.value)}
+                />
+              </div>
+
+              <div className="form-section">
+                <label>Dosage</label>
+                <input
+                  type="text"
+                  step="0.1"
+                  placeholder="e.g., 5ml, 100mg"
+                  value={newMedicationDosage}
+                  onChange={(e) => setNewMedicationDosage(e.target.value)}
+                />
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-success btn-block"
+                onClick={() => {
+                  if (!newMedicationName || !newMedicationDosage) {
+                    alert('Please fill in medication name and dosage')
+                    return
+                  }
+                  const newMed = {
+                    id: `med_${Date.now()}`,
+                    name: newMedicationName,
+                    dosage: newMedicationDosage
+                  }
+                  onAddMedication(newMed)
+                  setSelectedMedicationId(newMed.id)
+                  setMedicationAmount(newMed.dosage)
+                  setShowNewMedicationForm(false)
+                  setNewMedicationName('')
+                  setNewMedicationDosage('')
+                }}
+              >
+                Create Medication
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-outline btn-block"
+                onClick={() => {
+                  setShowNewMedicationForm(false)
+                  setNewMedicationName('')
+                  setNewMedicationDosage('')
+                }}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </>
       )}
 
       <div className="form-section">
