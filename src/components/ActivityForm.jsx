@@ -14,7 +14,7 @@ const ACTIVITY_TYPES = [
   { id: 'pumping', label: ACTIVITY_CONFIG.pumping.label, emoji: ACTIVITY_CONFIG.pumping.icon },
   { id: 'sleep', label: ACTIVITY_CONFIG.sleep.label, emoji: ACTIVITY_CONFIG.sleep.icon },
   { id: 'temperature', label: ACTIVITY_CONFIG.temperature.label, emoji: ACTIVITY_CONFIG.temperature.icon },
-  { id: 'weight', label: ACTIVITY_CONFIG.weight.label, emoji: ACTIVITY_CONFIG.weight.icon },
+  { id: 'growth', label: ACTIVITY_CONFIG.growth.label, emoji: ACTIVITY_CONFIG.growth.icon },
   { id: 'mood', label: ACTIVITY_CONFIG.mood.label, emoji: ACTIVITY_CONFIG.mood.icon },
 ]
 
@@ -55,6 +55,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [duration, setDuration] = useState('')
   const [temperature, setTemperature] = useState('')
   const [weight, setWeight] = useState('')
+  const [length, setLength] = useState('')
+  const [headCircumference, setHeadCircumference] = useState('')
   const [mood, setMood] = useState('happy')
   const [diaperType, setDiaperType] = useState('mixed')
   const [notes, setNotes] = useState('')
@@ -143,12 +145,23 @@ const ActivityForm = forwardRef(function ActivityForm({
     if (type === 'temperature') {
       if (temperature) activity.temperature = temperature
     }
-    // Weight: Store weight reading (always in lbs internally, convert if user selected kg)
-    if (type === 'weight') {
+    // Growth: Store growth measurements (weight in lbs, length and head in inches)
+    if (type === 'growth') {
+      // At least one field is required
+      if (!weight && !length && !headCircumference) {
+        alert('Please enter at least one growth measurement (weight, length, or head circumference)')
+        return
+      }
       if (weight) {
         // Always store as lbs internally, convert from kg if needed
         const weightInLbs = weightUnit === 'kg' ? kgToLbs(weight) : weight
         activity.weight = parseFloat(weightInLbs)
+      }
+      if (length) {
+        activity.length = parseFloat(length)
+      }
+      if (headCircumference) {
+        activity.headCircumference = parseFloat(headCircumference)
       }
     }
     // Mood: Store mood selection
@@ -159,7 +172,6 @@ const ActivityForm = forwardRef(function ActivityForm({
     if (type === 'diaper') {
       activity.diaperType = diaperType
     }
-
     // Send activity to parent component
     onAddActivity(activity)
 
@@ -168,6 +180,8 @@ const ActivityForm = forwardRef(function ActivityForm({
     setDuration('')
     setTemperature('')
     setWeight('')
+    setLength('')
+    setHeadCircumference('')
     setDiaperType('mixed')
     setNotes('')
     setTime(new Date().toTimeString().slice(0, 5))
@@ -423,29 +437,58 @@ const ActivityForm = forwardRef(function ActivityForm({
         </div>
       )}
 
-      {type === 'weight' && (
-        <div className="form-section">
-          <div className="label-with-toggle">
-            <label>Weight ({weightUnit})</label>
-            <button
-              type="button"
-              className="unit-toggle"
-              onClick={() => onWeightUnitChange && onWeightUnitChange(weightUnit === 'lbs' ? 'kg' : 'lbs')}
-              title="Toggle unit"
-            >
-              {weightUnit === 'lbs' ? 'Switch to kg' : 'Switch to lbs'}
-            </button>
+      {type === 'growth' && (
+        <>
+          <div className="form-section">
+            <div className="label-with-toggle">
+              <label>Weight ({weightUnit})</label>
+              <button
+                type="button"
+                className="unit-toggle"
+                onClick={() => onWeightUnitChange && onWeightUnitChange(weightUnit === 'lbs' ? 'kg' : 'lbs')}
+                title="Toggle unit"
+              >
+                {weightUnit === 'lbs' ? 'Switch to kg' : 'Switch to lbs'}
+              </button>
+            </div>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              placeholder={weightUnit === 'lbs' ? 'e.g., 8.5' : 'e.g., 3.9'}
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+            />
           </div>
-          <input
-            type="number"
-            min="0"
-            step={weightUnit === 'lbs' ? '0.1' : '0.1'}
-            placeholder={weightUnit === 'lbs' ? 'e.g., 8.5' : 'e.g., 3.9'}
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            required
-          />
-        </div>
+
+          <div className="form-section">
+            <label>Length (inches)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              placeholder="e.g., 20.5"
+              value={length}
+              onChange={(e) => setLength(e.target.value)}
+            />
+          </div>
+
+          <div className="form-section">
+            <label>Head Circumference (inches)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              placeholder="e.g., 14.5"
+              value={headCircumference}
+              onChange={(e) => setHeadCircumference(e.target.value)}
+            />
+          </div>
+
+          <div className="form-section">
+            <small style={{ color: '#666' }}>At least one measurement is required</small>
+          </div>
+        </>
       )}
 
       {type === 'mood' && (

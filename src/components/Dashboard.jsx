@@ -43,7 +43,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
       .filter(a => a.type === 'sleep')
       .reduce((sum, a) => sum + (parseFloat(a.duration) || 0), 0),
     temperature: todayActivities.find(a => a.type === 'temperature')?.temperature || null,
-    weight: todayActivities.find(a => a.type === 'weight')?.weight || null,
+    growth: todayActivities.find(a => a.type === 'growth'),
   }
 
   const sleepHours = Math.floor(stats.sleepMinutes / 60)
@@ -129,14 +129,18 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             onClick={() => onCardClick && onCardClick('temperature')}
           />
         )}
-        {pinnedActivities.includes('weight') && stats.weight && (
+        {pinnedActivities.includes('growth') && stats.growth && (
           <StatCard
-            icon="⚖️"
-            label="Weight"
-            value={`${stats.weight}lbs`}
-            subText={`${getTimeSinceLastActivity('weight') || 'Never'}`}
+            icon="📏"
+            label="Growth"
+            value={stats.growth.weight ? (volumeUnit === 'oz' ? stats.growth.weight : stats.growth.weight) : '—'}
+            subText={[
+              stats.growth.weight ? `${volumeUnit === 'kg' ? (stats.growth.weight / 2.20462).toFixed(2) : stats.growth.weight}${volumeUnit}` : '',
+              stats.growth.length ? `${stats.growth.length}"` : '',
+              stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : ''
+            ].filter(Boolean).join(' • ') || 'Recorded'}
             color="success"
-            onClick={() => onCardClick && onCardClick('weight')}
+            onClick={() => onCardClick && onCardClick('growth')}
           />
         )}
       </div>

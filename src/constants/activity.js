@@ -10,7 +10,7 @@ export const ACTIVITY_TYPES = {
   PUMPING: 'pumping',
   SLEEP: 'sleep',
   TEMPERATURE: 'temperature',
-  WEIGHT: 'weight',
+  GROWTH: 'growth',
   MOOD: 'mood',
 }
 
@@ -51,9 +51,9 @@ export const ACTIVITY_CONFIG = {
     metricType: 'value',
     defaultColor: 'warning',
   },
-  [ACTIVITY_TYPES.WEIGHT]: {
-    label: 'Weight',
-    icon: '⚖️',
+  [ACTIVITY_TYPES.GROWTH]: {
+    label: 'Growth',
+    icon: '📏',
     metricType: 'value',
     defaultColor: 'success',
   },

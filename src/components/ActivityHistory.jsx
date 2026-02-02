@@ -62,9 +62,19 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
         return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
       case 'temperature':
         return `${activity.temperature}°F`
-      case 'weight':
-        const weightDisplay = weightUnit === 'kg' ? lbsToKg(activity.weight) : activity.weight
-        return `${weightDisplay}${weightUnit}`
+      case 'growth':
+        const growthParts = []
+        if (activity.weight) {
+          const weightDisplay = weightUnit === 'kg' ? lbsToKg(activity.weight) : activity.weight
+          growthParts.push(`${weightDisplay}${weightUnit}`)
+        }
+        if (activity.length) {
+          growthParts.push(`${activity.length}"`)
+        }
+        if (activity.headCircumference) {
+          growthParts.push(`${activity.headCircumference}" HC`)
+        }
+        return growthParts.length > 0 ? growthParts.join(' • ') : 'Recorded'
       case 'mood':
         return `${ACTIVITY_CONFIG.mood.icon} ${activity.mood.charAt(0).toUpperCase() + activity.mood.slice(1)}`
       default:
