@@ -302,11 +302,11 @@ export const generatePDFReport = (activities, babyName, dateRange, volumeUnit = 
   }
 
   // Add sections for each activity type
-  addActivitySection('🍼 Bottle Feeding', stats.feeding)
-  addActivitySection('🤱 Breastfeeding', stats.breastfeeding)
-  addActivitySection('💪 Pumping', stats.pumping)
-  addActivitySection('💩 Diaper Changes', stats.diaper)
-  addActivitySection('😴 Sleep', stats.sleep)
+  addActivitySection('Bottle Feeding', stats.feeding)
+  addActivitySection('Breastfeeding', stats.breastfeeding)
+  addActivitySection('Pumping', stats.pumping)
+  addActivitySection('Diaper Changes', stats.diaper)
+  addActivitySection('Sleep', stats.sleep)
 
   if (stats.temperature.count > 0) {
     if (yPosition > 250) {
@@ -315,7 +315,7 @@ export const generatePDFReport = (activities, babyName, dateRange, volumeUnit = 
     }
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(11)
-    pdf.text('🌡️ Temperature', 20, yPosition)
+    pdf.text('Temperature', 20, yPosition)
     yPosition += 6
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
@@ -331,7 +331,7 @@ export const generatePDFReport = (activities, babyName, dateRange, volumeUnit = 
     }
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(11)
-    pdf.text('📏 Growth', 20, yPosition)
+    pdf.text('Growth', 20, yPosition)
     yPosition += 6
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
@@ -364,7 +364,7 @@ export const generatePDFReport = (activities, babyName, dateRange, volumeUnit = 
     }
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(11)
-    pdf.text('😊 Mood', 20, yPosition)
+    pdf.text('Mood', 20, yPosition)
     yPosition += 6
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
