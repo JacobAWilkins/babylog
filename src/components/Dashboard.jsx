@@ -5,7 +5,7 @@ import { getDiaperEmojiString, getActivityIcon } from '../utils/activityUtils'
 import { ACTIVITY_CONFIG, DEFAULT_PINNED_ACTIVITIES, DIAPER_TYPES } from '../constants/activity'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize }) {
+function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
   // Helper to get time since last activity of a given type
@@ -67,7 +67,10 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
       <div className="dashboard-header">
         <h2 className="dashboard-title">Summary</h2>
         <p className="dashboard-date">{formatDate(selectedDate)}</p>
-        <button className="btn-customize" onClick={onCustomize} title="Customize dashboard">⚙️</button>
+        <div className="dashboard-buttons">
+          <button className="btn-customize" onClick={() => onOpenReport && onOpenReport()} title="Generate report">📊</button>
+          <button className="btn-customize" onClick={onCustomize} title="Customize dashboard">⚙️</button>
+        </div>
       </div>
       <div className="stats-grid">
         {pinnedActivities.includes('feeding') && (

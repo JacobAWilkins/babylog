@@ -24,6 +24,7 @@ import Auth from './components/Auth'
 import Header from './components/Header'
 import AddBabyModal from './components/AddBabyModal'
 import DashboardCustomizer from './components/DashboardCustomizer'
+import ReportModal from './components/ReportModal'
 import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 
@@ -100,6 +101,7 @@ function App() {
   const [currentPage, setCurrentPage] = useState('home')  // Current page: 'home' or 'analytics'
   const [showSettings, setShowSettings] = useState(false)  // Settings modal visibility
   const [showDashboardCustomizer, setShowDashboardCustomizer] = useState(false)  // Dashboard customizer modal visibility
+  const [showReport, setShowReport] = useState(false)  // Report modal visibility
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
 
   // Auth state
@@ -810,6 +812,16 @@ function App() {
         />
       )}
 
+      {showReport && (
+        <ReportModal
+          activities={activities}
+          babyName={babyName}
+          onClose={() => setShowReport(false)}
+          volumeUnit={volumeUnit}
+          weightUnit={weightUnit}
+        />
+      )}
+
       <main className="app-main">
         <div className="container">
           <div className="header-section">
@@ -831,6 +843,7 @@ function App() {
                 setShowForm(true)
               }}
               onCustomize={() => setShowDashboardCustomizer(true)}
+              onOpenReport={() => setShowReport(true)}
             />
           </div>
 
