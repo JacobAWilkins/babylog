@@ -44,7 +44,7 @@ function App() {
       // Also migrate 'weight' to 'growth' if present
       return parsedBabies.map(baby => {
         const pinnedActivities = baby.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']
-        const migratedPinned = pinnedActivities.map(activity => 
+        const migratedPinned = pinnedActivities.map(activity =>
           activity === 'weight' ? 'growth' : activity
         )
         return {

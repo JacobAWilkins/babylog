@@ -74,6 +74,9 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
         if (activity.headCircumference) {
           growthParts.push(`${activity.headCircumference}" HC`)
         }
+        if (activity.bmi) {
+          growthParts.push(`BMI: ${activity.bmi}`)
+        }
         return growthParts.length > 0 ? growthParts.join(' • ') : 'Recorded'
       case 'mood':
         return `${ACTIVITY_CONFIG.mood.icon} ${activity.mood.charAt(0).toUpperCase() + activity.mood.slice(1)}`

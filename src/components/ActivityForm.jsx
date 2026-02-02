@@ -1,5 +1,5 @@
 import { useState, forwardRef } from 'react'
-import { ozToMl, mlToOz, kgToLbs, lbsToKg } from '../utils/analytics'
+import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analytics'
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS } from '../constants/activity'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
@@ -162,6 +162,14 @@ const ActivityForm = forwardRef(function ActivityForm({
       }
       if (headCircumference) {
         activity.headCircumference = parseFloat(headCircumference)
+      }
+      // Calculate BMI if both weight and length are provided
+      if (weight && length) {
+        const weightInLbs = weightUnit === 'kg' ? kgToLbs(weight) : weight
+        const bmi = calculateBMI(parseFloat(weightInLbs), parseFloat(length))
+        if (bmi) {
+          activity.bmi = bmi
+        }
       }
     }
     // Mood: Store mood selection
@@ -484,6 +492,14 @@ const ActivityForm = forwardRef(function ActivityForm({
               onChange={(e) => setHeadCircumference(e.target.value)}
             />
           </div>
+
+          {weight && length && (
+            <div className="form-section" style={{ backgroundColor: '#f0f8ff', padding: '10px', borderRadius: '4px', marginTop: '10px' }}>
+              <small style={{ color: '#0066cc', fontWeight: 'bold' }}>
+                📊 BMI: {calculateBMI(weightUnit === 'kg' ? kgToLbs(weight) : weight, length)}
+              </small>
+            </div>
+          )}
 
           <div className="form-section">
             <small style={{ color: '#666' }}>At least one measurement is required</small>

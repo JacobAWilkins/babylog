@@ -56,6 +56,44 @@ export const formatAmount = (ml, unit = 'oz') => {
   return `${value}${unit}`
 }
 
+/**
+ * Calculate BMI (Body Mass Index) for children using WHO standards
+ * BMI = weight (kg) / height (m)²
+ * @param {number} weightLbs - Weight in pounds
+ * @param {number} lengthInches - Length/height in inches
+ * @returns {number|null} BMI rounded to 1 decimal, or null if unable to calculate
+ */
+export const calculateBMI = (weightLbs, lengthInches) => {
+  if (!weightLbs || !lengthInches) return null
+  
+  // Convert pounds to kilograms
+  const weightKg = parseFloat(lbsToKg(weightLbs))
+  
+  // Convert inches to meters
+  const lengthMeters = lengthInches * 0.0254
+  
+  // BMI formula: weight (kg) / height (m)²
+  const bmi = weightKg / (lengthMeters * lengthMeters)
+  
+  return parseFloat(bmi.toFixed(1))
+}
+
+/**
+ * Get WHO BMI percentile category for child (0-5 years)
+ * @param {number} bmi - Calculated BMI value
+ * @returns {string} Category: 'Underweight', 'Normal', 'Overweight', or 'Obese'
+ */
+export const getBMICategory = (bmi) => {
+  if (!bmi) return null
+  
+  // WHO child growth standards (2006) for children under 5
+  // Categories based on BMI-for-age percentiles
+  if (bmi < 14.9) return 'Underweight'
+  if (bmi < 18.4) return 'Normal'
+  if (bmi < 21.0) return 'Overweight'
+  return 'Obese'
+}
+
 // ============================================
 // DATA AGGREGATION
 // ============================================

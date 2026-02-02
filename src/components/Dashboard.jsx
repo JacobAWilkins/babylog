@@ -137,7 +137,8 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             subText={[
               stats.growth.weight ? `${volumeUnit === 'kg' ? (stats.growth.weight / 2.20462).toFixed(2) : stats.growth.weight}${volumeUnit}` : '',
               stats.growth.length ? `${stats.growth.length}"` : '',
-              stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : ''
+              stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : '',
+              stats.growth.bmi ? `BMI: ${stats.growth.bmi}` : ''
             ].filter(Boolean).join(' • ') || 'Recorded'}
             color="success"
             onClick={() => onCardClick && onCardClick('growth')}
