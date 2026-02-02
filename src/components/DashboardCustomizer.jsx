@@ -7,7 +7,7 @@ const AVAILABLE_ACTIVITIES = [
   { id: 'sleep', label: 'Sleep', icon: '😴' },
   { id: 'breastfeeding', label: 'Breastfeeding', icon: '🤱' },
   { id: 'temperature', label: 'Temperature', icon: '🌡️' },
-  { id: 'weight', label: 'Weight', icon: '⚖️' },
+  { id: 'growth', label: 'Growth', icon: '📏' },
 ]
 
 function DashboardCustomizer({ pinnedActivities, onSave, onClose }) {

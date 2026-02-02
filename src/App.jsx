@@ -41,10 +41,17 @@ function App() {
     if (saved) {
       const parsedBabies = JSON.parse(saved)
       // Migration: Add pinnedActivities to babies that don't have it
-      return parsedBabies.map(baby => ({
-        ...baby,
-        pinnedActivities: baby.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']
-      }))
+      // Also migrate 'weight' to 'growth' if present
+      return parsedBabies.map(baby => {
+        const pinnedActivities = baby.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']
+        const migratedPinned = pinnedActivities.map(activity => 
+          activity === 'weight' ? 'growth' : activity
+        )
+        return {
+          ...baby,
+          pinnedActivities: migratedPinned
+        }
+      })
     }
     // Migration: Check for legacy single-baby data
     const legacyName = localStorage.getItem('babyName')
