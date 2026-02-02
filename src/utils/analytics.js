@@ -65,16 +65,16 @@ export const formatAmount = (ml, unit = 'oz') => {
  */
 export const calculateBMI = (weightLbs, lengthInches) => {
   if (!weightLbs || !lengthInches) return null
-  
+
   // Convert pounds to kilograms
   const weightKg = parseFloat(lbsToKg(weightLbs))
-  
+
   // Convert inches to meters
   const lengthMeters = lengthInches * 0.0254
-  
+
   // BMI formula: weight (kg) / height (m)²
   const bmi = weightKg / (lengthMeters * lengthMeters)
-  
+
   return parseFloat(bmi.toFixed(1))
 }
 
@@ -85,7 +85,7 @@ export const calculateBMI = (weightLbs, lengthInches) => {
  */
 export const getBMICategory = (bmi) => {
   if (!bmi) return null
-  
+
   // WHO child growth standards (2006) for children under 5
   // Categories based on BMI-for-age percentiles
   if (bmi < 14.9) return 'Underweight'

@@ -44,6 +44,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
       .reduce((sum, a) => sum + (parseFloat(a.duration) || 0), 0),
     temperature: todayActivities.find(a => a.type === 'temperature')?.temperature || null,
     growth: todayActivities.find(a => a.type === 'growth'),
+    mood: todayActivities.find(a => a.type === 'mood'),
   }
 
   const sleepHours = Math.floor(stats.sleepMinutes / 60)
@@ -142,6 +143,16 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
             ].filter(Boolean).join(' • ') || 'Recorded'}
             color="success"
             onClick={() => onCardClick && onCardClick('growth')}
+          />
+        )}
+        {pinnedActivities.includes('mood') && stats.mood && (
+          <StatCard
+            icon="😊"
+            label="Mood"
+            value={stats.mood.mood.charAt(0).toUpperCase() + stats.mood.mood.slice(1)}
+            subText={`${getTimeSinceLastActivity('mood') || 'Never'}`}
+            color="accent"
+            onClick={() => onCardClick && onCardClick('mood')}
           />
         )}
       </div>
