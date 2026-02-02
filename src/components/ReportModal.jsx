@@ -58,7 +58,7 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
     try {
       const pdf = generatePDFReport(activities, babyName, dateRange, volumeUnit, weightUnit)
       const result = await sharePDFReport(pdf, babyName, dateRange)
-      
+
       if (result.success) {
         alert(result.message)
         onClose()
@@ -102,7 +102,7 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
           {/* Date Range Selection */}
           <div className="report-section">
             <h3>Select Date Range</h3>
-            
+
             <div className="preset-buttons">
               {Object.entries(DATE_RANGE_PRESETS).map(([key, preset]) => (
                 <button
@@ -246,11 +246,12 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
           </button>
           {navigator.share && (
             <button
-              className="btn-accent"
+              className="btn-share-icon"
               onClick={handleShare}
               disabled={isGenerating || !previewStats}
+              title="Share report"
             >
-              {isGenerating ? 'Generating...' : '📤 Share'}
+              ↗️
             </button>
           )}
         </div>
