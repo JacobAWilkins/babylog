@@ -87,7 +87,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             icon="🍼"
             label="Feedings"
             value={stats.feedings}
-            subText={`${displayMilk}${volumeUnit} total • ${getTimeSinceLastActivity('feeding') || 'Never'}`}
+            subText={[`${displayMilk}${volumeUnit} total`, `${getTimeSinceLastActivity('feeding') || 'Never'}`]}
             color="primary"
             onClick={() => onCardClick && onCardClick('feeding')}
           />
@@ -97,7 +97,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             icon="💩"
             label="Diaper Changes"
             value={stats.diaperChanges}
-            subText={`${getDiaperBreakdown()} • ${getTimeSinceLastActivity('diaper') || 'Never'}`}
+            subText={[`${getDiaperBreakdown()}`, `${getTimeSinceLastActivity('diaper') || 'Never'}`]}
             color="secondary"
             onClick={() => onCardClick && onCardClick('diaper')}
           />
@@ -127,7 +127,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             icon="🤱"
             label="Breastfeeding"
             value={`${todayActivities.filter(a => a.type === 'breastfeeding').reduce((sum, a) => sum + (parseFloat(a.leftDuration || 0) + parseFloat(a.rightDuration || 0)), 0) || 0}m`}
-            subText={`${todayActivities.filter(a => a.type === 'breastfeeding').length} session(s) • ${getTimeSinceLastActivity('breastfeeding') || 'Never'}`}
+            subText={[`${todayActivities.filter(a => a.type === 'breastfeeding').length} session(s)`, `${getTimeSinceLastActivity('breastfeeding') || 'Never'}`]}
             color="secondary"
             onClick={() => onCardClick && onCardClick('breastfeeding')}
           />
@@ -137,7 +137,7 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
             icon="🌡️"
             label="Temperature"
             value={`${stats.temperature}°F`}
-            subText={`${getTimeSinceLastActivity('temperature') || 'Never'} • ${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}`}
+            subText={[`${getTimeSinceLastActivity('temperature') || 'Never'}`, `${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}`]}
             color="warning"
             onClick={() => onCardClick && onCardClick('temperature')}
           />

@@ -5,6 +5,12 @@
   box-shadow: var(--shadow-md);
   margin-bottom: 28px;
   max-width: 100%;
+  border: 1px solid var(--border-color);
+  transition: var(--transition);
+}
+
+.health-tracker:hover {
+  box-shadow: var(--shadow-lg);
 }
 
 .health-header {
@@ -29,10 +35,10 @@
 }
 
 .health-card {
-  background: linear-gradient(135deg, var(--primary-color-light) 0%, var(--bg-secondary) 100%);
+  background: linear-gradient(135deg, #6366f120 0%, #ec489920 100%);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: 14px;
+  padding: 24px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -40,8 +46,9 @@
 }
 
 .health-card:hover {
-  box-shadow: var(--shadow);
-  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-4px);
+  border-color: #6366f1;
 }
 
 .health-card-icon {

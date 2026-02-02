@@ -76,8 +76,9 @@ export const aggregateByDate = (activities, activityType, dateRange) => {
   const data = {}
 
   // Initialize all dates in range with zero values
-  const start = new Date(startDate)
-  const end = new Date(endDate)
+  // Use local time to avoid timezone issues
+  const start = new Date(startDate + 'T00:00:00')
+  const end = new Date(endDate + 'T00:00:00')
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const dateStr = d.toISOString().split('T')[0]
     data[dateStr] = { date: dateStr, count: 0, total: 0 }
@@ -122,11 +123,17 @@ export const aggregateByDate = (activities, activityType, dateRange) => {
  * @returns {Object} { startDate, endDate } for the week containing this date
  */
 export const getWeekDateRange = (date) => {
-  const d = new Date(date)
+  const d = new Date(date + 'T00:00:00')
   const day = d.getDay()
   const diff = d.getDate() - day
-  const startDate = new Date(d.setDate(diff)).toISOString().split('T')[0]
-  const endDate = new Date(new Date(startDate).getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  const weekStart = new Date(d)
+  weekStart.setDate(diff)
+  const startDate = weekStart.toISOString().split('T')[0]
+
+  const weekEnd = new Date(weekStart)
+  weekEnd.setDate(weekStart.getDate() + 6)
+  const endDate = weekEnd.toISOString().split('T')[0]
+
   return { startDate, endDate }
 }
 
@@ -136,9 +143,38 @@ export const getWeekDateRange = (date) => {
  * @returns {Object} { startDate, endDate } for the month containing this date
  */
 export const getMonthDateRange = (date) => {
-  const d = new Date(date)
-  const startDate = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0]
-  const endDate = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0]
+  const d = new Date(date + 'T00:00:00')
+  const year = d.getFullYear()
+  const month = d.getMonth()
+
+  const firstDay = new Date(year, month, 1)
+  const startDate = firstDay.toISOString().split('T')[0]
+
+  const lastDay = new Date(year, month + 1, 0)
+  const endDate = lastDay.toISOString().split('T')[0]
+
+  return { startDate, endDate }
+}
+
+/**
+ * Get date range for all time (from earliest date to today)
+ * @param {Array} activities - Array of activity objects
+ * @returns {Object} { startDate, endDate } spanning entire activity history
+ */
+export const getAllTimeeDateRange = (activities) => {
+  if (activities.length === 0) {
+    const today = new Date().toISOString().split('T')[0]
+    return { startDate: today, endDate: today }
+  }
+
+  // Find the earliest date in activities
+  const startDate = activities.reduce((earliest, activity) => {
+    return activity.date < earliest ? activity.date : earliest
+  }, activities[0].date)
+
+  // Today is the end date
+  const endDate = new Date().toISOString().split('T')[0]
+
   return { startDate, endDate }
 }
 

@@ -21,7 +21,7 @@ import Analytics from './components/Analytics'
 import SettingsModal from './components/SettingsModal'
 import HealthTracker from './components/HealthTracker'
 import Auth from './components/Auth'
-import BabySelector from './components/BabySelector'
+import Header from './components/Header'
 import AddBabyModal from './components/AddBabyModal'
 import DashboardCustomizer from './components/DashboardCustomizer'
 import { supabase } from './lib/supabaseClient'
@@ -656,10 +656,44 @@ function App() {
   // Show analytics page if user clicked analytics button
   if (currentPage === 'analytics') {
     return (
-      <>
-        <Analytics activities={activities} volumeUnit={volumeUnit} onBack={() => setCurrentPage('home')} />
+      <div className="app">
+        <Analytics
+          activities={activities}
+          volumeUnit={volumeUnit}
+          onBack={() => setCurrentPage('home')}
+          onNavigateHealth={() => setCurrentPage('health')}
+          onSettings={() => setShowSettings(true)}
+          onLogout={handleSignOut}
+          babies={babies}
+          activeBabyId={activeBabyId}
+          onSelectBaby={handleSelectBaby}
+          onAddBaby={handleOpenAddBaby}
+        />
         <VercelAnalytics />
-      </>
+        <SettingsModal
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          babyName={babyName}
+          onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate)}
+          theme={theme}
+          onThemeChange={setTheme}
+          volumeUnit={volumeUnit}
+          onVolumeUnitChange={setVolumeUnit}
+          babyBirthDate={babyBirthDate}
+          onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate)}
+          temperatureUnit={temperatureUnit}
+          onTemperatureUnitChange={setTemperatureUnit}
+          weightUnit={weightUnit}
+          onWeightUnitChange={setWeightUnit}
+          enableNotifications={enableNotifications}
+          onNotificationsChange={setEnableNotifications}
+        />
+        <AddBabyModal
+          isOpen={showAddBabyModal}
+          onClose={() => setShowAddBabyModal(false)}
+          onAddBaby={handleAddBaby}
+        />
+      </div>
     )
   }
 
@@ -667,19 +701,20 @@ function App() {
   if (currentPage === 'health') {
     return (
       <div className="app">
-        <header className="app-header">
-          <button className="btn-back" onClick={() => setCurrentPage('home')}>← Back</button>
-          <h1>💊 Health & Medical</h1>
-          <div className="header-actions">
-            <button
-              className="btn-logout"
-              onClick={handleSignOut}
-              title="Sign out"
-            >
-              🚪
-            </button>
-          </div>
-        </header>
+        <Header
+          title="💊 Health & Medical"
+          babies={babies}
+          activeBabyId={activeBabyId}
+          onSelectBaby={handleSelectBaby}
+          onAddBaby={handleOpenAddBaby}
+          showBabySelector={true}
+          actions={[
+            { icon: '🏠', title: 'Home', onClick: () => setCurrentPage('home') },
+            { icon: '📊', title: 'View Analytics', onClick: () => setCurrentPage('analytics') },
+            { icon: '⚙️', title: 'Open settings', onClick: () => setShowSettings(true), className: 'settings-btn' },
+            { icon: '🚪', title: 'Sign out', onClick: handleSignOut, className: 'logout-btn' }
+          ]}
+        />
         <main className="app-main">
           <HealthTracker
             healthData={healthData}
@@ -687,6 +722,29 @@ function App() {
           />
         </main>
         <VercelAnalytics />
+        <SettingsModal
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          babyName={babyName}
+          onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate)}
+          theme={theme}
+          onThemeChange={setTheme}
+          volumeUnit={volumeUnit}
+          onVolumeUnitChange={setVolumeUnit}
+          babyBirthDate={babyBirthDate}
+          onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate)}
+          temperatureUnit={temperatureUnit}
+          onTemperatureUnitChange={setTemperatureUnit}
+          weightUnit={weightUnit}
+          onWeightUnitChange={setWeightUnit}
+          enableNotifications={enableNotifications}
+          onNotificationsChange={setEnableNotifications}
+        />
+        <AddBabyModal
+          isOpen={showAddBabyModal}
+          onClose={() => setShowAddBabyModal(false)}
+          onAddBaby={handleAddBaby}
+        />
       </div>
     )
   }
@@ -697,49 +755,20 @@ function App() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <div className="header-left">
-          <h1>BabyLog</h1>
-          {babies.length > 0 && (
-            <BabySelector
-              babies={babies}
-              activeBabyId={activeBabyId}
-              onSelectBaby={handleSelectBaby}
-              onAddBaby={handleOpenAddBaby}
-            />
-          )}
-        </div>
-        <div className="header-actions">
-          <button
-            className="btn-analytics"
-            onClick={() => setCurrentPage('analytics')}
-            title="View Analytics"
-          >
-            📊
-          </button>
-          <button
-            className="btn-health"
-            onClick={() => setCurrentPage('health')}
-            title="View Health Info"
-          >
-            💊
-          </button>
-          <button
-            className="btn-settings"
-            onClick={() => setShowSettings(true)}
-            title="Open settings"
-          >
-            ⚙️
-          </button>
-          <button
-            className="btn-logout"
-            onClick={handleSignOut}
-            title="Sign out"
-          >
-            🚪
-          </button>
-        </div>
-      </header>
+      <Header
+        title="BabyLog"
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+        showBabySelector={true}
+        actions={[
+          { icon: '📊', title: 'View Analytics', onClick: () => setCurrentPage('analytics') },
+          { icon: '💊', title: 'View Health Info', onClick: () => setCurrentPage('health'), className: 'health-btn' },
+          { icon: '⚙️', title: 'Open settings', onClick: () => setShowSettings(true), className: 'settings-btn' },
+          { icon: '🚪', title: 'Sign out', onClick: handleSignOut, className: 'logout-btn' }
+        ]}
+      />
 
       <SettingsModal
         isOpen={showSettings}

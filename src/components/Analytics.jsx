@@ -4,9 +4,10 @@ import {
   Tooltip, Legend, ResponsiveContainer, ComposedChart
 } from 'recharts'
 import {
-  aggregateByDate, getWeekDateRange, getMonthDateRange,
+  aggregateByDate, getWeekDateRange, getMonthDateRange, getAllTimeeDateRange,
   getActivityLabel, getActivityIcon
 } from '../utils/analytics'
+import Header from './Header'
 import './Analytics.css'
 
 const TRACKABLE_ACTIVITIES = [
@@ -17,7 +18,7 @@ const TRACKABLE_ACTIVITIES = [
   { id: 'sleep', label: 'Sleep', icon: '😴', metricType: 'duration' },
 ]
 
-function Analytics({ activities, volumeUnit = 'oz', onBack }) {
+function Analytics({ activities, volumeUnit = 'oz', onBack, onNavigateHealth, onSettings, onLogout, babies, activeBabyId, onSelectBaby, onAddBaby }) {
   const [viewType, setViewType] = useState('week')
   const [selectedActivity, setSelectedActivity] = useState('feeding')
   const [baseDate, setBaseDate] = useState(new Date().toISOString().split('T')[0])
@@ -31,7 +32,9 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
 
   const dateRange = viewType === 'week'
     ? getWeekDateRange(baseDate)
-    : getMonthDateRange(baseDate)
+    : viewType === 'month'
+      ? getMonthDateRange(baseDate)
+      : getAllTimeeDateRange(activities)
 
   const chartData = aggregateByDate(activities, selectedActivity, dateRange)
   const activityInfo = TRACKABLE_ACTIVITIES.find(a => a.id === selectedActivity)
@@ -66,14 +69,26 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
     setBaseDate(new Date().toISOString().split('T')[0])
   }
 
+  // Format date for chart display (MM/DD)
+  const formatChartDate = (dateStr) => {
+    const [year, month, day] = dateStr.split('-')
+    return `${month}/${day}`
+  }
+
   const getChartLabel = () => {
-    const d = new Date(baseDate)
+    if (viewType === 'all') {
+      return 'All Time'
+    }
     if (viewType === 'week') {
-      const weekStart = new Date(getWeekDateRange(baseDate).startDate)
-      const weekEnd = new Date(getWeekDateRange(baseDate).endDate)
-      const format = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-      return `Week of ${format.format(weekStart)} - ${format.format(weekEnd)}`
+      const { startDate, endDate } = getWeekDateRange(baseDate)
+      const [startYear, startMonth, startDay] = startDate.split('-')
+      const [endYear, endMonth, endDay] = endDate.split('-')
+      const startFormatted = new Date(parseInt(startYear), parseInt(startMonth) - 1, parseInt(startDay)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      const endFormatted = new Date(parseInt(endYear), parseInt(endMonth) - 1, parseInt(endDay)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      return `Week of ${startFormatted} - ${endFormatted}`
     } else {
+      const [year, month] = baseDate.split('-')
+      const d = new Date(parseInt(year), parseInt(month) - 1, 1)
       return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(d)
     }
   }
@@ -81,6 +96,8 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
   const stats = {
     total: chartData.reduce((sum, d) => sum + d.count, 0),
     average: chartData.length > 0 ? (chartData.reduce((sum, d) => sum + d.count, 0) / chartData.length).toFixed(1) : 0,
+    maxDaily: chartData.length > 0 ? Math.max(...chartData.map(d => d.count)) : 0,
+    minDaily: chartData.filter(d => d.count > 0).length > 0 ? Math.min(...chartData.filter(d => d.count > 0).map(d => d.count)) : 0,
     totalAmount: chartData.reduce((sum, d) => sum + d.total, 0),
     maxAmount: chartData.length > 0 ? Math.max(...chartData.map(d => d.total)) : 0,
     minAmount: chartData.filter(d => d.total > 0).length > 0 ? Math.min(...chartData.filter(d => d.total > 0).map(d => d.total)) : 0,
@@ -89,11 +106,20 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
 
   return (
     <div className="analytics">
-      <header className="analytics-header">
-        <button className="btn-back" onClick={onBack}>← Back</button>
-        <h2>📊 Analytics</h2>
-        <div className="header-spacer"></div>
-      </header>
+      <Header
+        title="📊 Analytics"
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={onSelectBaby}
+        onAddBaby={onAddBaby}
+        showBabySelector={true}
+        actions={[
+          { icon: '🏠', title: 'Home', onClick: onBack },
+          { icon: '💊', title: 'Health Tracker', onClick: onNavigateHealth, className: 'health-btn' },
+          { icon: '⚙️', title: 'Settings', onClick: onSettings, className: 'settings-btn' },
+          { icon: '🚪', title: 'Sign out', onClick: onLogout, className: 'logout-btn' }
+        ]}
+      />
 
       <main className="analytics-main">
         <div className="analytics-container">
@@ -132,13 +158,26 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                     >
                       Monthly
                     </button>
+                    <button
+                      className={`view-btn ${viewType === 'all' ? 'active' : ''}`}
+                      onClick={() => setViewType('all')}
+                    >
+                      All Time
+                    </button>
                   </div>
-                  <div className="date-nav">
-                    <button className="btn-nav" onClick={handlePrevious}>← Prev</button>
-                    <span className="date-label">{getChartLabel()}</span>
-                    <button className="btn-nav" onClick={handleNext}>Next →</button>
-                    <button className="btn-today" onClick={handleToday}>Today</button>
-                  </div>
+                  {viewType !== 'all' && (
+                    <div className="date-nav">
+                      <button className="btn-nav" onClick={handlePrevious}>← Prev</button>
+                      <span className="date-label">{getChartLabel()}</span>
+                      <button className="btn-nav" onClick={handleNext}>Next →</button>
+                      <button className="btn-today" onClick={handleToday}>Today</button>
+                    </div>
+                  )}
+                  {viewType === 'all' && (
+                    <div className="date-nav">
+                      <span className="date-label">{getChartLabel()}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -158,6 +197,18 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                   <div className="stat-label">Daily Average</div>
                   <div className="stat-value">{stats.average}</div>
                 </div>
+                {selectedActivity === 'diaper' && (
+                  <>
+                    <div className="stat-card-item">
+                      <div className="stat-label">Max Daily Total</div>
+                      <div className="stat-value">{stats.maxDaily}</div>
+                    </div>
+                    <div className="stat-card-item">
+                      <div className="stat-label">Min Daily Total</div>
+                      <div className="stat-value">{stats.minDaily}</div>
+                    </div>
+                  </>
+                )}
                 {activityInfo?.metricType !== 'count' && (
                   <>
                     <div className="stat-card-item">
@@ -209,6 +260,7 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                           dataKey="date"
                           stroke="#7f8c8d"
                           tick={{ fontSize: 12 }}
+                          tickFormatter={formatChartDate}
                         />
                         <YAxis stroke="#7f8c8d" />
                         <Tooltip
@@ -227,6 +279,7 @@ function Analytics({ activities, volumeUnit = 'oz', onBack }) {
                           dataKey="date"
                           stroke="#7f8c8d"
                           tick={{ fontSize: 12 }}
+                          tickFormatter={formatChartDate}
                         />
                         <YAxis stroke="#7f8c8d" />
                         <Tooltip

@@ -1,101 +1,107 @@
 :root {
-  /* Modern Sleek Theme */
-  --primary-color: #ff6b9d;
-  --primary-light: #ff85b8;
-  --primary-dark: #ff4081;
-  --primary-color-light: rgba(255, 107, 157, 0.08);
+  /* Premium Professional Theme */
+  --primary-color: #6366f1;
+  --primary-light: #818cf8;
+  --primary-dark: #4f46e5;
+  --primary-color-light: rgba(99, 102, 241, 0.08);
+
+  --secondary-color: #ec4899;
+  --secondary-light: #f472b6;
+  --secondary-dark: #db2777;
+
+  --accent-color: #06b6d4;
+  --accent-light: #22d3ee;
+  --accent-dark: #0891b2;
+
+  /* Background Colors */
   --bg-primary: #ffffff;
   --bg-secondary: #f8fafc;
-  --bg-tertiary: #f0f4f8;
-  --text-primary: #1a2332;
-  --text-secondary: #7f8c8d;
-  --border-color: #dde5f0;
-  --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.15);
-  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.16);
-  --secondary-color: #c06c84;
+  --bg-tertiary: #f1f5f9;
+  --bg-header: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+
+  /* Text Colors */
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --text-tertiary: #94a3b8;
+  --text-light: #cbd5e1;
+
+  /* Border & Divider */
+  --border-color: #e2e8f0;
+  --border-light: #f1f5f9;
+  --divider-color: #cbd5e1;
+
+  /* Shadow System */
+  --shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+  /* Status Colors */
+  --success-color: #10b981;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
+  --info-color: #3b82f6;
+
+  /* Transitions */
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 * {
   color: var(--text-primary);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
 .app {
   min-height: 100vh;
-  background: linear-gradient(135deg, #fafbfc 0%, #f0f4f8 50%, #f5e6f0 100%);
+  background: linear-gradient(135deg, #f0f4f8 0%, #f8fafc 50%, #ffffff 100%);
   display: flex;
   flex-direction: column;
 }
 
+/* Old header styles - now replaced with Header component */
 .app-header {
-  background: linear-gradient(135deg, #ff6b9d 0%, #c06c84 50%, #6c5b7b 100%);
-  color: white;
-  padding: 28px 32px;
-  text-align: left;
-  box-shadow: var(--shadow-xl);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .header-left {
-  display: flex;
-  align-items: center;
-  gap: 24px;
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .app-header h1 {
-  font-size: 32px;
-  margin: 0;
-  color: white;
-  font-weight: 700;
-  letter-spacing: -0.5px;
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .header-actions {
-  display: flex;
-  gap: 16px;
-  align-items: center;
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .btn-settings,
 .btn-analytics,
 .btn-health,
 .btn-logout {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  padding: 10px 16px;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 18px;
-  transition: var(--transition);
-  backdrop-filter: blur(10px);
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .btn-settings:hover,
 .btn-analytics:hover,
 .btn-health:hover,
 .btn-logout:hover {
-  background: rgba(255, 255, 255, 0.25);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .btn-back {
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  color: white;
-  padding: 8px 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  transition: all 0.3s ease;
+  /* Deprecated: Use <Header /> component instead */
 }
 
 .btn-back:hover {
@@ -264,7 +270,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #ff6b9d 0%, #c06c84 100%);
+  background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
   color: white;
   box-shadow: var(--shadow-md);
 }
@@ -286,12 +292,12 @@
 
 .btn-secondary:hover {
   background: var(--bg-secondary);
-  border-color: var(--primary-color);
+  border-color: #6366f1;
   box-shadow: var(--shadow-md);
 }
 
 .btn-danger {
-  background: #ff6b6b;
+  background: #ef4444;
   color: white;
   padding: 8px 16px;
   font-size: 12px;
