@@ -1,11 +1,11 @@
 import './Dashboard.css'
-import { mlToOz } from '../utils/analytics'
+import { mlToOz, lbsToKg } from '../utils/analytics'
 import { formatDate, getTimeSinceActivity } from '../utils/dateTime'
 import { getDiaperEmojiString, getActivityIcon } from '../utils/activityUtils'
 import { ACTIVITY_CONFIG, DEFAULT_PINNED_ACTIVITIES, DIAPER_TYPES } from '../constants/activity'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize }) {
+function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
   // Helper to get time since last activity of a given type
@@ -133,9 +133,9 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', onCa
           <StatCard
             icon="📏"
             label="Growth"
-            value={stats.growth.weight ? (volumeUnit === 'oz' ? stats.growth.weight : stats.growth.weight) : '—'}
+            value={stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '—'}
             subText={[
-              stats.growth.weight ? `${volumeUnit === 'kg' ? (stats.growth.weight / 2.20462).toFixed(2) : stats.growth.weight}${volumeUnit}` : '',
+              stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '',
               stats.growth.length ? `${stats.growth.length}"` : '',
               stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : '',
               stats.growth.bmi ? `BMI: ${stats.growth.bmi}` : ''

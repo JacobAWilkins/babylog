@@ -824,6 +824,7 @@ function App() {
               selectedDate={selectedDate}
               babyName={babyName}
               volumeUnit={volumeUnit}
+              weightUnit={weightUnit}
               pinnedActivities={activeBaby?.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']}
               onCardClick={(type) => {
                 setPreSelectedActivityType(type)
