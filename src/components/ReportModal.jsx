@@ -92,9 +92,9 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content report-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>📊 Generate Report</h2>
+          <h2>📤 Generate Report</h2>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
