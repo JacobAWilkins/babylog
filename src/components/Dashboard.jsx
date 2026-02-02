@@ -145,11 +145,11 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
             onClick={() => onCardClick && onCardClick('growth')}
           />
         )}
-        {pinnedActivities.includes('mood') && stats.mood && (
+        {pinnedActivities.includes('mood') && (
           <StatCard
             icon="😊"
             label="Mood"
-            value={stats.mood.mood.charAt(0).toUpperCase() + stats.mood.mood.slice(1)}
+            value={stats.mood ? stats.mood.mood.charAt(0).toUpperCase() + stats.mood.mood.slice(1) : '—'}
             subText={`${getTimeSinceLastActivity('mood') || 'Never'}`}
             color="accent"
             onClick={() => onCardClick && onCardClick('mood')}
