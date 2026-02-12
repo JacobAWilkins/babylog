@@ -13,31 +13,10 @@ A simple, intuitive app for tracking your baby's daily activities including feed
 - Record temperature and weight
 - Log baby's mood
 
-🎤 **Voice Input Mode** ⭐ NEW!
-- Hands-free logging while holding baby
-- Natural language voice commands
-- "Hey, log a bottle feeding 4oz at 2pm"
-- Voice notes instead of typing
-- Quick voice commands for common activities
-- [Full Voice Input Guide](VOICE_INPUT_GUIDE.md)
-
-📸 **Photo Timeline & Memory Book**
-- Attach photos to any activity (up to 5)
-- Daily/weekly/monthly photo timeline view
-- Auto-generate monthly photo collages
-- Tag photos with milestones
-- Exportable baby book for printing
-
 📊 **Daily Dashboard**
 - At-a-glance summary of all activities
 - Quick stats for the selected date
 - Visual indicators with emojis
-
-📈 **Analytics & Insights**
-- Track trends over time
-- Weekly and monthly views
-- Visual charts and graphs
-- Growth tracking
 
 📱 **User-Friendly Interface**
 - Beautiful, modern design

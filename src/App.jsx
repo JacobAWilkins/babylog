@@ -31,7 +31,6 @@ import MilestoneTracker from './components/MilestoneTracker'
 import PhotoTimeline from './components/PhotoTimeline'
 import PhotoGallery from './components/PhotoGallery'
 import CollageGenerator from './components/CollageGenerator'
-import FloatingVoiceButton from './components/FloatingVoiceButton'
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   loadNotificationSettings,
@@ -612,47 +611,6 @@ function App() {
       ))
     }
     setShowForm(false)
-  }
-
-  /**
-   * Handle voice command from floating button
-   * @param {Object} parsed - Parsed voice command
-   */
-  const handleVoiceCommand = (parsed) => {
-    if (!parsed.activityType) return
-
-    // Build activity object from parsed command
-    const activity = {
-      type: parsed.activityType,
-      date: selectedDate,
-      time: parsed.time || new Date().toTimeString().slice(0, 5),
-    }
-
-    // Add activity-specific fields
-    if (parsed.amount) {
-      activity.amount = parsed.amount
-    }
-    if (parsed.duration) {
-      activity.duration = parsed.duration
-    }
-    if (parsed.diaperType) {
-      activity.diaperType = parsed.diaperType
-    }
-    if (parsed.mood) {
-      activity.mood = parsed.mood
-    }
-    if (parsed.temperature) {
-      activity.temperature = parsed.temperature
-    }
-    if (parsed.notes) {
-      activity.notes = parsed.notes
-    }
-
-    // Add the activity
-    handleAddActivity(activity)
-
-    // Show success notification
-    showNotification('Activity Added', `${parsed.activityType} logged via voice command`)
   }
 
   /**
@@ -1295,9 +1253,6 @@ function App() {
           babyName={babyName}
         />
       )}
-
-      {/* Floating Voice Command Button */}
-      <FloatingVoiceButton onVoiceCommand={handleVoiceCommand} />
 
       <VercelAnalytics />
     </div>

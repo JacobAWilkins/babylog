@@ -3,9 +3,7 @@ import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analyti
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { handleNumberInputWheel } from '../utils/inputUtils'
 import { compressImage, createThumbnail, validateImageFile } from '../utils/photoUtils'
-import { parseVoiceCommand } from '../utils/voiceInput'
 import ActivityTimer from './ActivityTimer'
-import VoiceInput from './VoiceInput'
 import './ActivityForm.css'
 
 /**
@@ -89,74 +87,11 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [newMedicationName, setNewMedicationName] = useState('')
   const [newMedicationDosage, setNewMedicationDosage] = useState('')
 
-  // Voice input state
-  const [showVoiceInput, setShowVoiceInput] = useState(false)
-
   // Left/Right breast tracking for breastfeeding and pumping
   const [leftDuration, setLeftDuration] = useState('')
   const [rightDuration, setRightDuration] = useState('')
   const [leftAmount, setLeftAmount] = useState('')
   const [rightAmount, setRightAmount] = useState('')
-
-  // Handle voice command
-  const handleVoiceCommand = (parsed) => {
-    if (!parsed.activityType) return
-
-    // Set activity type
-    setType(parsed.activityType)
-
-    // Set amount if provided
-    if (parsed.amount) {
-      if (parsed.activityType === 'feeding' || parsed.activityType === 'pumping') {
-        // Convert to app's volume unit if needed
-        let finalAmount = parsed.amount
-        if (parsed.unit === 'oz' && volumeUnit === 'ml') {
-          finalAmount = Math.round(parsed.amount * 29.5735)
-        } else if (parsed.unit === 'ml' && volumeUnit === 'oz') {
-          finalAmount = Math.round(parsed.amount / 29.5735)
-        }
-        setAmount(finalAmount.toString())
-      }
-    }
-
-    // Set time if provided
-    if (parsed.time) {
-      setTime(parsed.time)
-    }
-
-    // Set duration if provided
-    if (parsed.duration) {
-      setDuration(parsed.duration.toString())
-    }
-
-    // Set diaper type if provided
-    if (parsed.diaperType) {
-      setDiaperType(parsed.diaperType)
-    }
-
-    // Set mood if provided
-    if (parsed.mood) {
-      setMood(parsed.mood)
-    }
-
-    // Set temperature if provided
-    if (parsed.temperature) {
-      setTemperature(parsed.temperature.toString())
-    }
-
-    // Set notes if provided
-    if (parsed.notes) {
-      setNotes(parsed.notes)
-    }
-
-    // Close voice input after processing
-    setShowVoiceInput(false)
-  }
-
-  // Handle voice note
-  const handleVoiceNote = (transcript) => {
-    setNotes(transcript)
-  }
 
   // Initialize form fields when editing activity
   useEffect(() => {
@@ -494,23 +429,6 @@ const ActivityForm = forwardRef(function ActivityForm({
           onChange={(e) => setTime(e.target.value)}
           required
         />
-      </div>
-
-      {/* Voice Input Section */}
-      <div className="form-section voice-section">
-        <button
-          type="button"
-          className="btn-toggle-voice"
-          onClick={() => setShowVoiceInput(!showVoiceInput)}
-        >
-          <span>🎤 {showVoiceInput ? 'Hide Voice Input' : 'Use Voice Input'}</span>
-        </button>
-        {showVoiceInput && (
-          <VoiceInput
-            mode="command"
-            onCommandParsed={handleVoiceCommand}
-          />
-        )}
       </div>
 
       {type === 'breastfeeding' && (
@@ -1081,18 +999,12 @@ const ActivityForm = forwardRef(function ActivityForm({
 
       <div className="form-section">
         <label>Notes (optional)</label>
-        <div className="notes-with-voice">
-          <textarea
-            placeholder="Any additional notes..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows="2"
-          />
-          <VoiceInput
-            mode="note"
-            onVoiceNote={handleVoiceNote}
-          />
-        </div>
+        <textarea
+          placeholder="Any additional notes..."
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows="2"
+        />
       </div>
 
       <button type="submit" className="btn btn-primary btn-block">

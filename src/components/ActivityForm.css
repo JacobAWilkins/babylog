@@ -533,46 +533,6 @@
   box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.1);
 }
 
-/* Voice Input Section */
-.voice-section {
-  background: linear-gradient(135deg, #f0f4f8 0%, #e8eef5 100%);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 16px;
-}
-
-.btn-toggle-voice {
-  width: 100%;
-  padding: 12px 16px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.btn-toggle-voice:hover {
-  background: var(--bg-secondary);
-  border-color: var(--primary-color);
-}
-
-.notes-with-voice {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.notes-with-voice textarea {
-  flex: 1;
-}
-
 @media (max-width: 768px) {
   .breast-tracking-row {
     grid-template-columns: 1fr;
