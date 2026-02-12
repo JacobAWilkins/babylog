@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import './SettingsModal.css'
+import { requestNotificationPermission, canShowNotifications } from '../utils/notifications'
 
 const THEMES = [
   { id: 'light', name: 'Light', icon: '☀️' },
@@ -22,7 +23,9 @@ function SettingsModal({
   isOpen,
   onClose,
   babyName,
+  babyGender,
   onBabyNameChange,
+  onBabyGenderChange,
   theme,
   onThemeChange,
   volumeUnit,
@@ -35,13 +38,23 @@ function SettingsModal({
   onWeightUnitChange,
   enableNotifications,
   onNotificationsChange,
+  notificationSettings,
+  onNotificationSettingsChange,
 }) {
   const [localBabyName, setLocalBabyName] = useState(babyName)
+  const [showNotificationDetails, setShowNotificationDetails] = useState(false)
+  const [permissionStatus, setPermissionStatus] = useState('default')
   const babyNameInputRef = useRef(null)
 
   useEffect(() => {
     setLocalBabyName(babyName)
   }, [babyName])
+
+  useEffect(() => {
+    if ('Notification' in window) {
+      setPermissionStatus(Notification.permission)
+    }
+  }, [])
 
   // Auto-focus and select baby name input when modal opens
   useEffect(() => {
@@ -50,6 +63,46 @@ function SettingsModal({
       babyNameInputRef.current.select()
     }
   }, [isOpen])
+
+  const handleEnableNotifications = async (checked) => {
+    if (checked) {
+      const granted = await requestNotificationPermission()
+      if (granted) {
+        onNotificationsChange(true)
+        setPermissionStatus('granted')
+        setShowNotificationDetails(true)
+        // Also update the notificationSettings.enabled
+        const updated = {
+          ...notificationSettings,
+          enabled: true,
+        }
+        onNotificationSettingsChange(updated)
+      } else {
+        alert('Please enable notifications in your browser settings to use this feature.')
+        onNotificationsChange(false)
+      }
+    } else {
+      onNotificationsChange(false)
+      setShowNotificationDetails(false)
+      // Also update the notificationSettings.enabled
+      const updated = {
+        ...notificationSettings,
+        enabled: false,
+      }
+      onNotificationSettingsChange(updated)
+    }
+  }
+
+  const updateNotificationSetting = (category, field, value) => {
+    const updated = {
+      ...notificationSettings,
+      [category]: {
+        ...notificationSettings[category],
+        [field]: value,
+      },
+    }
+    onNotificationSettingsChange(updated)
+  }
 
   const handleSave = () => {
     const trimmedName = localBabyName.trim()
@@ -151,6 +204,33 @@ function SettingsModal({
                 </p>
               )}
             </div>
+            <div className="setting-item">
+              <label>Sex</label>
+              <div className="gender-selector">
+                <label className={`gender-option ${babyGender === 'boy' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="boy"
+                    checked={babyGender === 'boy'}
+                    onChange={(e) => onBabyGenderChange(e.target.value)}
+                  />
+                  <span className="gender-icon">👦</span>
+                  <span>Boy</span>
+                </label>
+                <label className={`gender-option ${babyGender === 'girl' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="girl"
+                    checked={babyGender === 'girl'}
+                    onChange={(e) => onBabyGenderChange(e.target.value)}
+                  />
+                  <span className="gender-icon">👧</span>
+                  <span>Girl</span>
+                </label>
+              </div>
+            </div>
           </div>
 
           {/* Theme Settings */}
@@ -236,18 +316,199 @@ function SettingsModal({
           {/* Notifications */}
           <div className="settings-section">
             <h3>🔔 Notifications</h3>
+
             <div className="setting-item">
               <label className="toggle-label">
                 <input
                   type="checkbox"
                   checked={enableNotifications}
-                  onChange={(e) => onNotificationsChange(e.target.checked)}
+                  onChange={(e) => handleEnableNotifications(e.target.checked)}
                 />
                 <span className="toggle-switch"></span>
-                <span>Enable Activity Reminders</span>
+                <span>Enable Notifications</span>
               </label>
-              <p className="hint">Get reminded for regular feeding, diaper changes, and sleep</p>
+              {permissionStatus === 'denied' && (
+                <p className="hint error-hint">
+                  ⚠️ Notifications are blocked. Please enable them in your browser settings.
+                </p>
+              )}
+              {!enableNotifications && (
+                <p className="hint">Get smart reminders for baby care activities</p>
+              )}
             </div>
+
+            {enableNotifications && (
+              <>
+                <button
+                  className="btn-expand"
+                  onClick={() => setShowNotificationDetails(!showNotificationDetails)}
+                >
+                  {showNotificationDetails ? '▼' : '▶'} Customize Notification Settings
+                </button>
+
+                {showNotificationDetails && (
+                  <div className="notification-details">
+                    {/* Feeding Reminders */}
+                    <div className="notification-category">
+                      <label className="category-toggle">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.feeding.enabled}
+                          onChange={(e) => updateNotificationSetting('feeding', 'enabled', e.target.checked)}
+                        />
+                        <span className="toggle-switch"></span>
+                        <span className="category-title">🍼 Feeding Reminders</span>
+                      </label>
+
+                      {notificationSettings.feeding.enabled && (
+                        <div className="category-options">
+                          <div className="option-row">
+                            <label>Remind me every</label>
+                            <select
+                              value={notificationSettings.feeding.interval}
+                              onChange={(e) => updateNotificationSetting('feeding', 'interval', Number(e.target.value))}
+                            >
+                              <option value="2">2 hours</option>
+                              <option value="2.5">2.5 hours</option>
+                              <option value="3">3 hours</option>
+                              <option value="3.5">3.5 hours</option>
+                              <option value="4">4 hours</option>
+                            </select>
+                          </div>
+                          <div className="option-row">
+                            <label className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={notificationSettings.feeding.sound}
+                                onChange={(e) => updateNotificationSetting('feeding', 'sound', e.target.checked)}
+                              />
+                              <span>Play sound</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Diaper Reminders */}
+                    <div className="notification-category">
+                      <label className="category-toggle">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.diaper.enabled}
+                          onChange={(e) => updateNotificationSetting('diaper', 'enabled', e.target.checked)}
+                        />
+                        <span className="toggle-switch"></span>
+                        <span className="category-title">👶 Diaper Check Reminders</span>
+                      </label>
+
+                      {notificationSettings.diaper.enabled && (
+                        <div className="category-options">
+                          <div className="option-row">
+                            <label>Remind me every</label>
+                            <select
+                              value={notificationSettings.diaper.interval}
+                              onChange={(e) => updateNotificationSetting('diaper', 'interval', Number(e.target.value))}
+                            >
+                              <option value="1.5">1.5 hours</option>
+                              <option value="2">2 hours</option>
+                              <option value="2.5">2.5 hours</option>
+                              <option value="3">3 hours</option>
+                            </select>
+                          </div>
+                          <div className="option-row">
+                            <label className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={notificationSettings.diaper.sound}
+                                onChange={(e) => updateNotificationSetting('diaper', 'sound', e.target.checked)}
+                              />
+                              <span>Play sound</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Sleep Reminders */}
+                    <div className="notification-category">
+                      <label className="category-toggle">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.sleep.enabled}
+                          onChange={(e) => updateNotificationSetting('sleep', 'enabled', e.target.checked)}
+                        />
+                        <span className="toggle-switch"></span>
+                        <span className="category-title">😴 Sleep & Bedtime</span>
+                      </label>
+
+                      {notificationSettings.sleep.enabled && (
+                        <div className="category-options">
+                          <div className="option-row">
+                            <label className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={notificationSettings.sleep.bedtimeReminder}
+                                onChange={(e) => updateNotificationSetting('sleep', 'bedtimeReminder', e.target.checked)}
+                              />
+                              <span>Bedtime reminder</span>
+                            </label>
+                          </div>
+                          {notificationSettings.sleep.bedtimeReminder && (
+                            <div className="option-row">
+                              <label>Bedtime</label>
+                              <input
+                                type="time"
+                                value={notificationSettings.sleep.bedtime}
+                                onChange={(e) => updateNotificationSetting('sleep', 'bedtime', e.target.value)}
+                              />
+                            </div>
+                          )}
+                          <div className="option-row">
+                            <label className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={notificationSettings.sleep.sound}
+                                onChange={(e) => updateNotificationSetting('sleep', 'sound', e.target.checked)}
+                              />
+                              <span>Play sound</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Milestone Notifications */}
+                    <div className="notification-category">
+                      <label className="category-toggle">
+                        <input
+                          type="checkbox"
+                          checked={notificationSettings.milestones.enabled}
+                          onChange={(e) => updateNotificationSetting('milestones', 'enabled', e.target.checked)}
+                        />
+                        <span className="toggle-switch"></span>
+                        <span className="category-title">🎉 Milestone Celebrations</span>
+                      </label>
+
+                      {notificationSettings.milestones.enabled && (
+                        <div className="category-options">
+                          <p className="option-hint">Get notified about age milestones and achievements</p>
+                          <div className="option-row">
+                            <label className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={notificationSettings.milestones.sound}
+                                onChange={(e) => updateNotificationSetting('milestones', 'sound', e.target.checked)}
+                              />
+                              <span>Play sound</span>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           {/* Data Management */}

@@ -11,6 +11,7 @@ import './AddBabyModal.css'
 export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
   const [name, setName] = useState('')
   const [birthDate, setBirthDate] = useState('')
+  const [gender, setGender] = useState('boy')
   const [photoUrl, setPhotoUrl] = useState('')
   const [photoPreview, setPhotoPreview] = useState(null)
   const [errors, setErrors] = useState({})
@@ -30,11 +31,12 @@ export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
     }
 
     // Add baby
-    onAddBaby(name.trim(), birthDate, photoUrl)
+    onAddBaby(name.trim(), birthDate, gender, photoUrl)
 
     // Reset and close
     setName('')
     setBirthDate('')
+    setGender('boy')
     setPhotoUrl('')
     setPhotoPreview(null)
     setErrors({})
@@ -44,6 +46,7 @@ export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
   const handleClose = () => {
     setName('')
     setBirthDate('')
+    setGender('boy')
     setPhotoUrl('')
     setPhotoPreview(null)
     setErrors({})
@@ -112,6 +115,34 @@ export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
               max={new Date().toISOString().split('T')[0]}
             />
             <span className="form-hint">Used to calculate age and milestones</span>
+          </div>
+
+          <div className="form-group">
+            <label>Sex</label>
+            <div className="gender-selector">
+              <label className={`gender-option ${gender === 'boy' ? 'selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="gender"
+                  value="boy"
+                  checked={gender === 'boy'}
+                  onChange={(e) => setGender(e.target.value)}
+                />
+                <span className="gender-icon">👦</span>
+                <span>Boy</span>
+              </label>
+              <label className={`gender-option ${gender === 'girl' ? 'selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="gender"
+                  value="girl"
+                  checked={gender === 'girl'}
+                  onChange={(e) => setGender(e.target.value)}
+                />
+                <span className="gender-icon">👧</span>
+                <span>Girl</span>
+              </label>
+            </div>
           </div>
 
           <div className="form-group">

@@ -1,7 +1,8 @@
 import { useState, forwardRef, useEffect } from 'react'
 import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analytics'
-import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS } from '../constants/activity'
+import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { handleNumberInputWheel } from '../utils/inputUtils'
+import { compressImage, createThumbnail, validateImageFile } from '../utils/photoUtils'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
 
@@ -18,6 +19,7 @@ const ACTIVITY_TYPES = [
   { id: 'growth', label: ACTIVITY_CONFIG.growth.label, emoji: ACTIVITY_CONFIG.growth.icon },
   { id: 'mood', label: ACTIVITY_CONFIG.mood.label, emoji: ACTIVITY_CONFIG.mood.icon },
   { id: 'medication', label: ACTIVITY_CONFIG.medication.label, emoji: ACTIVITY_CONFIG.medication.icon },
+  { id: 'other', label: ACTIVITY_CONFIG.other.label, emoji: ACTIVITY_CONFIG.other.icon },
 ]
 
 /**
@@ -68,6 +70,16 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [time, setTime] = useState(editingActivity?.time || new Date().toTimeString().slice(0, 5))
   const [showTimer, setShowTimer] = useState(false)
 
+  // Other activity subtype
+  const [otherActivityType, setOtherActivityType] = useState(editingActivity?.otherActivityType || 'bath')
+
+  // Photo upload state
+  const [photos, setPhotos] = useState(editingActivity?.photos || [])
+  const [photoCaption, setPhotoCaption] = useState('')
+  const [milestone, setMilestone] = useState(editingActivity?.milestone || '')
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [showPhotoSection, setShowPhotoSection] = useState(false)
+
   // Medication-specific fields
   const [selectedMedicationId, setSelectedMedicationId] = useState('')
   const [medicationAmount, setMedicationAmount] = useState('')
@@ -87,6 +99,8 @@ const ActivityForm = forwardRef(function ActivityForm({
       setType(editingActivity.type)
       setTime(editingActivity.time)
       setNotes(editingActivity.notes || '')
+      setPhotos(editingActivity.photos || [])
+      setMilestone(editingActivity.milestone || '')
 
       // Set type-specific fields
       switch (editingActivity.type) {
@@ -140,6 +154,9 @@ const ActivityForm = forwardRef(function ActivityForm({
           setSelectedMedicationId(editingActivity.medicationId || '')
           setMedicationAmount(editingActivity.amount || '')
           break
+        case 'other':
+          setOtherActivityType(editingActivity.otherActivityType || 'bath')
+          break
         default:
           break
       }
@@ -171,6 +188,66 @@ const ActivityForm = forwardRef(function ActivityForm({
       setRightAmount(timerData.rightAmount)
     }
     setShowTimer(false)
+  }
+
+  const handlePhotoUpload = async (e) => {
+    const files = Array.from(e.target.files)
+
+    if (files.length === 0) return
+
+    // Limit to 5 photos per activity
+    if (photos.length + files.length > 5) {
+      alert('Maximum 5 photos per activity')
+      return
+    }
+
+    setUploadingPhoto(true)
+
+    try {
+      const newPhotos = []
+
+      for (const file of files) {
+        // Validate file
+        const validation = validateImageFile(file)
+        if (!validation.valid) {
+          alert(validation.error)
+          continue
+        }
+
+        // Compress image
+        const compressedImage = await compressImage(file, 1200, 0.85)
+
+        // Create thumbnail
+        const thumbnail = await createThumbnail(compressedImage, 200)
+
+        // Create photo object
+        const photo = {
+          id: `photo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          image: compressedImage,
+          thumbnail: thumbnail,
+          caption: photoCaption,
+          timestamp: new Date().toISOString(),
+          fileName: file.name
+        }
+
+        newPhotos.push(photo)
+      }
+
+      setPhotos([...photos, ...newPhotos])
+      setPhotoCaption('')
+
+    } catch (error) {
+      console.error('Error uploading photo:', error)
+      alert('Failed to upload photo. Please try again.')
+    } finally {
+      setUploadingPhoto(false)
+      // Reset file input
+      e.target.value = ''
+    }
+  }
+
+  const handleRemovePhoto = (photoId) => {
+    setPhotos(photos.filter(p => p.id !== photoId))
   }
 
   const handleSubmit = (e) => {
@@ -282,6 +359,17 @@ const ActivityForm = forwardRef(function ActivityForm({
       activity.medicationName = selectedMed.name
       activity.amount = medicationAmount || selectedMed.dosage
     }
+    // Other: Store selected other activity type
+    if (type === 'other') {
+      activity.otherActivityType = otherActivityType
+    }
+    // Add photos and milestone if present
+    if (photos.length > 0) {
+      activity.photos = photos
+    }
+    if (milestone) {
+      activity.milestone = milestone
+    }
     // Send activity to parent component
     onAddActivity(activity)
 
@@ -304,6 +392,10 @@ const ActivityForm = forwardRef(function ActivityForm({
     setShowNewMedicationForm(false)
     setNewMedicationName('')
     setNewMedicationDosage('')
+    setOtherActivityType('bath')
+    setPhotos([])
+    setPhotoCaption('')
+    setMilestone('')
   }
 
   const activityType = ACTIVITY_TYPES.find(a => a.id === type)
@@ -811,6 +903,99 @@ const ActivityForm = forwardRef(function ActivityForm({
           )}
         </>
       )}
+
+      {type === 'other' && (
+        <div className="form-section">
+          <label>Activity Type</label>
+          <div className="other-activity-selector">
+            {Object.entries(OTHER_ACTIVITY_CONFIG).map(([key, config]) => (
+              <button
+                key={key}
+                type="button"
+                className={`other-activity-btn ${otherActivityType === key ? 'active' : ''}`}
+                onClick={() => setOtherActivityType(key)}
+              >
+                <span className="activity-icon">{config.icon}</span>
+                <span className="activity-label">{config.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Photo & Milestone Section - Collapsible */}
+      <div className="form-section photo-milestone-section">
+        <button
+          type="button"
+          className="photo-section-toggle"
+          onClick={() => setShowPhotoSection(!showPhotoSection)}
+        >
+          <span>📸 Add Photos & Milestones</span>
+          {photos.length > 0 && <span className="photo-badge">{photos.length}</span>}
+          <span className="toggle-icon">{showPhotoSection ? '▼' : '▶'}</span>
+        </button>
+
+        {showPhotoSection && (
+          <div className="photo-section-content">
+            <input
+              type="file"
+              id="photo-upload"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              multiple
+              onChange={handlePhotoUpload}
+              style={{ display: 'none' }}
+              disabled={uploadingPhoto || photos.length >= 5}
+            />
+            <button
+              type="button"
+              onClick={() => document.getElementById('photo-upload').click()}
+              className="btn-upload-compact"
+              disabled={uploadingPhoto || photos.length >= 5}
+            >
+              {uploadingPhoto ? '⏳ Uploading...' : `📷 Add Photo (${photos.length}/5)`}
+            </button>
+
+            {photos.length > 0 && (
+              <div className="photo-previews">
+                {photos.map((photo) => (
+                  <div key={photo.id} className="photo-preview">
+                    <img src={photo.thumbnail} alt="Preview" />
+                    <button
+                      type="button"
+                      className="btn-remove-photo"
+                      onClick={() => handleRemovePhoto(photo.id)}
+                      title="Remove photo"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {photos.length > 0 && (
+              <input
+                type="text"
+                placeholder="Add a caption for these photos..."
+                value={photoCaption}
+                onChange={(e) => setPhotoCaption(e.target.value)}
+                className="photo-caption-input"
+              />
+            )}
+
+            <input
+              type="text"
+              placeholder="🎉 Add milestone tag (e.g., First smile, First steps...)"
+              value={milestone}
+              onChange={(e) => setMilestone(e.target.value)}
+              className="milestone-input"
+            />
+          </div>
+        )}
+        <small style={{ color: '#666', marginTop: '4px', display: 'block' }}>
+          Tag this activity with a special milestone moment
+        </small>
+      </div>
 
       <div className="form-section">
         <label>Notes (optional)</label>

@@ -28,6 +28,19 @@ import DashboardCustomizer from './components/DashboardCustomizer'
 import ReportModal from './components/ReportModal'
 import GrowthChart from './components/GrowthChart'
 import MilestoneTracker from './components/MilestoneTracker'
+import PhotoTimeline from './components/PhotoTimeline'
+import PhotoGallery from './components/PhotoGallery'
+import CollageGenerator from './components/CollageGenerator'
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  loadNotificationSettings,
+  saveNotificationSettings,
+  scheduleFeedingReminder,
+  scheduleDiaperReminder,
+  scheduleBedtimeReminder,
+  showNotification
+} from './utils/notifications'
+import { exportMemoryBook } from './utils/memoryBookExport'
 import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 
@@ -116,6 +129,13 @@ function App() {
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
   const [editingActivity, setEditingActivity] = useState(null)  // Activity being edited
 
+  // Photo feature state
+  const [selectedPhoto, setSelectedPhoto] = useState(null)  // Photo for gallery view
+  const [showPhotoGallery, setShowPhotoGallery] = useState(false)  // Photo gallery modal visibility
+  const [showCollageGenerator, setShowCollageGenerator] = useState(false)  // Collage generator modal visibility
+  const [collagePhotos, setCollagePhotos] = useState([])  // Photos for collage
+  const [collageMonth, setCollageMonth] = useState('')  // Month for collage
+
   // Auth state
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -128,6 +148,14 @@ function App() {
 
   // Feature flags
   const [enableNotifications, setEnableNotifications] = useState(false)  // Notifications toggle
+  const [notificationSettings, setNotificationSettings] = useState(DEFAULT_NOTIFICATION_SETTINGS)
+
+  // Notification timers
+  const notificationTimersRef = useRef({
+    feeding: null,
+    diaper: null,
+    bedtime: null,
+  })
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
@@ -173,6 +201,10 @@ function App() {
     if (savedNotifications) {
       setEnableNotifications(JSON.parse(savedNotifications))
     }
+
+    // Load notification settings
+    const loadedSettings = loadNotificationSettings()
+    setNotificationSettings(loadedSettings)
   }, [])
 
   // ============================================
@@ -354,6 +386,79 @@ function App() {
   useEffect(() => {
     localStorage.setItem('enableNotifications', JSON.stringify(enableNotifications))
   }, [enableNotifications])
+
+  // Save notification settings
+  useEffect(() => {
+    saveNotificationSettings(notificationSettings)
+  }, [notificationSettings])
+
+  // Schedule notification reminders
+  useEffect(() => {
+    // Clear existing timers
+    Object.values(notificationTimersRef.current).forEach(timer => {
+      if (timer) clearTimeout(timer)
+    })
+
+    if (!enableNotifications || !notificationSettings.enabled) {
+      return
+    }
+
+    const currentBaby = babies.find(b => b.id === activeBabyId)
+    if (!currentBaby) return
+
+    const babyActivities = activities[activeBabyId] || []
+
+    // Schedule feeding reminder
+    if (notificationSettings.feeding.enabled) {
+      const lastFeeding = babyActivities
+        .filter(a => a.type === 'feeding')
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
+
+      if (lastFeeding) {
+        notificationTimersRef.current.feeding = scheduleFeedingReminder(
+          lastFeeding,
+          notificationSettings,
+          () => {
+            console.log('Feeding reminder triggered')
+          }
+        )
+      }
+    }
+
+    // Schedule diaper reminder
+    if (notificationSettings.diaper.enabled) {
+      const lastDiaper = babyActivities
+        .filter(a => a.type === 'diaper')
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
+
+      if (lastDiaper) {
+        notificationTimersRef.current.diaper = scheduleDiaperReminder(
+          lastDiaper,
+          notificationSettings,
+          () => {
+            console.log('Diaper reminder triggered')
+          }
+        )
+      }
+    }
+
+    // Schedule bedtime reminder
+    if (notificationSettings.sleep.enabled && notificationSettings.sleep.bedtimeReminder) {
+      notificationTimersRef.current.bedtime = scheduleBedtimeReminder(
+        notificationSettings,
+        () => {
+          console.log('Bedtime reminder triggered')
+        }
+      )
+    }
+
+    return () => {
+      // Cleanup on unmount
+      Object.values(notificationTimersRef.current).forEach(timer => {
+        if (timer) clearTimeout(timer)
+      })
+    }
+  }, [enableNotifications, notificationSettings, activities, activeBabyId, babies])
 
   // ============================================
   // SCROLL BEHAVIOR
@@ -566,12 +671,13 @@ function App() {
    * @param {string} birthDate - Baby's birth date
    * @param {string} photoUrl - Baby's profile photo (optional)
    */
-  const handleSetupComplete = (name, birthDate, photoUrl = '') => {
+  const handleSetupComplete = (name, birthDate, gender = 'boy', photoUrl = '') => {
     const babyId = generateId()
     const newBaby = {
       id: babyId,
       name: name,
       birthDate: birthDate || '',
+      gender: gender || 'boy',
       photoUrl: photoUrl || '',
       activities: [],
       healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
@@ -626,13 +732,19 @@ function App() {
    * Update baby profile information
    * @param {string} name - Updated baby name
    * @param {string} birthDate - Updated birth date
+   * @param {string} gender - Baby's gender (boy/girl)
    */
-  const handleUpdateBabyProfile = (name, birthDate) => {
+  const handleUpdateBabyProfile = (name, birthDate, gender) => {
     if (!activeBaby) return
+
+    const updates = { name: name, birthDate: birthDate }
+    if (gender !== undefined) {
+      updates.gender = gender
+    }
 
     setBabies(babies.map(baby =>
       baby.id === activeBabyId
-        ? { ...baby, name: name, birthDate: birthDate }
+        ? { ...baby, ...updates }
         : baby
     ))
   }
@@ -772,7 +884,7 @@ function App() {
       <GrowthChart
         activities={activities}
         birthDate={babyBirthDate}
-        gender={activeBaby?.gender || 'male'}
+        gender={activeBaby?.gender || 'boy'}
         weightUnit={weightUnit}
         babies={babies}
         activeBabyId={activeBabyId}
@@ -821,12 +933,120 @@ function App() {
           onUpdateHealth={handleUpdateHealthData}
           activities={activities}
           babyName={babyName}
+          babyBirthDate={babyBirthDate}
+          babyGender={activeBaby?.gender || 'male'}
+          milestoneData={milestoneData}
           volumeUnit={volumeUnit}
           weightUnit={weightUnit}
         />
       </div>
     </div>
   )
+
+  // Render photos page with timeline
+  const renderPhotosPage = () => (
+    <div className="page-content">
+      <PageHeader
+        title="Photo Timeline & Memories"
+        subtitle="Capture and cherish precious moments"
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+      />
+      <div className="page-body">
+        <PhotoTimeline
+          activities={activities}
+          onPhotoClick={handlePhotoClick}
+          onGenerateCollage={handleGenerateCollage}
+        />
+
+        <div className="memory-book-section" style={{ marginTop: '32px', textAlign: 'center' }}>
+          <button
+            className="btn-memory-book"
+            onClick={handleExportMemoryBook}
+            style={{
+              padding: '16px 32px',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '12px',
+              fontSize: '16px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)',
+              transition: 'all 0.3s ease'
+            }}
+          >
+            📖 Export Memory Book
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+
+  // Photo handlers
+  const handlePhotoClick = (photo) => {
+    // Get all photos from activities for gallery navigation
+    const allPhotos = []
+    activities.forEach(activity => {
+      if (activity.photos && activity.photos.length > 0) {
+        activity.photos.forEach(p => {
+          allPhotos.push({
+            ...p,
+            activityId: activity.id,
+            activityType: activity.type,
+            activityDate: activity.date,
+            activityTime: activity.time,
+            milestone: activity.milestone,
+            notes: activity.notes,
+            otherActivityType: activity.otherActivityType
+          })
+        })
+      }
+    })
+
+    setSelectedPhoto({ ...photo, allPhotos })
+    setShowPhotoGallery(true)
+  }
+
+  const handleGenerateCollage = (photos, month) => {
+    setCollagePhotos(photos)
+    setCollageMonth(month)
+    setShowCollageGenerator(true)
+  }
+
+  const handleExportMemoryBook = () => {
+    // Get all photos from activities
+    const allPhotos = []
+    activities.forEach(activity => {
+      if (activity.photos && activity.photos.length > 0) {
+        activity.photos.forEach(photo => {
+          allPhotos.push({
+            ...photo,
+            activityDate: activity.date,
+            activityTime: activity.time,
+            milestone: activity.milestone
+          })
+        })
+      }
+    })
+
+    // Get date range (earliest to latest activity)
+    const dates = activities.map(a => a.date).sort()
+    const dateRange = {
+      start: dates[0] || selectedDate,
+      end: dates[dates.length - 1] || selectedDate
+    }
+
+    const babyProfile = {
+      name: babyName,
+      birthDate: babyBirthDate,
+      photoUrl: activeBaby?.photoUrl
+    }
+
+    exportMemoryBook(activities, allPhotos, babyProfile, dateRange)
+  }
 
   // ============================================
   // MAIN APP RENDER
@@ -848,6 +1068,8 @@ function App() {
         return renderGrowthPage()
       case 'health':
         return renderHealthPage()
+      case 'photos':
+        return renderPhotosPage()
       default: // 'home'
         return (
           <div className="page-content">
@@ -873,7 +1095,7 @@ function App() {
                     selectedDate={selectedDate}
                     babyName={babyName}
                     babyBirthDate={babyBirthDate}
-                    babyGender={activeBaby?.gender || 'male'}
+                    babyGender={activeBaby?.gender || 'boy'}
                     volumeUnit={volumeUnit}
                     weightUnit={weightUnit}
                     pinnedActivities={activeBaby?.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']}
@@ -958,19 +1180,23 @@ function App() {
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
         babyName={babyName}
-        onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate)}
+        babyGender={activeBaby?.gender || 'boy'}
+        onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate, activeBaby?.gender)}
         theme={theme}
         onThemeChange={setTheme}
         volumeUnit={volumeUnit}
         onVolumeUnitChange={setVolumeUnit}
         babyBirthDate={babyBirthDate}
-        onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate)}
+        onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate, activeBaby?.gender)}
+        onBabyGenderChange={(gender) => handleUpdateBabyProfile(babyName, babyBirthDate, gender)}
         temperatureUnit={temperatureUnit}
         onTemperatureUnitChange={setTemperatureUnit}
         weightUnit={weightUnit}
         onWeightUnitChange={setWeightUnit}
         enableNotifications={enableNotifications}
         onNotificationsChange={setEnableNotifications}
+        notificationSettings={notificationSettings}
+        onNotificationSettingsChange={setNotificationSettings}
       />
 
       <AddBabyModal
@@ -997,6 +1223,37 @@ function App() {
         />
       )}
 
+      {showPhotoGallery && selectedPhoto && (
+        <PhotoGallery
+          photo={selectedPhoto}
+          allPhotos={selectedPhoto.allPhotos || []}
+          onClose={() => setShowPhotoGallery(false)}
+          onDelete={(photo) => {
+            // Handle photo deletion
+            const updatedActivities = activities.map(activity => {
+              if (activity.photos && activity.photos.length > 0) {
+                return {
+                  ...activity,
+                  photos: activity.photos.filter(p => p.id !== photo.id)
+                }
+              }
+              return activity
+            })
+            handleUpdateActivities(updatedActivities)
+            setShowPhotoGallery(false)
+          }}
+        />
+      )}
+
+      {showCollageGenerator && (
+        <CollageGenerator
+          photos={collagePhotos}
+          selectedMonth={collageMonth}
+          onClose={() => setShowCollageGenerator(false)}
+          babyName={babyName}
+        />
+      )}
+
       <VercelAnalytics />
     </div>
   )
@@ -1005,11 +1262,12 @@ function App() {
 function SetupForm({ onComplete }) {
   const [name, setName] = useState('')
   const [birthDate, setBirthDate] = useState('')
+  const [gender, setGender] = useState('boy')
 
   const handleSubmit = (e) => {
     e.preventDefault()
     if (name.trim()) {
-      onComplete(name.trim(), birthDate)
+      onComplete(name.trim(), birthDate, gender)
     }
   }
 
@@ -1031,6 +1289,33 @@ function SetupForm({ onComplete }) {
           value={birthDate}
           onChange={(e) => setBirthDate(e.target.value)}
         />
+      </div>
+      <div className="input-group">
+        <label>Sex</label>
+        <div className="gender-options">
+          <label className={`gender-option ${gender === 'boy' ? 'selected' : ''}`}>
+            <input
+              type="radio"
+              name="gender"
+              value="boy"
+              checked={gender === 'boy'}
+              onChange={(e) => setGender(e.target.value)}
+            />
+            <span className="gender-icon">👦</span>
+            <span>Boy</span>
+          </label>
+          <label className={`gender-option ${gender === 'girl' ? 'selected' : ''}`}>
+            <input
+              type="radio"
+              name="gender"
+              value="girl"
+              checked={gender === 'girl'}
+              onChange={(e) => setGender(e.target.value)}
+            />
+            <span className="gender-icon">👧</span>
+            <span>Girl</span>
+          </label>
+        </div>
       </div>
       <button type="submit" className="btn btn-primary">Get Started</button>
     </form>

@@ -8,6 +8,7 @@ function Navigation({ currentPage, onNavigate, onSettings, onLogout }) {
   const navItems = [
     { id: 'home', icon: '🏠', label: 'Home', title: 'Dashboard' },
     { id: 'analytics', icon: '📊', label: 'Analytics', title: 'Analytics & Charts' },
+    { id: 'photos', icon: '📸', label: 'Photos', title: 'Photo Timeline' },
     { id: 'milestones', icon: '🎯', label: 'Milestones', title: 'Milestone Tracker' },
     { id: 'growth', icon: '📏', label: 'Growth', title: 'Growth Charts' },
     { id: 'health', icon: '💊', label: 'Health', title: 'Health Tracker' },

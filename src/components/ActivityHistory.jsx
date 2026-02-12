@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { mlToOz, lbsToKg } from '../utils/analytics'
-import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS, ACTIVITY_TYPES } from '../constants/activity'
+import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS, ACTIVITY_TYPES, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import './ActivityHistory.css'
 
 function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditActivity, volumeUnit = 'oz', weightUnit = 'lbs' }) {
@@ -96,6 +96,9 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
             : activity.amount
               ? activity.amount
               : 'Recorded'
+      case 'other':
+        const otherConfig = OTHER_ACTIVITY_CONFIG[activity.otherActivityType]
+        return otherConfig ? `${otherConfig.icon} ${otherConfig.label}` : 'Other Activity'
       default:
         return 'Recorded'
     }
@@ -142,11 +145,24 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
                 <div className="activity-item-details">
                   <div className="activity-item-title">
                     {ACTIVITY_CONFIG[activity.type]?.label || activity.type}
+                    {activity.milestone && <span className="milestone-tag">🎉 {activity.milestone}</span>}
                   </div>
                   <div className="activity-item-meta">
                     <span className="time">{activity.time}</span>
                     {activity.notes && <span className="notes">{activity.notes}</span>}
                   </div>
+                  {activity.photos && activity.photos.length > 0 && (
+                    <div className="activity-photos">
+                      {activity.photos.map((photo) => (
+                        <div key={photo.id} className="activity-photo-thumb">
+                          <img src={photo.thumbnail} alt={photo.caption || 'Photo'} />
+                        </div>
+                      ))}
+                      {activity.photos.length > 3 && (
+                        <div className="photo-count-badge">+{activity.photos.length - 3}</div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="activity-item-right">

@@ -7,7 +7,9 @@ import { getGrowthPercentile, calculateAgeInMonths } from '../utils/growthUtils'
 import { MEASUREMENT_TYPES } from '../constants/growthData'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGender = 'male', volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport }) {
+function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGender = 'boy', volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport }) {
+  // Map boy/girl to male/female for WHO data
+  const whoGender = babyGender === 'girl' ? 'female' : 'male'
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
   // Helper to get time since last activity of a given type
@@ -158,7 +160,7 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
             if (stats.growth.weight && babyBirthDate) {
               // Convert weight to kg if needed
               const weightInKg = weightUnit === 'kg' ? stats.growth.weight : stats.growth.weight / 2.20462
-              percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, babyGender)
+              percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, whoGender)
               percentileText = `${percentileInfo.percentile}th percentile`
             }
 
@@ -197,7 +199,18 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
             color="primary"
             onClick={() => onCardClick && onCardClick('medication')}
           />
-        )}      </div>
+        )}
+        {pinnedActivities.includes('other') && (
+          <StatCard
+            icon="🎯"
+            label="Other Activities"
+            value={todayActivities.filter(a => a.type === 'other').length}
+            subText={[`${todayActivities.filter(a => a.type === 'other').length} activities today`, `${getTimeSinceLastActivity('other') || 'Never'}`]}
+            color="info"
+            onClick={() => onCardClick && onCardClick('other')}
+          />
+        )}
+      </div>
     </div>
   )
 }

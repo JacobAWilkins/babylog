@@ -30,7 +30,9 @@ import {
 import PageHeader from './PageHeader'
 import './GrowthChart.css'
 
-function GrowthChart({ activities, birthDate, gender = 'male', weightUnit = 'kg', babies, activeBabyId, onSelectBaby, onAddBaby }) {
+function GrowthChart({ activities, birthDate, gender = 'boy', weightUnit = 'kg', babies, activeBabyId, onSelectBaby, onAddBaby }) {
+  // Map boy/girl to male/female for WHO data
+  const whoGender = gender === 'girl' ? 'female' : 'male'
   const [selectedMeasurement, setSelectedMeasurement] = useState(MEASUREMENT_TYPES.WEIGHT)
   const [showPercentiles, setShowPercentiles] = useState({
     p5: true,
@@ -64,7 +66,7 @@ function GrowthChart({ activities, birthDate, gender = 'male', weightUnit = 'kg'
 
   // Generate percentile chart data
   const percentileData = useMemo(() => {
-    const data = generatePercentileChartData(selectedMeasurement, gender, 24)
+    const data = generatePercentileChartData(selectedMeasurement, whoGender, 24)
 
     // Convert weight data if using lbs
     if (selectedMeasurement === MEASUREMENT_TYPES.WEIGHT && weightUnit === 'lbs') {
@@ -91,7 +93,7 @@ function GrowthChart({ activities, birthDate, gender = 'male', weightUnit = 'kg'
     }
 
     return data
-  }, [selectedMeasurement, gender, weightUnit])
+  }, [selectedMeasurement, whoGender, weightUnit])
 
   // Combine percentile data with baby's actual measurements
   const chartData = useMemo(() => {

@@ -59,58 +59,61 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
   return (
     <div className="baby-profile">
       <div className="profile-container">
-        <div className="profile-photo-container">
-          {babyPhotoUrl ? (
-            <div className="profile-photo-wrapper">
-              <img
-                src={babyPhotoUrl}
-                alt={babyName}
-                className="profile-photo"
-              />
-              <button
-                className="btn-change-photo"
-                onClick={() => setShowUploadModal(true)}
-                title="Change photo"
-              >
-                📷
-              </button>
-              <button
-                className="btn-remove-photo"
-                onClick={handleRemoveImage}
-                title="Remove photo"
-              >
-                ✕
-              </button>
-            </div>
-          ) : (
-            <button
-              className="btn-upload-photo"
-              onClick={() => setShowUploadModal(true)}
-            >
-              <div className="upload-icon">📸</div>
-              <div className="upload-text">Add Photo</div>
-            </button>
-          )}
-        </div>
+        <h2 className="baby-name">{babyName || 'Your Baby'}</h2>
 
-        <div className="profile-info">
-          <h2 className="baby-name">{babyName || 'Your Baby'}</h2>
-          {age && (
-            <div className="age-display">
-              <div className="age-label">Age</div>
-              <div className="age-value">{age}</div>
-            </div>
-          )}
-          {babyBirthDate && (
-            <div className="birth-date">
-              Born: {parseDateString(babyBirthDate).toLocaleDateString('en-US', {
-                weekday: 'short',
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-              })}
-            </div>
-          )}
+        <div className="profile-content">
+          <div className="profile-photo-container">
+            {babyPhotoUrl ? (
+              <div className="profile-photo-wrapper">
+                <img
+                  src={babyPhotoUrl}
+                  alt={babyName}
+                  className="profile-photo"
+                />
+                <button
+                  className="btn-change-photo"
+                  onClick={() => setShowUploadModal(true)}
+                  title="Change photo"
+                >
+                  📷
+                </button>
+                <button
+                  className="btn-remove-photo"
+                  onClick={handleRemoveImage}
+                  title="Remove photo"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <button
+                className="btn-upload-photo"
+                onClick={() => setShowUploadModal(true)}
+              >
+                <div className="upload-icon">📸</div>
+                <div className="upload-text">Add Photo</div>
+              </button>
+            )}
+          </div>
+
+          <div className="profile-info">
+            {age && (
+              <div className="age-display">
+                <div className="age-label">Age</div>
+                <div className="age-value">{age}</div>
+              </div>
+            )}
+            {babyBirthDate && (
+              <div className="birth-date">
+                Born: {parseDateString(babyBirthDate).toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric'
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { HEALTH_TABS, MEDICATION_FREQUENCIES, SYMPTOM_SEVERITY, SYMPTOM_SEVERITY_COLORS } from '../constants/health'
 import { generateMedicalReportPDF, downloadMedicalReportPDF, shareMedicalReportPDF } from '../utils/reportGenerator'
+import DoctorVisitReport from './DoctorVisitReport'
 import './HealthTracker.css'
 
-function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName = 'Baby', volumeUnit = 'oz', weightUnit = 'lbs' }) {
+function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName = 'Baby', babyBirthDate, babyGender, milestoneData = [], volumeUnit = 'oz', weightUnit = 'lbs' }) {
   const [showModal, setShowModal] = useState(false)
+  const [showDoctorReport, setShowDoctorReport] = useState(false)
   const [activeTab, setActiveTab] = useState(HEALTH_TABS.OVERVIEW)
   const [editingIndex, setEditingIndex] = useState(null)
   const [isGeneratingReport, setIsGeneratingReport] = useState(false)
@@ -278,6 +280,13 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
         <div className="health-header-buttons">
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>
             + Add Health Info
+          </button>
+          <button
+            className="btn btn-doctor"
+            onClick={() => setShowDoctorReport(true)}
+            title="Generate comprehensive doctor visit report"
+          >
+            🏥 Doctor Visit Report
           </button>
           <button
             className="btn btn-secondary"
@@ -740,8 +749,23 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
           </div>
         </div>
       )}
+
+      {showDoctorReport && (
+        <DoctorVisitReport
+          activities={activities}
+          healthData={healthData}
+          milestoneData={milestoneData}
+          babyName={babyName}
+          babyBirthDate={babyBirthDate}
+          babyGender={babyGender}
+          volumeUnit={volumeUnit}
+          weightUnit={weightUnit}
+          onClose={() => setShowDoctorReport(false)}
+        />
+      )}
     </div>
   )
 }
 
 export default HealthTracker
+

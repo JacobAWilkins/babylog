@@ -418,6 +418,62 @@ input[type=number] {
   background-color: var(--bg-primary);
 }
 
+/* Gender Options in Setup Form */
+.setup-form .gender-options {
+  display: flex;
+  gap: 12px;
+}
+
+.setup-form .gender-option {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--bg-primary);
+  position: relative;
+}
+
+.setup-form .gender-option:hover {
+  border-color: var(--primary-color);
+  background: var(--bg-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.setup-form .gender-option.selected {
+  border-color: var(--primary-color);
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.15) 0%, rgba(255, 182, 193, 0.15) 100%);
+  box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.1);
+}
+
+.setup-form .gender-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.setup-form .gender-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.setup-form .gender-option span:last-child {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.setup-form .gender-option.selected span:last-child {
+  color: var(--primary-color);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .app-header {
@@ -702,4 +758,38 @@ input[type=number] {
   font-size: 13px;
   color: var(--text-secondary);
   margin-top: 12px;
+}
+/* Memory Book Button */
+.memory-book-section {
+  margin-top: 32px;
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--bg-secondary);
+  border-radius: 16px;
+  border: 2px dashed var(--border-color);
+}
+
+.btn-memory-book {
+  padding: 16px 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-memory-book:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+}
+
+.btn-memory-book:active {
+  transform: translateY(-1px);
 }

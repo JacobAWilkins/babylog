@@ -5,8 +5,8 @@
 
 .profile-container {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  flex-direction: column;
+  gap: 16px;
   background: var(--bg-primary);
   padding: 20px 24px;
   border-radius: 18px;
@@ -20,6 +20,21 @@
   box-shadow: var(--shadow-lg);
 }
 
+.profile-container .baby-name {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 0;
+  color: var(--text-primary);
+  letter-spacing: -0.4px;
+  text-align: center;
+}
+
+.profile-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
 .profile-photo-container {
   display: flex;
   justify-content: center;
@@ -28,8 +43,8 @@
 
 .profile-photo-wrapper {
   position: relative;
-  width: 100px;
-  height: 100px;
+  width: 130px;
+  height: 130px;
   flex-shrink: 0;
 }
 
@@ -202,8 +217,8 @@
 
   .profile-photo-wrapper,
   .btn-upload-photo {
-    width: 110px;
-    height: 110px;
+    width: 120px;
+    height: 120px;
   }
 
   .profile-info {
@@ -212,17 +227,17 @@
   }
 
   .profile-info .baby-name {
-    font-size: 32px;
-    margin: 0 0 8px 0;
+    font-size: 24px;
+    margin: 0 0 6px 0;
   }
 
   .age-display {
-    padding: 10px 12px;
+    padding: 8px 12px;
     margin-bottom: 4px;
   }
 
   .age-value {
-    font-size: 16px;
+    font-size: 13px;
   }
 
   .birth-date {
@@ -243,36 +258,28 @@
   flex: 1;
 }
 
-.profile-info .baby-name {
-  font-size: 36px;
-  font-weight: 800;
-  margin: 0 0 8px 0;
-  color: var(--text-primary);
-  letter-spacing: -0.4px;
-}
-
 .age-display {
   background: linear-gradient(135deg, #ff6b9d 0%, #c06c84 100%);
   color: white;
-  padding: 12px 16px;
-  border-radius: 12px;
-  margin-bottom: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  margin-bottom: 4px;
   box-shadow: var(--shadow-md);
   display: inline-block;
 }
 
 .age-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   opacity: 0.95;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
   display: block;
 }
 
 .age-value {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
 }

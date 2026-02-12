@@ -101,18 +101,24 @@
 
 .form-group input {
   padding: 12px 16px;
-  border: 2px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
   border-radius: 10px;
   font-size: 15px;
-  transition: all 0.2s ease;
-  background: var(--bg-primary);
+  transition: var(--transition-fast);
+  background: var(--bg-secondary);
   color: var(--text-primary);
+}
+
+.form-group input:hover {
+  border-color: var(--primary-light);
+  box-shadow: var(--shadow);
 }
 
 .form-group input:focus {
   outline: none;
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px var(--primary-color-light);
+  box-shadow: 0 0 0 4px var(--primary-color-light), var(--shadow-md);
+  background: var(--bg-primary);
 }
 
 .form-group input.error {
@@ -141,18 +147,20 @@
   flex: 1;
   padding: 12px 24px;
   background: var(--bg-tertiary);
-  border: 2px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
   border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--transition-fast);
 }
 
 .btn-cancel:hover {
   background: var(--bg-secondary);
   border-color: var(--text-secondary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
 }
 
 .btn-add-baby {
@@ -165,17 +173,13 @@
   font-weight: 600;
   color: white;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--transition-fast);
   box-shadow: 0 4px 12px rgba(255, 107, 157, 0.3);
 }
 
 .btn-add-baby:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(255, 107, 157, 0.4);
-}
-
-.btn-add-baby:active {
-  transform: translateY(0);
 }
 
 /* Photo Upload Styles */
@@ -190,10 +194,10 @@
   justify-content: center;
   gap: 8px;
   padding: 32px 20px;
-  border: 2px dashed var(--border-color);
+  border: 1.5px dashed var(--border-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--transition-fast);
   background: var(--bg-secondary);
 }
 
@@ -246,6 +250,62 @@
   transform: translateY(-1px);
 }
 
+/* Gender Selector */
+.gender-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.gender-option {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--bg-secondary);
+  position: relative;
+}
+
+.gender-option:hover {
+  border-color: var(--primary-color);
+  background: var(--bg-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.gender-option.selected {
+  border-color: var(--primary-color);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.gender-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gender-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.gender-option span:last-child {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.gender-option.selected span:last-child {
+  color: var(--primary-color);
+}
+
 /* Responsive */
 @media (max-width: 600px) {
   .add-baby-modal {
@@ -264,4 +324,60 @@
   .add-baby-form {
     padding: 20px 16px;
   }
+}
+
+/* Gender Selector */
+.gender-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.gender-option {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--bg-secondary);
+  position: relative;
+}
+
+.gender-option:hover {
+  border-color: var(--primary-color);
+  background: var(--bg-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.gender-option.selected {
+  border-color: var(--primary-color);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.gender-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gender-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.gender-option span:last-child {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.gender-option.selected span:last-child {
+  color: var(--primary-color);
 }
