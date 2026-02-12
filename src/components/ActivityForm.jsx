@@ -1,6 +1,7 @@
 import { useState, forwardRef, useEffect } from 'react'
 import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analytics'
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS } from '../constants/activity'
+import { handleNumberInputWheel } from '../utils/inputUtils'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
 
@@ -50,10 +51,11 @@ const ActivityForm = forwardRef(function ActivityForm({
   onWeightUnitChange,
   medications = [],
   onAddMedication,
-  preSelectedType
+  preSelectedType,
+  editingActivity = null
 }, ref) {
   // Form state - type-specific fields
-  const [type, setType] = useState(preSelectedType || 'feeding')
+  const [type, setType] = useState(editingActivity?.type || preSelectedType || 'feeding')
   const [amount, setAmount] = useState('')
   const [duration, setDuration] = useState('')
   const [temperature, setTemperature] = useState('')
@@ -62,8 +64,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [headCircumference, setHeadCircumference] = useState('')
   const [mood, setMood] = useState('happy')
   const [diaperType, setDiaperType] = useState('mixed')
-  const [notes, setNotes] = useState('')
-  const [time, setTime] = useState(new Date().toTimeString().slice(0, 5))
+  const [notes, setNotes] = useState(editingActivity?.notes || '')
+  const [time, setTime] = useState(editingActivity?.time || new Date().toTimeString().slice(0, 5))
   const [showTimer, setShowTimer] = useState(false)
 
   // Medication-specific fields
@@ -72,6 +74,77 @@ const ActivityForm = forwardRef(function ActivityForm({
   const [showNewMedicationForm, setShowNewMedicationForm] = useState(false)
   const [newMedicationName, setNewMedicationName] = useState('')
   const [newMedicationDosage, setNewMedicationDosage] = useState('')
+
+  // Left/Right breast tracking for breastfeeding and pumping
+  const [leftDuration, setLeftDuration] = useState('')
+  const [rightDuration, setRightDuration] = useState('')
+  const [leftAmount, setLeftAmount] = useState('')
+  const [rightAmount, setRightAmount] = useState('')
+
+  // Initialize form fields when editing activity
+  useEffect(() => {
+    if (editingActivity) {
+      setType(editingActivity.type)
+      setTime(editingActivity.time)
+      setNotes(editingActivity.notes || '')
+
+      // Set type-specific fields
+      switch (editingActivity.type) {
+        case 'feeding':
+          if (editingActivity.amount) {
+            const displayAmount = volumeUnit === 'oz' ? mlToOz(editingActivity.amount) : editingActivity.amount
+            setAmount(displayAmount.toString())
+          }
+          break
+        case 'breastfeeding':
+          setLeftDuration(editingActivity.leftDuration?.toString() || '')
+          setRightDuration(editingActivity.rightDuration?.toString() || '')
+          break
+        case 'pumping':
+          if (editingActivity.amount) {
+            const displayAmount = volumeUnit === 'oz' ? mlToOz(editingActivity.amount) : editingActivity.amount
+            setAmount(displayAmount.toString())
+          }
+          setLeftDuration(editingActivity.leftDuration?.toString() || '')
+          setRightDuration(editingActivity.rightDuration?.toString() || '')
+          if (editingActivity.leftAmount) {
+            const displayLeftAmount = volumeUnit === 'oz' ? mlToOz(editingActivity.leftAmount) : editingActivity.leftAmount
+            setLeftAmount(displayLeftAmount.toString())
+          }
+          if (editingActivity.rightAmount) {
+            const displayRightAmount = volumeUnit === 'oz' ? mlToOz(editingActivity.rightAmount) : editingActivity.rightAmount
+            setRightAmount(displayRightAmount.toString())
+          }
+          break
+        case 'sleep':
+          setDuration(editingActivity.duration?.toString() || '')
+          break
+        case 'temperature':
+          setTemperature(editingActivity.temperature?.toString() || '')
+          break
+        case 'growth':
+          if (editingActivity.weight) {
+            const displayWeight = weightUnit === 'kg' ? lbsToKg(editingActivity.weight) : editingActivity.weight
+            setWeight(displayWeight.toString())
+          }
+          setLength(editingActivity.length?.toString() || '')
+          setHeadCircumference(editingActivity.headCircumference?.toString() || '')
+          break
+        case 'mood':
+          setMood(editingActivity.mood || 'happy')
+          break
+        case 'diaper':
+          setDiaperType(editingActivity.diaperType || 'mixed')
+          break
+        case 'medication':
+          setSelectedMedicationId(editingActivity.medicationId || '')
+          setMedicationAmount(editingActivity.amount || '')
+          break
+        default:
+          break
+      }
+    }
+  }, [editingActivity, volumeUnit, weightUnit])
 
   // Auto-fill medication amount when a medication is selected
   useEffect(() => {
@@ -82,12 +155,6 @@ const ActivityForm = forwardRef(function ActivityForm({
       }
     }
   }, [selectedMedicationId, type, medications])
-
-  // Left/Right breast tracking for breastfeeding and pumping
-  const [leftDuration, setLeftDuration] = useState('')
-  const [rightDuration, setRightDuration] = useState('')
-  const [leftAmount, setLeftAmount] = useState('')
-  const [rightAmount, setRightAmount] = useState('')
 
   const handleTimerSave = (timerData) => {
     // Set the left/right duration and amount from timer
@@ -243,7 +310,7 @@ const ActivityForm = forwardRef(function ActivityForm({
 
   return (
     <form ref={ref} className="activity-form" onSubmit={handleSubmit}>
-      <h3>Add Activity</h3>
+      <h3>{editingActivity ? '✎ Edit Activity' : '+ Add Activity'}</h3>
 
       <div className="form-section">
         <label>Activity Type</label>
@@ -286,6 +353,10 @@ const ActivityForm = forwardRef(function ActivityForm({
                 placeholder="e.g., 10"
                 value={leftDuration}
                 onChange={(e) => setLeftDuration(e.target.value)}
+                onWheel={(e) => {
+                  handleNumberInputWheel(e)
+                  e.currentTarget.blur()
+                }}
               />
             </div>
           </div>
@@ -302,6 +373,10 @@ const ActivityForm = forwardRef(function ActivityForm({
                 placeholder="e.g., 10"
                 value={rightDuration}
                 onChange={(e) => setRightDuration(e.target.value)}
+                onWheel={(e) => {
+                  handleNumberInputWheel(e)
+                  e.currentTarget.blur()
+                }}
               />
             </div>
           </div>
@@ -328,6 +403,10 @@ const ActivityForm = forwardRef(function ActivityForm({
             placeholder={volumeUnit === 'oz' ? 'e.g., 4.2' : 'e.g., 120'}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
+            onWheel={(e) => {
+              handleNumberInputWheel(e)
+              e.currentTarget.blur()
+            }}
           />
         </div>
       )}
@@ -347,6 +426,10 @@ const ActivityForm = forwardRef(function ActivityForm({
                   placeholder="e.g., 15"
                   value={leftDuration}
                   onChange={(e) => setLeftDuration(e.target.value)}
+                  onWheel={(e) => {
+                    handleNumberInputWheel(e)
+                    e.currentTarget.blur()
+                  }}
                 />
               </div>
               <div className="breast-input-group">
@@ -359,6 +442,10 @@ const ActivityForm = forwardRef(function ActivityForm({
                   placeholder={volumeUnit === 'oz' ? 'e.g., 3.0' : 'e.g., 90'}
                   value={leftAmount}
                   onChange={(e) => setLeftAmount(e.target.value)}
+                  onWheel={(e) => {
+                    handleNumberInputWheel(e)
+                    e.currentTarget.blur()
+                  }}
                 />
               </div>
             </div>
@@ -377,6 +464,10 @@ const ActivityForm = forwardRef(function ActivityForm({
                   placeholder="e.g., 15"
                   value={rightDuration}
                   onChange={(e) => setRightDuration(e.target.value)}
+                  onWheel={(e) => {
+                    handleNumberInputWheel(e)
+                    e.currentTarget.blur()
+                  }}
                 />
               </div>
               <div className="breast-input-group">
@@ -389,6 +480,10 @@ const ActivityForm = forwardRef(function ActivityForm({
                   placeholder={volumeUnit === 'oz' ? 'e.g., 3.0' : 'e.g., 90'}
                   value={rightAmount}
                   onChange={(e) => setRightAmount(e.target.value)}
+                  onWheel={(e) => {
+                    handleNumberInputWheel(e)
+                    e.currentTarget.blur()
+                  }}
                 />
               </div>
             </div>
@@ -430,6 +525,10 @@ const ActivityForm = forwardRef(function ActivityForm({
             placeholder="e.g., 60"
             value={duration}
             onChange={(e) => setDuration(e.target.value)}
+            onWheel={(e) => {
+              handleNumberInputWheel(e)
+              e.currentTarget.blur()
+            }}
             required
           />
         </div>
@@ -480,6 +579,10 @@ const ActivityForm = forwardRef(function ActivityForm({
             placeholder={temperatureUnit === 'F' ? 'e.g., 98.6' : 'e.g., 37.0'}
             value={temperature}
             onChange={(e) => setTemperature(e.target.value)}
+            onWheel={(e) => {
+              handleNumberInputWheel(e)
+              e.currentTarget.blur()
+            }}
             required
           />
         </div>
@@ -506,6 +609,10 @@ const ActivityForm = forwardRef(function ActivityForm({
               placeholder={weightUnit === 'lbs' ? 'e.g., 8.5' : 'e.g., 3.9'}
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
+              onWheel={(e) => {
+                handleNumberInputWheel(e)
+                e.currentTarget.blur()
+              }}
             />
           </div>
 
@@ -518,6 +625,10 @@ const ActivityForm = forwardRef(function ActivityForm({
               placeholder="e.g., 20.5"
               value={length}
               onChange={(e) => setLength(e.target.value)}
+              onWheel={(e) => {
+                handleNumberInputWheel(e)
+                e.currentTarget.blur()
+              }}
             />
           </div>
 
@@ -530,6 +641,10 @@ const ActivityForm = forwardRef(function ActivityForm({
               placeholder="e.g., 14.5"
               value={headCircumference}
               onChange={(e) => setHeadCircumference(e.target.value)}
+              onWheel={(e) => {
+                handleNumberInputWheel(e)
+                e.currentTarget.blur()
+              }}
             />
           </div>
 
@@ -708,7 +823,7 @@ const ActivityForm = forwardRef(function ActivityForm({
       </div>
 
       <button type="submit" className="btn btn-primary btn-block">
-        Save Activity
+        {editingActivity ? '💾 Save Changes' : '➕ Save Activity'}
       </button>
     </form>
   )

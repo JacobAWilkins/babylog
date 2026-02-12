@@ -75,3 +75,20 @@ export const getNextDay = (dateString) => {
   date.setDate(date.getDate() + 1)
   return date.toISOString().split('T')[0]
 }
+
+/**
+ * Calculate age in months from birth date
+ * @param {string} birthDate - Birth date in YYYY-MM-DD format
+ * @returns {number} Age in months
+ */
+export const calculateAgeInMonths = (birthDate) => {
+  if (!birthDate) return 0
+
+  const birth = new Date(birthDate + 'T00:00:00')
+  const now = new Date()
+
+  const years = now.getFullYear() - birth.getFullYear()
+  const months = now.getMonth() - birth.getMonth()
+
+  return years * 12 + months
+}

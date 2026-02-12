@@ -8,7 +8,7 @@ import {
   getActivityLabel, getActivityIcon
 } from '../utils/analytics'
 import { ACTIVITY_CONFIG, MOOD_LABELS } from '../constants/activity'
-import Header from './Header'
+import PageHeader from './PageHeader'
 import './Analytics.css'
 
 // Map of trackable activities with their metadata and metric types
@@ -24,7 +24,7 @@ const TRACKABLE_ACTIVITIES = [
   { id: 'medication', label: ACTIVITY_CONFIG.medication.label, icon: ACTIVITY_CONFIG.medication.icon, metricType: 'amount' },
 ]
 
-function Analytics({ activities, volumeUnit = 'oz', onBack, onNavigateHealth, onSettings, onLogout, babies, activeBabyId, onSelectBaby, onAddBaby }) {
+function Analytics({ activities, volumeUnit = 'oz', onNavigateGrowth, babies, activeBabyId, onSelectBaby, onAddBaby }) {
   const [viewType, setViewType] = useState('week')
   const [selectedActivity, setSelectedActivity] = useState('feeding')
   const [baseDate, setBaseDate] = useState(new Date().toISOString().split('T')[0])
@@ -254,18 +254,13 @@ function Analytics({ activities, volumeUnit = 'oz', onBack, onNavigateHealth, on
 
   return (
     <>
-      <Header
-        title="📊 Analytics"
+      <PageHeader
+        title="Analytics"
+        subtitle="Track and visualize your baby's activities over time"
         babies={babies}
         activeBabyId={activeBabyId}
         onSelectBaby={onSelectBaby}
         onAddBaby={onAddBaby}
-        actions={[
-          { icon: '🏠', title: 'Back to Dashboard', onClick: onBack, className: 'back-btn' },
-          { icon: '💊', title: 'Health Tracker', onClick: onNavigateHealth },
-          { icon: '⚙️', title: 'Settings', onClick: onSettings },
-          { icon: '👤', title: 'Logout', onClick: onLogout, className: 'logout-btn' }
-        ]}
       />
       <main className="analytics-main">
         <div className="analytics-container">
@@ -586,6 +581,20 @@ function Analytics({ activities, volumeUnit = 'oz', onBack, onNavigateHealth, on
                 )
               ) : selectedActivity === 'growth' ? (
                 <div className="growth-charts-container">
+                  {/* WHO Growth Charts Callout */}
+                  <div className="growth-chart-callout">
+                    <div className="callout-content">
+                      <h4>📏 View WHO Growth Percentile Charts</h4>
+                      <p>
+                        See your baby's growth plotted against WHO standards with detailed percentile curves,
+                        growth insights, and health recommendations.
+                      </p>
+                      <button className="btn-primary growth-chart-btn" onClick={onNavigateGrowth}>
+                        Open WHO Growth Charts →
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Weight Chart */}
                   {growthChartData.weight.length > 0 && (
                     <div className="growth-chart">
@@ -985,8 +994,8 @@ function Analytics({ activities, volumeUnit = 'oz', onBack, onNavigateHealth, on
                       <td colSpan="3" className="empty-cell">No data available</td>
                     </tr>
                   ) : (
-                    chartData.map((row, idx) => (
-                      <tr key={idx} className={row.count === 0 ? 'empty-row' : ''}>
+                    chartData.map((row) => (
+                      <tr key={row.date} className={row.count === 0 ? 'empty-row' : ''}>
                         <td className="date-cell">
                           {new Date(row.date + 'T00:00:00').toLocaleDateString('en-US', {
                             weekday: 'short',

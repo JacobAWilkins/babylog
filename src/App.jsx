@@ -21,10 +21,13 @@ import Analytics from './components/Analytics'
 import SettingsModal from './components/SettingsModal'
 import HealthTracker from './components/HealthTracker'
 import Auth from './components/Auth'
-import Header from './components/Header'
+import Navigation from './components/Navigation'
+import PageHeader from './components/PageHeader'
 import AddBabyModal from './components/AddBabyModal'
 import DashboardCustomizer from './components/DashboardCustomizer'
 import ReportModal from './components/ReportModal'
+import GrowthChart from './components/GrowthChart'
+import MilestoneTracker from './components/MilestoneTracker'
 import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
 
@@ -50,10 +53,12 @@ function App() {
         )
         // Ensure healthData structure is complete and remove old separate medications array
         const healthData = baby.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+        const milestoneData = baby.milestoneData || { completed: {}, notes: {}, customMilestones: [] }
         return {
           ...baby,
           pinnedActivities: migratedPinned,
           healthData,
+          milestoneData,
           medications: undefined // Remove old separate medications array
         }
       })
@@ -75,6 +80,7 @@ function App() {
         photoUrl: legacyImage || '',
         activities: legacyActivities ? JSON.parse(legacyActivities) : [],
         healthData: legacyHealth ? JSON.parse(legacyHealth) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+        milestoneData: { completed: {}, notes: {}, customMilestones: [] },
         pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
       }]
     }
@@ -92,6 +98,7 @@ function App() {
   const babyName = activeBaby?.name || ''
   const babyBirthDate = activeBaby?.birthDate || ''
   const healthData = activeBaby?.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
+  const milestoneData = activeBaby?.milestoneData || { completed: {}, notes: {}, customMilestones: [] }
 
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])  // Currently selected date for viewing/adding activities
   const [showForm, setShowForm] = useState(false)  // Toggle for activity form visibility
@@ -107,6 +114,7 @@ function App() {
   const [showDashboardCustomizer, setShowDashboardCustomizer] = useState(false)  // Dashboard customizer modal visibility
   const [showReport, setShowReport] = useState(false)  // Report modal visibility
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
+  const [editingActivity, setEditingActivity] = useState(null)  // Activity being edited
 
   // Auth state
   const [session, setSession] = useState(null)
@@ -461,20 +469,61 @@ function App() {
   const handleAddActivity = (activity) => {
     if (!activeBaby) return
 
-    const newActivity = {
-      id: Date.now(),  // Unique ID based on current timestamp
-      ...activity,
-      date: activity.date || selectedDate,
-      timestamp: new Date().toISOString(),
-    }
+    // If editing, update existing activity
+    if (editingActivity) {
+      setBabies(babies.map(baby =>
+        baby.id === activeBabyId
+          ? {
+            ...baby,
+            activities: baby.activities.map(act =>
+              act.id === editingActivity.id
+                ? {
+                  ...editingActivity,
+                  ...activity,
+                  id: editingActivity.id,  // Keep the original ID
+                  timestamp: editingActivity.timestamp  // Keep original timestamp
+                }
+                : act
+            )
+          }
+          : baby
+      ))
+      setEditingActivity(null)
+    } else {
+      // Add new activity
+      const newActivity = {
+        id: Date.now(),  // Unique ID based on current timestamp
+        ...activity,
+        date: activity.date || selectedDate,
+        timestamp: new Date().toISOString(),
+      }
 
-    // Update the active baby's activities
-    setBabies(babies.map(baby =>
-      baby.id === activeBabyId
-        ? { ...baby, activities: [newActivity, ...baby.activities] }
-        : baby
-    ))
+      // Update the active baby's activities
+      setBabies(babies.map(baby =>
+        baby.id === activeBabyId
+          ? { ...baby, activities: [newActivity, ...baby.activities] }
+          : baby
+      ))
+    }
     setShowForm(false)
+  }
+
+  /**
+   * Update an existing activity
+   * @param {Object} activity - Updated activity object
+   */
+  const handleUpdateActivity = (activity) => {
+    handleAddActivity(activity)
+  }
+
+  /**
+   * Set up form for editing an activity
+   * @param {Object} activity - Activity to edit
+   */
+  const handleEditActivity = (activity) => {
+    setEditingActivity(activity)
+    setPreSelectedActivityType(activity.type)
+    setShowForm(true)
   }
 
   /**
@@ -526,6 +575,7 @@ function App() {
       photoUrl: photoUrl || '',
       activities: [],
       healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+      milestoneData: { completed: {}, notes: {}, customMilestones: [] },
       pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
     }
 
@@ -549,6 +599,7 @@ function App() {
       photoUrl: photoUrl || '',
       activities: [],
       healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+      milestoneData: { completed: {}, notes: {}, customMilestones: [] },
       pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
     }
 
@@ -596,6 +647,20 @@ function App() {
     setBabies(babies.map(baby =>
       baby.id === activeBabyId
         ? { ...baby, photoUrl: photoUrl || '' }
+        : baby
+    ))
+  }
+
+  /**
+   * Update milestone data for active baby
+   * @param {Object} milestoneData - Updated milestone data
+   */
+  const handleUpdateMilestones = (milestoneData) => {
+    if (!activeBaby) return
+
+    setBabies(babies.map(baby =>
+      baby.id === activeBabyId
+        ? { ...baby, milestoneData }
         : baby
     ))
   }
@@ -686,128 +751,208 @@ function App() {
     )
   }
 
-  // Show analytics page if user clicked analytics button
-  if (currentPage === 'analytics') {
-    return (
-      <div className="app">
-        <Analytics
-          activities={activities}
-          volumeUnit={volumeUnit}
-          onBack={() => setCurrentPage('home')}
-          onNavigateHealth={() => setCurrentPage('health')}
-          onSettings={() => setShowSettings(true)}
-          onLogout={handleSignOut}
-          babies={babies}
-          activeBabyId={activeBabyId}
-          onSelectBaby={handleSelectBaby}
-          onAddBaby={handleOpenAddBaby}
-        />
-        <VercelAnalytics />
-        <SettingsModal
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          babyName={babyName}
-          onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate)}
-          theme={theme}
-          onThemeChange={setTheme}
-          volumeUnit={volumeUnit}
-          onVolumeUnitChange={setVolumeUnit}
-          babyBirthDate={babyBirthDate}
-          onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate)}
-          temperatureUnit={temperatureUnit}
-          onTemperatureUnitChange={setTemperatureUnit}
-          weightUnit={weightUnit}
-          onWeightUnitChange={setWeightUnit}
-          enableNotifications={enableNotifications}
-          onNotificationsChange={setEnableNotifications}
-        />
-        <AddBabyModal
-          isOpen={showAddBabyModal}
-          onClose={() => setShowAddBabyModal(false)}
-          onAddBaby={handleAddBaby}
-        />
-      </div>
-    )
-  }
+  // Render analytics page with new navigation
+  const renderAnalyticsPage = () => (
+    <div className="page-content">
+      <Analytics
+        activities={activities}
+        volumeUnit={volumeUnit}
+        onNavigateGrowth={() => setCurrentPage('growth')}
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+      />
+    </div>
+  )
 
-  // Show health tracker page if user clicked health button
-  if (currentPage === 'health') {
-    return (
-      <div className="app">
-        <Header
-          title="💊 Health & Medical"
-          babies={babies}
-          activeBabyId={activeBabyId}
-          onSelectBaby={handleSelectBaby}
-          onAddBaby={handleOpenAddBaby}
-          showBabySelector={true}
-          actions={[
-            { icon: '🏠', title: 'Home', onClick: () => setCurrentPage('home') },
-            { icon: '📊', title: 'View Analytics', onClick: () => setCurrentPage('analytics') },
-            { icon: '⚙️', title: 'Open settings', onClick: () => setShowSettings(true), className: 'settings-btn' },
-            { icon: '🚪', title: 'Sign out', onClick: handleSignOut, className: 'logout-btn' }
-          ]}
-        />
-        <main className="app-main">
-          <div className="container">
-            <HealthTracker
-              healthData={healthData}
-              onUpdateHealth={handleUpdateHealthData}
-              activities={activities}
-              babyName={babyName}
-              volumeUnit={volumeUnit}
-              weightUnit={weightUnit}
-            />
-          </div>
-        </main>
-        <VercelAnalytics />
-        <SettingsModal
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          babyName={babyName}
-          onBabyNameChange={(name) => handleUpdateBabyProfile(name, babyBirthDate)}
-          theme={theme}
-          onThemeChange={setTheme}
-          volumeUnit={volumeUnit}
-          onVolumeUnitChange={setVolumeUnit}
+  // Render growth chart page with new navigation
+  const renderGrowthPage = () => (
+    <div className="page-content">
+      <GrowthChart
+        activities={activities}
+        birthDate={babyBirthDate}
+        gender={activeBaby?.gender || 'male'}
+        weightUnit={weightUnit}
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+      />
+    </div>
+  )
+
+  // Render milestone tracker page with new navigation
+  const renderMilestonesPage = () => (
+    <div className="page-content">
+      <PageHeader
+        title="Milestone Tracker"
+        subtitle="Track your baby's developmental milestones"
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+      />
+      <div className="page-body">
+        <MilestoneTracker
+          milestoneData={milestoneData}
+          onUpdateMilestones={handleUpdateMilestones}
           babyBirthDate={babyBirthDate}
-          onBabyBirthDateChange={(birthDate) => handleUpdateBabyProfile(babyName, birthDate)}
-          temperatureUnit={temperatureUnit}
-          onTemperatureUnitChange={setTemperatureUnit}
-          weightUnit={weightUnit}
-          onWeightUnitChange={setWeightUnit}
-          enableNotifications={enableNotifications}
-          onNotificationsChange={setEnableNotifications}
-        />
-        <AddBabyModal
-          isOpen={showAddBabyModal}
-          onClose={() => setShowAddBabyModal(false)}
-          onAddBaby={handleAddBaby}
+          babyName={babyName}
         />
       </div>
-    )
-  }
+    </div>
+  )
+
+  // Render health tracker page with new navigation
+  const renderHealthPage = () => (
+    <div className="page-content">
+      <PageHeader
+        title="Health & Medical"
+        subtitle="Track medications, symptoms, and health records"
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+      />
+      <div className="page-body">
+        <HealthTracker
+          healthData={healthData}
+          onUpdateHealth={handleUpdateHealthData}
+          activities={activities}
+          babyName={babyName}
+          volumeUnit={volumeUnit}
+          weightUnit={weightUnit}
+        />
+      </div>
+    </div>
+  )
 
   // ============================================
   // MAIN APP RENDER
   // ============================================
 
+
+  // ============================================
+  // MAIN APP RENDER
+  // ============================================
+
+  // Render the current page based on currentPage state
+  const renderCurrentPage = () => {
+    switch (currentPage) {
+      case 'analytics':
+        return renderAnalyticsPage()
+      case 'milestones':
+        return renderMilestonesPage()
+      case 'growth':
+        return renderGrowthPage()
+      case 'health':
+        return renderHealthPage()
+      default: // 'home'
+        return (
+          <div className="page-content">
+            <PageHeader
+              title="Dashboard"
+              subtitle={`Track ${babyName}'s activities`}
+              babies={babies}
+              activeBabyId={activeBabyId}
+              onSelectBaby={handleSelectBaby}
+              onAddBaby={handleOpenAddBaby}
+            />
+            <main className="app-main">
+              <div className="container">
+                <div className="header-section">
+                  <BabyProfile
+                    babyName={babyName}
+                    babyBirthDate={babyBirthDate}
+                    babyPhotoUrl={activeBaby?.photoUrl || ''}
+                    onImageUpdate={handleUpdateBabyPhoto}
+                  />
+                  <Dashboard
+                    activities={activities}
+                    selectedDate={selectedDate}
+                    babyName={babyName}
+                    babyBirthDate={babyBirthDate}
+                    babyGender={activeBaby?.gender || 'male'}
+                    volumeUnit={volumeUnit}
+                    weightUnit={weightUnit}
+                    pinnedActivities={activeBaby?.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']}
+                    onCardClick={(type) => {
+                      setPreSelectedActivityType(type)
+                      setShowForm(true)
+                    }}
+                    onCustomize={() => setShowDashboardCustomizer(true)}
+                    onOpenReport={() => setShowReport(true)}
+                  />
+                </div>
+
+                <div className="controls-section">
+                  <div className="controls-row">
+                    <div className="date-selector">
+                      <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">
+                        ‹
+                      </button>
+                      <input
+                        type="date"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                      />
+                      <button className="btn-nav-next" onClick={handleNextDay} title="Next day">
+                        ›
+                      </button>
+                    </div>
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => setShowForm(!showForm)}
+                    >
+                      {showForm ? '✕ Cancel' : '+ Add Activity'}
+                    </button>
+                  </div>
+                </div>
+
+                {showForm && <ActivityForm
+                  ref={formRef}
+                  onAddActivity={handleAddActivity}
+                  selectedDate={selectedDate}
+                  volumeUnit={volumeUnit}
+                  onVolumeUnitChange={setVolumeUnit}
+                  temperatureUnit={temperatureUnit}
+                  onTemperatureUnitChange={setTemperatureUnit}
+                  weightUnit={weightUnit}
+                  onWeightUnitChange={setWeightUnit}
+                  medications={healthData?.medications || []}
+                  onAddMedication={handleAddMedication}
+                  preSelectedType={preSelectedActivityType}
+                  editingActivity={editingActivity}
+                />}
+
+                <ActivityHistory
+                  activities={activities}
+                  selectedDate={selectedDate}
+                  onDeleteActivity={handleDeleteActivity}
+                  onEditActivity={handleEditActivity}
+                  volumeUnit={volumeUnit}
+                  weightUnit={weightUnit}
+                />
+              </div>
+            </main>
+          </div>
+        )
+    }
+  }
+
   return (
-    <div className="app">
-      <Header
-        title="BabyLog"
-        babies={babies}
-        activeBabyId={activeBabyId}
-        onSelectBaby={handleSelectBaby}
-        onAddBaby={handleOpenAddBaby}
-        showBabySelector={true}
-        actions={[
-          { icon: '📊', title: 'View Analytics', onClick: () => setCurrentPage('analytics') },
-          { icon: '💊', title: 'View Health Info', onClick: () => setCurrentPage('health'), className: 'health-btn' },
-          { icon: '⚙️', title: 'Open settings', onClick: () => setShowSettings(true), className: 'settings-btn' },
-          { icon: '🚪', title: 'Sign out', onClick: handleSignOut, className: 'logout-btn' }
-        ]}
+    <div className="app app-with-nav">
+      <Navigation
+        currentPage={currentPage}
+        onNavigate={setCurrentPage}
+        onSettings={() => setShowSettings(true)}
+        onLogout={handleSignOut}
       />
+
+      <div className="app-content">
+        {renderCurrentPage()}
+      </div>
 
       <SettingsModal
         isOpen={showSettings}
@@ -852,79 +997,6 @@ function App() {
         />
       )}
 
-      <main className="app-main">
-        <div className="container">
-          <div className="header-section">
-            <BabyProfile
-              babyName={babyName}
-              babyBirthDate={babyBirthDate}
-              babyPhotoUrl={activeBaby?.photoUrl || ''}
-              onImageUpdate={handleUpdateBabyPhoto}
-            />
-            <Dashboard
-              activities={activities}
-              selectedDate={selectedDate}
-              babyName={babyName}
-              volumeUnit={volumeUnit}
-              weightUnit={weightUnit}
-              pinnedActivities={activeBaby?.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']}
-              onCardClick={(type) => {
-                setPreSelectedActivityType(type)
-                setShowForm(true)
-              }}
-              onCustomize={() => setShowDashboardCustomizer(true)}
-              onOpenReport={() => setShowReport(true)}
-            />
-          </div>
-
-          <div className="controls-section">
-            <div className="controls-row">
-              <div className="date-selector">
-                <button className="btn-nav-prev" onClick={handlePreviousDay} title="Previous day">
-                  ‹
-                </button>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                />
-                <button className="btn-nav-next" onClick={handleNextDay} title="Next day">
-                  ›
-                </button>
-              </div>
-              <button
-                className="btn btn-primary"
-                onClick={() => setShowForm(!showForm)}
-              >
-                {showForm ? '✕ Cancel' : '+ Add Activity'}
-              </button>
-            </div>
-          </div>
-
-          {showForm && <ActivityForm
-            ref={formRef}
-            onAddActivity={handleAddActivity}
-            selectedDate={selectedDate}
-            volumeUnit={volumeUnit}
-            onVolumeUnitChange={setVolumeUnit}
-            temperatureUnit={temperatureUnit}
-            onTemperatureUnitChange={setTemperatureUnit}
-            weightUnit={weightUnit}
-            onWeightUnitChange={setWeightUnit}
-            medications={healthData?.medications || []}
-            onAddMedication={handleAddMedication}
-            preSelectedType={preSelectedActivityType}
-          />}
-
-          <ActivityHistory
-            activities={activities}
-            selectedDate={selectedDate}
-            onDeleteActivity={handleDeleteActivity}
-            volumeUnit={volumeUnit}
-            weightUnit={weightUnit}
-          />
-        </div>
-      </main>
       <VercelAnalytics />
     </div>
   )

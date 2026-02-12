@@ -86,7 +86,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 99998;
+  z-index: 1200;
 }
 
 .baby-selector-dropdown {
@@ -99,7 +99,7 @@
   box-shadow: var(--shadow), 0 8px 24px rgba(0, 0, 0, 0.12);
   min-width: 280px;
   max-width: 320px;
-  z-index: 99999;
+  z-index: 1201;
   animation: dropdownSlide 0.2s ease;
 }
 

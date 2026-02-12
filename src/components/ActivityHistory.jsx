@@ -1,15 +1,23 @@
+import { useState } from 'react'
 import { mlToOz, lbsToKg } from '../utils/analytics'
-import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS } from '../constants/activity'
+import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS, ACTIVITY_TYPES } from '../constants/activity'
 import './ActivityHistory.css'
 
-function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUnit = 'oz', weightUnit = 'lbs' }) {
-  const todayActivities = activities
+function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditActivity, volumeUnit = 'oz', weightUnit = 'lbs' }) {
+  const [selectedFilter, setSelectedFilter] = useState(null)
+
+  let todayActivities = activities
     .filter(activity => activity.date === selectedDate)
     .sort((a, b) => {
       const timeA = a.time || '00:00'
       const timeB = b.time || '00:00'
       return timeB.localeCompare(timeA)
     })
+
+  // Apply type filter if selected
+  if (selectedFilter) {
+    todayActivities = todayActivities.filter(activity => activity.type === selectedFilter)
+  }
 
   const getActivityDetails = (activity) => {
     switch (activity.type) {
@@ -95,7 +103,29 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
 
   return (
     <div className="activity-history">
-      <h3>Activity Log</h3>
+      <div className="activity-history-header">
+        <h3>Activity Log</h3>
+      </div>
+
+      <div className="activity-filter-container">
+        <button
+          className={`filter-btn ${selectedFilter === null ? 'active' : ''}`}
+          onClick={() => setSelectedFilter(null)}
+        >
+          All Activities
+        </button>
+        {Object.values(ACTIVITY_TYPES).map(type => (
+          <button
+            key={type}
+            className={`filter-btn ${selectedFilter === type ? 'active' : ''}`}
+            onClick={() => setSelectedFilter(type)}
+            title={ACTIVITY_CONFIG[type]?.label}
+          >
+            {ACTIVITY_CONFIG[type]?.icon || '•'}
+          </button>
+        ))}
+      </div>
+
       {todayActivities.length === 0 ? (
         <div className="empty-state">
           <p>No activities recorded for this date yet.</p>
@@ -124,9 +154,18 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, volumeUni
                   {getActivityDetails(activity)}
                 </span>
                 <button
+                  className="btn-edit"
+                  onClick={() => onEditActivity && onEditActivity(activity)}
+                  title="Edit"
+                  aria-label={`Edit ${ACTIVITY_CONFIG[activity.type]?.label || activity.type} activity`}
+                >
+                  ✎
+                </button>
+                <button
                   className="btn-delete"
                   onClick={() => onDeleteActivity(activity.id)}
                   title="Delete"
+                  aria-label={`Delete ${ACTIVITY_CONFIG[activity.type]?.label || activity.type} activity`}
                 >
                   ✕
                 </button>

@@ -55,6 +55,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       setMedicationDosage('')
       setMedicationFrequency(MEDICATION_FREQUENCIES.DAILY)
       setMedicationStartDate('')
+      setShowModal(false)
     }
   }
 
@@ -84,6 +85,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       setSymptom('')
       setSymptomSeverity(SYMPTOM_SEVERITY.MILD)
       setSymptomDate(new Date().toISOString().split('T')[0])
+      setShowModal(false)
     }
   }
 
@@ -110,6 +112,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       onUpdateHealth({ ...healthData, allergies: updatedAllergies })
       setAllergy('')
       setAllergyReaction('')
+      setShowModal(false)
     }
   }
 
@@ -136,6 +139,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       onUpdateHealth({ ...healthData, conditions: updatedConditions })
       setCondition('')
       setConditionDiagnosed('')
+      setShowModal(false)
     }
   }
 
@@ -165,6 +169,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       setVaccineName('')
       setVaccineGivenDate(new Date().toISOString().split('T')[0])
       setVaccineNextDueDate('')
+      setShowModal(false)
     }
   }
 
@@ -203,6 +208,56 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
     } finally {
       setIsGeneratingReport(false)
     }
+  }
+
+  // Edit handlers
+  const handleEditMedication = (index) => {
+    const med = healthData.medications[index]
+    setMedicationName(med.name)
+    setMedicationDosage(med.dosage || '')
+    setMedicationFrequency(med.frequency || MEDICATION_FREQUENCIES.DAILY)
+    setMedicationStartDate(med.startDate || '')
+    setEditingIndex(index)
+    setActiveTab(HEALTH_TABS.MEDICATIONS)
+    setShowModal(true)
+  }
+
+  const handleEditSymptom = (index) => {
+    const symp = healthData.symptoms[index]
+    setSymptom(symp.name)
+    setSymptomSeverity(symp.severity || SYMPTOM_SEVERITY.MILD)
+    setSymptomDate(symp.date || new Date().toISOString().split('T')[0])
+    setEditingIndex(index)
+    setActiveTab(HEALTH_TABS.SYMPTOMS)
+    setShowModal(true)
+  }
+
+  const handleEditAllergy = (index) => {
+    const allrg = healthData.allergies[index]
+    setAllergy(allrg.name)
+    setAllergyReaction(allrg.reaction || '')
+    setEditingIndex(index)
+    setActiveTab(HEALTH_TABS.ALLERGIES)
+    setShowModal(true)
+  }
+
+  const handleEditCondition = (index) => {
+    const cond = healthData.conditions[index]
+    setCondition(cond.name)
+    setConditionDiagnosed(cond.diagnosed || '')
+    setEditingIndex(index)
+    setActiveTab(HEALTH_TABS.CONDITIONS)
+    setShowModal(true)
+  }
+
+  const handleEditVaccine = (index) => {
+    const vacc = healthData.vaccines[index]
+    setVaccineName(vacc.name)
+    setVaccineGivenDate(vacc.givenDate || new Date().toISOString().split('T')[0])
+    setVaccineNextDueDate(vacc.nextDueDate || '')
+    setEditingIndex(index)
+    setActiveTab(HEALTH_TABS.VACCINES)
+    setShowModal(true)
   }
 
   const getSeverityColor = (severity) => {
@@ -320,8 +375,8 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
           <div className="health-section" id="medications-section">
             <h3>💊 Current Medications</h3>
             <div className="health-list">
-              {healthData.medications.map((med, idx) => (
-                <div key={idx} className="health-item">
+              {healthData.medications.map((med) => (
+                <div key={med.id} className="health-item">
                   <div className="health-item-content">
                     <div className="health-item-title">{med.name}</div>
                     <div className="health-item-meta">
@@ -330,13 +385,22 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
                       {med.startDate && <span>Since {new Date(med.startDate).toLocaleDateString()}</span>}
                     </div>
                   </div>
-                  <button
-                    className="health-item-remove"
-                    onClick={() => handleRemoveMedication(idx)}
-                    title="Remove"
-                  >
-                    ✕
-                  </button>
+                  <div className="health-item-actions">
+                    <button
+                      className="health-item-edit"
+                      onClick={() => handleEditMedication(idx)}
+                      title="Edit"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="health-item-remove"
+                      onClick={() => handleRemoveMedication(idx)}
+                      title="Remove"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -348,18 +412,27 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             <h3>⚠️ Known Allergies</h3>
             <div className="health-list">
               {healthData.allergies.map((allergy, idx) => (
-                <div key={idx} className="health-item">
+                <div key={`${allergy.name}-${idx}`} className="health-item">
                   <div className="health-item-content">
                     <div className="health-item-title">{allergy.name}</div>
                     {allergy.reaction && <div className="health-item-meta">{allergy.reaction}</div>}
                   </div>
-                  <button
-                    className="health-item-remove"
-                    onClick={() => handleRemoveAllergy(idx)}
-                    title="Remove"
-                  >
-                    ✕
-                  </button>
+                  <div className="health-item-actions">
+                    <button
+                      className="health-item-edit"
+                      onClick={() => handleEditAllergy(idx)}
+                      title="Edit"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="health-item-remove"
+                      onClick={() => handleRemoveAllergy(idx)}
+                      title="Remove"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -371,18 +444,27 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             <h3>🏥 Medical Conditions</h3>
             <div className="health-list">
               {healthData.conditions.map((cond, idx) => (
-                <div key={idx} className="health-item">
+                <div key={`${cond.name}-${idx}`} className="health-item">
                   <div className="health-item-content">
                     <div className="health-item-title">{cond.name}</div>
                     {cond.diagnosed && <div className="health-item-meta">Diagnosed: {cond.diagnosed}</div>}
                   </div>
-                  <button
-                    className="health-item-remove"
-                    onClick={() => handleRemoveCondition(idx)}
-                    title="Remove"
-                  >
-                    ✕
-                  </button>
+                  <div className="health-item-actions">
+                    <button
+                      className="health-item-edit"
+                      onClick={() => handleEditCondition(idx)}
+                      title="Edit"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="health-item-remove"
+                      onClick={() => handleRemoveCondition(idx)}
+                      title="Remove"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -394,7 +476,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             <h3>🌡️ Recent Symptoms</h3>
             <div className="health-list">
               {healthData.symptoms.map((sym, idx) => (
-                <div key={idx} className="health-item">
+                <div key={`${sym.name}-${sym.date}-${idx}`} className="health-item">
                   <div className="health-item-content">
                     <div className="health-item-title">{sym.name}</div>
                     <div className="health-item-meta">
@@ -404,13 +486,22 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
                       <span>{new Date(sym.date).toLocaleDateString()}</span>
                     </div>
                   </div>
-                  <button
-                    className="health-item-remove"
-                    onClick={() => handleRemoveSymptom(idx)}
-                    title="Remove"
-                  >
-                    ✕
-                  </button>
+                  <div className="health-item-actions">
+                    <button
+                      className="health-item-edit"
+                      onClick={() => handleEditSymptom(idx)}
+                      title="Edit"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="health-item-remove"
+                      onClick={() => handleRemoveSymptom(idx)}
+                      title="Remove"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -422,7 +513,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             <h3>💉 Vaccination Records</h3>
             <div className="health-list">
               {healthData.vaccines.map((vaccine, idx) => (
-                <div key={idx} className="health-item">
+                <div key={`${vaccine.name}-${vaccine.givenDate}-${idx}`} className="health-item">
                   <div className="health-item-content">
                     <div className="health-item-title">{vaccine.name}</div>
                     <div className="health-item-meta">
@@ -430,13 +521,22 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
                       {vaccine.nextDueDate && <span>Next due: {new Date(vaccine.nextDueDate).toLocaleDateString()}</span>}
                     </div>
                   </div>
-                  <button
-                    className="health-item-remove"
-                    onClick={() => handleRemoveVaccine(idx)}
-                    title="Remove"
-                  >
-                    ✕
-                  </button>
+                  <div className="health-item-actions">
+                    <button
+                      className="health-item-edit"
+                      onClick={() => handleEditVaccine(idx)}
+                      title="Edit"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="health-item-remove"
+                      onClick={() => handleRemoveVaccine(idx)}
+                      title="Remove"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

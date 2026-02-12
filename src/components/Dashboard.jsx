@@ -3,9 +3,11 @@ import { mlToOz, lbsToKg } from '../utils/analytics'
 import { formatDate, getTimeSinceActivity } from '../utils/dateTime'
 import { getDiaperEmojiString, getActivityIcon } from '../utils/activityUtils'
 import { ACTIVITY_CONFIG, DEFAULT_PINNED_ACTIVITIES, DIAPER_TYPES } from '../constants/activity'
+import { getGrowthPercentile, calculateAgeInMonths } from '../utils/growthUtils'
+import { MEASUREMENT_TYPES } from '../constants/growthData'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport }) {
+function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGender = 'male', volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport }) {
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
 
   // Helper to get time since last activity of a given type
@@ -69,8 +71,8 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
         <h2 className="dashboard-title">Summary</h2>
         <p className="dashboard-date">{formatDate(selectedDate)}</p>
         <div className="dashboard-buttons">
-          <button className="btn-customize" onClick={() => onOpenReport && onOpenReport()} title="Generate report">📤</button>
-          <button className="btn-customize" onClick={onCustomize} title="Customize dashboard">⚙️</button>
+          <button className="btn-customize" onClick={() => onOpenReport && onOpenReport()} title="Generate report" aria-label="Generate activity report">📤</button>
+          <button className="btn-customize" onClick={onCustomize} title="Customize dashboard" aria-label="Customize pinned activities on dashboard">⚙️</button>
         </div>
       </div>
       <div className="stats-grid">
@@ -124,30 +126,57 @@ function Dashboard({ activities, selectedDate, babyName, volumeUnit = 'oz', weig
             onClick={() => onCardClick && onCardClick('breastfeeding')}
           />
         )}
-        {pinnedActivities.includes('temperature') && stats.temperature && (
+        {pinnedActivities.includes('temperature') && (
           <StatCard
             icon="🌡️"
             label="Temperature"
-            value={`${stats.temperature}°F`}
-            subText={[`${getTimeSinceLastActivity('temperature') || 'Never'}`, `${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}`]}
+            value={stats.temperature ? `${stats.temperature}°F` : '—'}
+            subText={[`${getTimeSinceLastActivity('temperature') || 'Never'}`, stats.temperature ? `${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}` : 'Not recorded']}
             color="warning"
             onClick={() => onCardClick && onCardClick('temperature')}
           />
         )}
-        {pinnedActivities.includes('growth') && stats.growth && (
-          <StatCard
-            icon="📏"
-            label="Growth"
-            value={stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '—'}
-            subText={[
-              stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '',
-              stats.growth.length ? `${stats.growth.length}"` : '',
-              stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : '',
-              stats.growth.bmi ? `BMI: ${stats.growth.bmi}` : ''
-            ].filter(Boolean).join(' • ') || 'Recorded'}
-            color="success"
-            onClick={() => onCardClick && onCardClick('growth')}
-          />
+        {pinnedActivities.includes('growth') && (
+          (() => {
+            if (!stats.growth) {
+              return (
+                <StatCard
+                  icon="📏"
+                  label="Growth"
+                  value="—"
+                  subText={`${getTimeSinceLastActivity('growth') || 'Not recorded'}`}
+                  color="success"
+                  onClick={() => onCardClick && onCardClick('growth')}
+                />
+              )
+            }
+
+            const ageInMonths = calculateAgeInMonths(babyBirthDate, stats.growth.date)
+            let percentileInfo = null
+            let percentileText = ''
+
+            if (stats.growth.weight && babyBirthDate) {
+              // Convert weight to kg if needed
+              const weightInKg = weightUnit === 'kg' ? stats.growth.weight : stats.growth.weight / 2.20462
+              percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, babyGender)
+              percentileText = `${percentileInfo.percentile}th percentile`
+            }
+
+            return (
+              <StatCard
+                icon="📏"
+                label="Growth"
+                value={stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '—'}
+                subText={[
+                  percentileText,
+                  stats.growth.length ? `${stats.growth.length}"` : '',
+                  stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : ''
+                ].filter(Boolean).join(' • ') || 'Recorded'}
+                color="success"
+                onClick={() => onCardClick && onCardClick('growth')}
+              />
+            )
+          })()
         )}
         {pinnedActivities.includes('mood') && (
           <StatCard

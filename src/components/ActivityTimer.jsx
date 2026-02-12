@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect } from 'react'
+import { handleNumberInputWheel } from '../utils/inputUtils'
 import './ActivityTimer.css'
 
 function ActivityTimer({ onTimerSave, activityType = 'breastfeeding', volumeUnit = 'oz' }) {
@@ -130,6 +131,10 @@ function ActivityTimer({ onTimerSave, activityType = 'breastfeeding', volumeUnit
                 placeholder={volumeUnit === 'oz' ? 'e.g., 2.0' : 'e.g., 60'}
                 value={leftAmount}
                 onChange={(e) => setLeftAmount(e.target.value)}
+                onWheel={(e) => {
+                  handleNumberInputWheel(e)
+                  e.currentTarget.blur()
+                }}
               />
             </div>
           )}
@@ -173,6 +178,10 @@ function ActivityTimer({ onTimerSave, activityType = 'breastfeeding', volumeUnit
                 placeholder={volumeUnit === 'oz' ? 'e.g., 2.0' : 'e.g., 60'}
                 value={rightAmount}
                 onChange={(e) => setRightAmount(e.target.value)}
+                onWheel={(e) => {
+                  handleNumberInputWheel(e)
+                  e.currentTarget.blur()
+                }}
               />
             </div>
           )}

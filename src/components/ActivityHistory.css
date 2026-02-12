@@ -13,6 +13,46 @@
   margin-bottom: 16px;
 }
 
+.activity-history-header {
+  margin-bottom: 16px;
+}
+
+.activity-filter-container {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.filter-btn {
+  background: white;
+  border: 2px solid #e5e7eb;
+  color: var(--text-dark);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.filter-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.filter-btn.active {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.filter-btn.active:hover {
+  background: #4338ca;
+  border-color: #4338ca;
+}
+
 .empty-state {
   text-align: center;
   padding: 40px 20px;
@@ -99,7 +139,7 @@
 
 .activity-item-right {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   margin-left: 16px;
 }
@@ -110,6 +150,27 @@
   font-size: 14px;
   min-width: 80px;
   text-align: right;
+}
+
+.btn-edit {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.btn-edit:hover {
+  background: #4338ca;
+  transform: scale(1.05);
 }
 
 .btn-delete {
@@ -125,6 +186,7 @@
   align-items: center;
   justify-content: center;
   transition: all 0.3s ease;
+  flex-shrink: 0;
 }
 
 .btn-delete:hover {
