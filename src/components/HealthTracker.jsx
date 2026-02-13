@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { HEALTH_TABS, MEDICATION_FREQUENCIES, SYMPTOM_SEVERITY, SYMPTOM_SEVERITY_COLORS } from '../constants/health'
 import { generateMedicalReportPDF, downloadMedicalReportPDF, shareMedicalReportPDF } from '../utils/reportGenerator'
+import { getTodayString } from '../utils/dateTime'
 import DoctorVisitReport from './DoctorVisitReport'
 import './HealthTracker.css'
 
-function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName = 'Baby', babyBirthDate, babyGender, milestoneData = [], volumeUnit = 'oz', weightUnit = 'lbs' }) {
+function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName = 'Baby', babyBirthDate, babyGender, milestoneData = [], volumeUnit = 'oz', weightUnit = 'lbs', isPremium = false, onUpgrade }) {
   const [showModal, setShowModal] = useState(false)
   const [showDoctorReport, setShowDoctorReport] = useState(false)
   const [activeTab, setActiveTab] = useState(HEALTH_TABS.OVERVIEW)
@@ -19,7 +20,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
 
   const [symptom, setSymptom] = useState('')
   const [symptomSeverity, setSymptomSeverity] = useState(SYMPTOM_SEVERITY.MILD)
-  const [symptomDate, setSymptomDate] = useState(new Date().toISOString().split('T')[0])
+  const [symptomDate, setSymptomDate] = useState(getTodayString())
 
   const [allergy, setAllergy] = useState('')
   const [allergyReaction, setAllergyReaction] = useState('')
@@ -28,7 +29,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
   const [conditionDiagnosed, setConditionDiagnosed] = useState('')
 
   const [vaccineName, setVaccineName] = useState('')
-  const [vaccineGivenDate, setVaccineGivenDate] = useState(new Date().toISOString().split('T')[0])
+  const [vaccineGivenDate, setVaccineGivenDate] = useState(getTodayString())
   const [vaccineNextDueDate, setVaccineNextDueDate] = useState('')
 
   const handleAddMedication = () => {
@@ -86,7 +87,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       onUpdateHealth({ ...healthData, symptoms: updatedSymptoms })
       setSymptom('')
       setSymptomSeverity(SYMPTOM_SEVERITY.MILD)
-      setSymptomDate(new Date().toISOString().split('T')[0])
+      setSymptomDate(getTodayString())
       setShowModal(false)
     }
   }
@@ -169,7 +170,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
       }
       onUpdateHealth({ ...healthData, vaccines: updatedVaccines })
       setVaccineName('')
-      setVaccineGivenDate(new Date().toISOString().split('T')[0])
+      setVaccineGivenDate(getTodayString())
       setVaccineNextDueDate('')
       setShowModal(false)
     }
@@ -182,6 +183,10 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
 
   // Generate and download medical report
   const handleDownloadMedicalReport = () => {
+    if (!isPremium) {
+      if (onUpgrade) onUpgrade()
+      return
+    }
     setIsGeneratingReport(true)
     try {
       const pdf = generateMedicalReportPDF(babyName, healthData, activities, volumeUnit, weightUnit)
@@ -195,6 +200,10 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
 
   // Generate and share medical report
   const handleShareMedicalReport = async () => {
+    if (!isPremium) {
+      if (onUpgrade) onUpgrade()
+      return
+    }
     setIsGeneratingReport(true)
     try {
       const pdf = generateMedicalReportPDF(babyName, healthData, activities, volumeUnit, weightUnit)
@@ -228,7 +237,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
     const symp = healthData.symptoms[index]
     setSymptom(symp.name)
     setSymptomSeverity(symp.severity || SYMPTOM_SEVERITY.MILD)
-    setSymptomDate(symp.date || new Date().toISOString().split('T')[0])
+    setSymptomDate(symp.date || getTodayString())
     setEditingIndex(index)
     setActiveTab(HEALTH_TABS.SYMPTOMS)
     setShowModal(true)
@@ -255,7 +264,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
   const handleEditVaccine = (index) => {
     const vacc = healthData.vaccines[index]
     setVaccineName(vacc.name)
-    setVaccineGivenDate(vacc.givenDate || new Date().toISOString().split('T')[0])
+    setVaccineGivenDate(vacc.givenDate || getTodayString())
     setVaccineNextDueDate(vacc.nextDueDate || '')
     setEditingIndex(index)
     setActiveTab(HEALTH_TABS.VACCINES)
@@ -283,8 +292,14 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
           </button>
           <button
             className="btn btn-doctor"
-            onClick={() => setShowDoctorReport(true)}
-            title="Generate comprehensive doctor visit report"
+            onClick={() => {
+              if (!isPremium) {
+                if (onUpgrade) onUpgrade()
+                return
+              }
+              setShowDoctorReport(true)
+            }}
+            title={isPremium ? "Generate comprehensive doctor visit report" : "Generate comprehensive doctor visit report (Premium Only)"}
           >
             🏥 Doctor Visit Report
           </button>
@@ -292,7 +307,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             className="btn btn-secondary"
             onClick={handleShareMedicalReport}
             disabled={isGeneratingReport}
-            title="Share medical report with healthcare providers"
+            title={isPremium ? "Share medical report with healthcare providers" : "Share medical report with healthcare providers (Premium Only)"}
           >
             📤
           </button>
@@ -300,7 +315,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
             className="btn btn-secondary"
             onClick={handleDownloadMedicalReport}
             disabled={isGeneratingReport}
-            title="Download medical report as PDF"
+            title={isPremium ? "Download medical report as PDF" : "Download medical report as PDF (Premium Only)"}
           >
             ⬇️
           </button>

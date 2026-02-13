@@ -41,11 +41,47 @@ import {
   showNotification
 } from './utils/notifications'
 import { exportMemoryBook } from './utils/memoryBookExport'
+import { getTodayString } from './utils/dateTime'
 import { supabase } from './lib/supabaseClient'
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react'
+import PremiumModal from './components/PremiumModal'
+import HealthInsights from './components/HealthInsights'
+import SleepPredictor from './components/SleepPredictor'
+import { getSubscriptionTier, isPremium, canAddBaby, canAddPhoto, getFeatureLimit } from './utils/subscriptionUtils'
+import SyncStatus from './components/SyncStatus'
+import CaregiverManagement from './components/CaregiverManagement'
+import { getCurrentCaregiver } from './utils/caregiverUtils'
+import {
+  SYNC_STATUS,
+  initializeSync,
+  subscribeToActivities,
+  subscribeToBabies,
+  fullSync,
+  unsubscribe,
+  startAutoSync,
+  fetchActivitiesFromCloud,
+  fetchBabiesFromCloud,
+  syncActivitiesToCloud,
+  syncBabiesToCloud,
+  deleteActivityFromCloud,
+  deleteAllActivitiesForBaby
+} from './utils/cloudSync'
+import {
+  fetchBabiesWithCaregiverAccess,
+  fetchActivitiesWithCaregiverAccess
+} from './utils/caregiverAccess'
 
 // Utility function to generate unique IDs
 const generateId = () => `baby_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+
+// Helper function to ensure babies are always sorted by creation date
+const sortBabiesByCreation = (babiesArray) => {
+  return [...babiesArray].sort((a, b) => {
+    const dateA = new Date(a.created_at || 0)
+    const dateB = new Date(b.created_at || 0)
+    return dateA - dateB
+  })
+}
 
 function App() {
   // ============================================
@@ -59,7 +95,7 @@ function App() {
       const parsedBabies = JSON.parse(saved)
       // Migration: Add pinnedActivities to babies that don't have it
       // Also migrate 'weight' to 'growth' if present
-      return parsedBabies.map(baby => {
+      const migratedBabies = parsedBabies.map(baby => {
         const pinnedActivities = baby.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']
         const migratedPinned = pinnedActivities.map(activity =>
           activity === 'weight' ? 'growth' : activity
@@ -75,6 +111,7 @@ function App() {
           medications: undefined // Remove old separate medications array
         }
       })
+      return sortBabiesByCreation(migratedBabies)
     }
     // Migration: Check for legacy single-baby data
     const legacyName = localStorage.getItem('babyName')
@@ -113,7 +150,7 @@ function App() {
   const healthData = activeBaby?.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
   const milestoneData = activeBaby?.milestoneData || { completed: {}, notes: {}, customMilestones: [] }
 
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])  // Currently selected date for viewing/adding activities
+  const [selectedDate, setSelectedDate] = useState(getTodayString())  // Currently selected date for viewing/adding activities
   const [showForm, setShowForm] = useState(false)  // Toggle for activity form visibility
   const [preSelectedActivityType, setPreSelectedActivityType] = useState(null)  // Pre-selected activity type when clicking stat cards
   const [showAddBabyModal, setShowAddBabyModal] = useState(false)  // Add baby modal visibility
@@ -126,8 +163,17 @@ function App() {
   const [showSettings, setShowSettings] = useState(false)  // Settings modal visibility
   const [showDashboardCustomizer, setShowDashboardCustomizer] = useState(false)  // Dashboard customizer modal visibility
   const [showReport, setShowReport] = useState(false)  // Report modal visibility
+  const [showPremiumModal, setShowPremiumModal] = useState(false)  // Premium upgrade modal visibility
+  const [showCaregiverManagement, setShowCaregiverManagement] = useState(false)  // Caregiver management modal
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
   const [editingActivity, setEditingActivity] = useState(null)  // Activity being edited
+
+  // Caregiver state
+  const [currentCaregiver, setCurrentCaregiver] = useState(null)  // Current caregiver info
+
+  // Subscription state
+  const [subscriptionTier, setSubscriptionTierState] = useState(() => getSubscriptionTier())
+  const isUserPremium = isPremium()
 
   // Photo feature state
   const [selectedPhoto, setSelectedPhoto] = useState(null)  // Photo for gallery view
@@ -140,6 +186,13 @@ function App() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [dataLoaded, setDataLoaded] = useState(false)
+
+  // Cloud sync state
+  const [syncStatus, setSyncStatus] = useState(SYNC_STATUS.SYNCED)
+  const [activitiesSubscription, setActivitiesSubscription] = useState(null)
+  const [babiesSubscription, setBabiesSubscription] = useState(null)
+  const lastLocalChangeRef = useRef(Date.now())
+  const isSyncingRef = useRef(false)
 
   // Unit preferences
   const [volumeUnit, setVolumeUnit] = useState('oz')  // Volume unit: 'ml' or 'oz'
@@ -244,46 +297,108 @@ function App() {
       if (!supabase || !session?.user?.id) return
 
       setDataLoaded(false)
+      setSyncStatus(SYNC_STATUS.SYNCING)
 
-      const { data, error } = await supabase
-        .from('user_data')
-        .select('data')
-        .eq('user_id', session.user.id)
-        .maybeSingle()
+      try {
+        // Try loading from new tables with caregiver access
+        const babiesResult = await fetchBabiesWithCaregiverAccess(session.user.id)
 
-      if (error) {
-        console.error('Failed to load user data:', error.message)
-        setDataLoaded(true)
-        return
-      }
+        if (babiesResult.success && babiesResult.data?.length > 0) {
+          // Load from new tables
+          const cloudBabies = babiesResult.data
+          const babyIds = cloudBabies.map(b => b.id)
 
-      if (data?.data) {
-        const saved = data.data
+          // Fetch activities for all accessible babies
+          const activitiesResult = await fetchActivitiesWithCaregiverAccess(session.user.id, babyIds)
+          const cloudActivities = activitiesResult.data || []
 
-        // Load multi-baby data or migrate legacy data
-        if (saved.babies && Array.isArray(saved.babies)) {
-          setBabies(saved.babies)
-          setActiveBabyId(saved.activeBabyId || saved.babies[0]?.id || null)
-        } else if (saved.babyName) {
-          // Migrate legacy single-baby data from Supabase
-          const babyId = generateId()
-          setBabies([{
-            id: babyId,
-            name: saved.babyName,
-            birthDate: saved.babyBirthDate || '',
-            photoUrl: saved.babyImage || '',
-            activities: saved.activities || [],
-            healthData: saved.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
-          }])
-          setActiveBabyId(babyId)
+          // Group activities by baby_id
+          const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
+            if (!acc[activity.baby_id]) acc[activity.baby_id] = []
+            acc[activity.baby_id].push(activity)
+            return acc
+          }, {})
+
+          // Merge activities into babies
+          const babiesWithActivities = cloudBabies.map(baby => ({
+            id: baby.id,
+            name: baby.name,
+            birthDate: baby.birth_date || '',
+            gender: baby.gender || '',
+            photoUrl: baby.photo_url || '',
+            pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
+            healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+            milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
+            activities: activitiesByBaby[baby.id] || []
+          }))
+
+          setBabies(sortBabiesByCreation(babiesWithActivities))
+          setActiveBabyId(babiesWithActivities[0]?.id || null)
+          setSyncStatus(SYNC_STATUS.SYNCED)
+        } else {
+          // Fallback: Try migrating from old user_data table
+          const { data, error } = await supabase
+            .from('user_data')
+            .select('data')
+            .eq('user_id', session.user.id)
+            .maybeSingle()
+
+          if (!error && data?.data) {
+            const saved = data.data
+            let migratedBabies = []
+
+            // Migrate from old structure
+            if (saved.babies && Array.isArray(saved.babies)) {
+              migratedBabies = saved.babies
+            } else if (saved.babyName) {
+              // Legacy single-baby data
+              const babyId = generateId()
+              migratedBabies = [{
+                id: babyId,
+                name: saved.babyName,
+                birthDate: saved.babyBirthDate || '',
+                photoUrl: saved.babyImage || '',
+                activities: saved.activities || [],
+                healthData: saved.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+                milestoneData: { completed: {}, notes: {}, customMilestones: [] },
+                pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
+              }]
+            }
+
+            if (migratedBabies.length > 0) {
+              setBabies(sortBabiesByCreation(migratedBabies))
+              setActiveBabyId(saved.activeBabyId || migratedBabies[0]?.id || null)
+
+              // Migrate data to new tables
+              console.log('Migrating data to new table structure...')
+              await syncBabiesToCloud(session.user.id, migratedBabies)
+              const allActivities = migratedBabies.flatMap(baby =>
+                (baby.activities || []).map(activity => ({
+                  ...activity,
+                  baby_id: baby.id
+                }))
+              )
+              if (allActivities.length > 0) {
+                await syncActivitiesToCloud(session.user.id, allActivities)
+              }
+              console.log('Migration complete!')
+            }
+
+            setTheme(saved.theme || 'light')
+            setVolumeUnit(saved.volumeUnit || 'oz')
+            setTemperatureUnit(saved.temperatureUnit || 'F')
+            setWeightUnit(saved.weightUnit || 'lbs')
+            setEnableNotifications(Boolean(saved.enableNotifications))
+            setIsSetupMode(migratedBabies.length === 0)
+            setSyncStatus(SYNC_STATUS.SYNCED)
+          } else {
+            // No data found anywhere - new user
+            setSyncStatus(SYNC_STATUS.SYNCED)
+          }
         }
-
-        setTheme(saved.theme || 'light')
-        setVolumeUnit(saved.volumeUnit || 'oz')
-        setTemperatureUnit(saved.temperatureUnit || 'F')
-        setWeightUnit(saved.weightUnit || 'lbs')
-        setEnableNotifications(Boolean(saved.enableNotifications))
-        setIsSetupMode((!saved.babies || saved.babies.length === 0) && !saved.babyName)
+      } catch (error) {
+        console.error('Failed to load user data:', error)
+        setSyncStatus(SYNC_STATUS.ERROR)
       }
 
       setDataLoaded(true)
@@ -293,7 +408,7 @@ function App() {
   }, [session?.user?.id])
 
   // ============================================
-  // SAVE USER DATA TO SUPABASE
+  // SAVE USER DATA TO SUPABASE (NEW TABLES)
   // ============================================
 
   useEffect(() => {
@@ -303,32 +418,46 @@ function App() {
       clearTimeout(saveTimeoutRef.current)
     }
 
-    const payload = {
-      babies,
-      activeBabyId,
-      theme,
-      volumeUnit,
-      temperatureUnit,
-      weightUnit,
-      enableNotifications,
-    }
-
     saveTimeoutRef.current = setTimeout(async () => {
-      const { error } = await supabase
-        .from('user_data')
-        .upsert(
-          {
-            user_id: session.user.id,
-            data: payload,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id' }
+      try {
+        isSyncingRef.current = true
+        lastLocalChangeRef.current = Date.now() // Update timestamp at start of sync
+        setSyncStatus(SYNC_STATUS.SYNCING)
+
+        // Sync babies to cloud
+        await syncBabiesToCloud(session.user.id, babies)
+
+        // Sync all activities to cloud
+        const allActivities = babies.flatMap(baby =>
+          (baby.activities || []).map(activity => ({
+            ...activity,
+            baby_id: baby.id
+          }))
         )
 
-      if (error) {
-        console.error('Failed to save user data:', error.message)
+        console.log('Syncing activities to cloud:', allActivities.length, 'activities')
+        const syncResult = await syncActivitiesToCloud(session.user.id, allActivities)
+
+        if (!syncResult.success) {
+          console.error('Sync failed:', syncResult.error)
+          throw new Error(syncResult.error || 'Sync failed')
+        }
+
+        setSyncStatus(SYNC_STATUS.SYNCED)
+
+        // Keep the sync flag and timestamp protection for a bit longer
+        // to prevent refetching our own changes
+        setTimeout(() => {
+          isSyncingRef.current = false
+        }, 5000) // 5 second cooldown after sync
+
+        lastLocalChangeRef.current = Date.now() // Update timestamp at end of sync
+      } catch (error) {
+        console.error('Failed to sync data:', error)
+        setSyncStatus(SYNC_STATUS.ERROR)
+        isSyncingRef.current = false
       }
-    }, 600)
+    }, 1000) // 1 second debounce
 
     return () => {
       if (saveTimeoutRef.current) {
@@ -337,12 +466,6 @@ function App() {
     }
   }, [
     babies,
-    activeBabyId,
-    theme,
-    volumeUnit,
-    temperatureUnit,
-    weightUnit,
-    enableNotifications,
     dataLoaded,
     session?.user?.id,
   ])
@@ -373,6 +496,152 @@ function App() {
     localStorage.setItem('theme', theme)
     applyTheme(theme)
   }, [theme])
+
+  // ============================================
+  // CLOUD SYNC - Initialize sync on first load
+  // ============================================
+
+  useEffect(() => {
+    if (!session?.user?.id || !dataLoaded) return
+
+    // Cloud sync already happens in loadUserData and real-time subscriptions
+    // This effect is kept for future manual sync features
+  }, [session?.user?.id, dataLoaded])
+
+  // ============================================
+  // CLOUD SYNC - Real-time subscriptions (only for external changes from caregivers)
+  // ============================================
+
+  useEffect(() => {
+    if (!session?.user?.id || !dataLoaded) return
+
+    // Subscribe to activities changes
+    const activitySub = subscribeToActivities((payload) => {
+      // Ignore if we're currently syncing our own changes
+      if (isSyncingRef.current) {
+        console.log('Skipping refetch - currently syncing')
+        return
+      }
+
+      // Ignore events that happen within 6 seconds of our own local changes
+      const timeSinceLastChange = Date.now() - lastLocalChangeRef.current
+      if (timeSinceLastChange < 6000) {
+        console.log('Skipping refetch - recent local change', timeSinceLastChange, 'ms ago')
+        return // Skip refetch - this is likely our own change
+      }
+
+      // This is likely a change from another user (caregiver)
+      // Refetch to get their changes
+      console.log('Refetching activities - external change detected')
+      fetchBabiesWithCaregiverAccess(session.user.id).then(babiesResult => {
+        if (babiesResult.success) {
+          const babyIds = babiesResult.data.map(b => b.id)
+          fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(result => {
+            if (result.success && result.data) {
+              const activitiesByBaby = result.data.reduce((acc, activity) => {
+                if (!acc[activity.baby_id]) acc[activity.baby_id] = []
+                acc[activity.baby_id].push(activity)
+                return acc
+              }, {})
+
+              setBabies(prevBabies =>
+                prevBabies.map(baby => ({
+                  ...baby,
+                  activities: activitiesByBaby[baby.id] || []
+                }))
+              )
+            }
+          })
+        }
+      })
+    })
+
+    setActivitiesSubscription(activitySub)
+
+    // Subscribe to babies changes
+    const babiesSub = subscribeToBabies((payload) => {
+      // Ignore if we're currently syncing our own changes
+      if (isSyncingRef.current) {
+        console.log('Skipping babies refetch - currently syncing')
+        return
+      }
+
+      // Ignore events that happen within 6 seconds of our own local changes
+      const timeSinceLastChange = Date.now() - lastLocalChangeRef.current
+      if (timeSinceLastChange < 6000) {
+        console.log('Skipping babies refetch - recent local change')
+        return // Skip refetch - this is likely our own change
+      }
+
+      // This is likely a change from another user (caregiver)
+      console.log('Refetching babies - external change detected')
+      fetchBabiesWithCaregiverAccess(session.user.id).then(result => {
+        if (result.success && result.data) {
+          const babyIds = result.data.map(b => b.id)
+          fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(actResult => {
+            const cloudActivities = actResult.data || []
+            const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
+              if (!acc[activity.baby_id]) acc[activity.baby_id] = []
+              acc[activity.baby_id].push(activity)
+              return acc
+            }, {})
+
+            const babiesWithActivities = result.data.map(baby => ({
+              id: baby.id,
+              name: baby.name,
+              birthDate: baby.birth_date || '',
+              gender: baby.gender || '',
+              photoUrl: baby.photo_url || '',
+              pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
+              healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+              milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
+              activities: activitiesByBaby[baby.id] || [],
+              created_at: baby.created_at,
+              updated_at: baby.updated_at
+            }))
+
+            setBabies(sortBabiesByCreation(babiesWithActivities))
+          })
+        }
+      })
+    })
+
+    setBabiesSubscription(babiesSub)
+
+    return () => {
+      if (activitySub) unsubscribe(activitySub)
+      if (babiesSub) unsubscribe(babiesSub)
+    }
+  }, [session?.user?.id, dataLoaded])
+
+  // Track local changes to ignore our own real-time events
+  useEffect(() => {
+    // Update timestamp whenever babies state changes (indicates local change)
+    lastLocalChangeRef.current = Date.now()
+  }, [babies])
+
+  // ============================================
+  // LOAD CURRENT CAREGIVER INFO
+  // ============================================
+
+  useEffect(() => {
+    const loadCaregiver = async () => {
+      if (!session?.user?.id || !activeBabyId) {
+        setCurrentCaregiver(null)
+        return
+      }
+
+      try {
+        const caregiver = await getCurrentCaregiver(session.user.id, activeBabyId)
+        setCurrentCaregiver(caregiver)
+      } catch (error) {
+        console.error('Error loading caregiver info:', error)
+        setCurrentCaregiver(null)
+      }
+    }
+
+    loadCaregiver()
+  }, [session?.user?.id, activeBabyId])
 
   // Save temperature unit preference
   useEffect(() => {
@@ -549,6 +818,62 @@ function App() {
   // ============================================
 
   /**
+   * Manual cloud sync trigger
+   */
+  const handleManualSync = async () => {
+    if (!session?.user?.id) return
+
+    try {
+      setSyncStatus(SYNC_STATUS.SYNCING)
+
+      // Sync babies
+      await syncBabiesToCloud(session.user.id, babies)
+
+      // Sync all activities
+      const allActivities = babies.flatMap(baby =>
+        (baby.activities || []).map(activity => ({
+          ...activity,
+          baby_id: baby.id
+        }))
+      )
+      await syncActivitiesToCloud(session.user.id, allActivities)
+
+      // Reload from cloud to get latest
+      const babiesResult = await fetchBabiesWithCaregiverAccess(session.user.id)
+
+      if (babiesResult.success) {
+        const babyIds = babiesResult.data.map(b => b.id)
+        const activitiesResult = await fetchActivitiesWithCaregiverAccess(session.user.id, babyIds)
+        const cloudActivities = activitiesResult.data || []
+        const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
+          if (!acc[activity.baby_id]) acc[activity.baby_id] = []
+          acc[activity.baby_id].push(activity)
+          return acc
+        }, {})
+
+        const babiesWithActivities = babiesResult.data.map(baby => ({
+          id: baby.id,
+          name: baby.name,
+          birthDate: baby.birth_date || '',
+          gender: baby.gender || '',
+          photoUrl: baby.photo_url || '',
+          pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
+          healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+          milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
+          activities: activitiesByBaby[baby.id] || []
+        }))
+
+        setBabies(babiesWithActivities)
+      }
+
+      setSyncStatus(SYNC_STATUS.SYNCED)
+    } catch (error) {
+      console.error('Manual sync failed:', error)
+      setSyncStatus(SYNC_STATUS.ERROR)
+    }
+  }
+
+  /**
    * Navigate to previous day
    */
   const handlePreviousDay = () => {
@@ -635,9 +960,15 @@ function App() {
    * Remove an activity by its ID
    * @param {number} id - Activity ID to delete
    */
-  const handleDeleteActivity = (id) => {
+  const handleDeleteActivity = async (id) => {
     if (!activeBaby) return
 
+    // Delete from cloud first
+    if (session?.user?.id) {
+      await deleteActivityFromCloud(id)
+    }
+
+    // Update local state
     setBabies(babies.map(baby =>
       baby.id === activeBabyId
         ? { ...baby, activities: baby.activities.filter(activity => activity.id !== id) }
@@ -694,22 +1025,27 @@ function App() {
    * Add a new baby profile
    * @param {string} name - Baby's name
    * @param {string} birthDate - Baby's birth date (optional)
+   * @param {string} gender - Baby's gender (optional)
    * @param {string} photoUrl - Baby's profile photo (optional)
    */
-  const handleAddBaby = (name, birthDate = '', photoUrl = '') => {
+  const handleAddBaby = (name, birthDate = '', gender = 'boy', photoUrl = '') => {
     const babyId = generateId()
+    const now = new Date().toISOString()
     const newBaby = {
       id: babyId,
       name: name,
       birthDate: birthDate,
+      gender: gender,
       photoUrl: photoUrl || '',
       activities: [],
       healthData: { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
       milestoneData: { completed: {}, notes: {}, customMilestones: [] },
-      pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
+      pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep'],
+      created_at: now,
+      updated_at: now
     }
 
-    setBabies([...babies, newBaby])
+    setBabies(sortBabiesByCreation([...babies, newBaby]))
     setActiveBabyId(babyId)
   }
 
@@ -717,6 +1053,11 @@ function App() {
    * Open add baby modal
    */
   const handleOpenAddBaby = () => {
+    // Check if user can add more babies
+    if (!canAddBaby(babies.length)) {
+      setShowPremiumModal(true)
+      return
+    }
     setShowAddBabyModal(true)
   }
 
@@ -761,6 +1102,77 @@ function App() {
         ? { ...baby, photoUrl: photoUrl || '' }
         : baby
     ))
+  }
+
+  /**
+   * Delete a baby and all associated data
+   * @param {string} babyId - ID of baby to delete
+   */
+  const handleDeleteBaby = async (babyId) => {
+    if (!babyId) return
+
+    const babyToDelete = babies.find(b => b.id === babyId)
+    if (!babyToDelete) return
+
+    const confirmMessage = `Are you sure you want to delete ${babyToDelete.name}? This will permanently delete all activities, health data, and milestones for this baby. This action cannot be undone.`
+
+    if (!confirm(confirmMessage)) return
+
+    // Delete from cloud if user is logged in
+    if (session?.user?.id) {
+      try {
+        // Delete all caregiver relationships for this baby
+        const { error: caregiversError } = await supabase
+          .from('caregivers')
+          .delete()
+          .eq('baby_id', babyId)
+
+        if (caregiversError) {
+          console.error('Error deleting caregiver relationships:', caregiversError)
+        }
+
+        // Delete all activities for this baby
+        const { error: activitiesError } = await supabase
+          .from('activities')
+          .delete()
+          .eq('baby_id', babyId)
+
+        if (activitiesError) {
+          console.error('Error deleting activities:', activitiesError)
+        }
+
+        // Delete the baby
+        const { error: babyError } = await supabase
+          .from('babies')
+          .delete()
+          .eq('id', babyId)
+
+        if (babyError) {
+          console.error('Error deleting baby:', babyError)
+          alert('Failed to delete baby from cloud. Please try again.')
+          return
+        }
+      } catch (error) {
+        console.error('Error during deletion:', error)
+        alert('Failed to delete baby. Please try again.')
+        return
+      }
+    }
+
+    // Remove from local state
+    const updatedBabies = babies.filter(b => b.id !== babyId)
+    setBabies(sortBabiesByCreation(updatedBabies))
+
+    // If deleted baby was active, switch to another baby
+    if (activeBabyId === babyId) {
+      if (updatedBabies.length > 0) {
+        setActiveBabyId(updatedBabies[0].id)
+      } else {
+        // No babies left - enter setup mode
+        setActiveBabyId(null)
+        setIsSetupMode(true)
+      }
+    }
   }
 
   /**
@@ -874,6 +1286,8 @@ function App() {
         activeBabyId={activeBabyId}
         onSelectBaby={handleSelectBaby}
         onAddBaby={handleOpenAddBaby}
+        isPremium={isPremium}
+        onUpgrade={() => setShowPremiumModal(true)}
       />
     </div>
   )
@@ -904,6 +1318,7 @@ function App() {
         activeBabyId={activeBabyId}
         onSelectBaby={handleSelectBaby}
         onAddBaby={handleOpenAddBaby}
+        onUpgrade={() => setShowPremiumModal(true)}
       />
       <div className="page-body">
         <MilestoneTracker
@@ -938,76 +1353,152 @@ function App() {
           milestoneData={milestoneData}
           volumeUnit={volumeUnit}
           weightUnit={weightUnit}
+          isPremium={isUserPremium}
+          onUpgrade={() => setShowPremiumModal(true)}
         />
       </div>
     </div>
   )
 
-  // Render photos page with timeline
-  const renderPhotosPage = () => (
-    <div className="page-content">
-      <PageHeader
-        title="Photo Timeline & Memories"
-        subtitle="Capture and cherish precious moments"
-        babies={babies}
-        activeBabyId={activeBabyId}
-        onSelectBaby={handleSelectBaby}
-        onAddBaby={handleOpenAddBaby}
-      />
-      <div className="page-body">
-        <PhotoTimeline
-          activities={activities}
-          onPhotoClick={handlePhotoClick}
-          onGenerateCollage={handleGenerateCollage}
-        />
+  // Render AI Health Insights page (Premium only)
+  const renderAIInsightsPage = () => {
+    const isUserPremium = isPremium()
 
-        <div className="memory-book-section" style={{ marginTop: '32px', textAlign: 'center' }}>
-          <button
-            className="btn-memory-book"
-            onClick={handleExportMemoryBook}
-            style={{
-              padding: '16px 32px',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '12px',
-              fontSize: '16px',
-              fontWeight: '700',
-              cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)',
-              transition: 'all 0.3s ease'
-            }}
-          >
-            📖 Export Memory Book
-          </button>
+    if (!isUserPremium) {
+      return (
+        <div className="page-content">
+          <div className="premium-gate">
+            <div className="premium-gate-content">
+              <div className="gate-icon">🧠✨</div>
+              <h2>AI Health Predictions</h2>
+              <p className="gate-description">
+                Unlock powerful AI-driven insights and predictions for your baby's health patterns
+              </p>
+              <div className="gate-features">
+                <div className="gate-feature">
+                  <span className="feature-icon">🔮</span>
+                  <div>
+                    <strong>Predictive Analytics</strong>
+                    <p>Know when your baby will need feeding, diaper changes, and more</p>
+                  </div>
+                </div>
+                <div className="gate-feature">
+                  <span className="feature-icon">📊</span>
+                  <div>
+                    <strong>Pattern Recognition</strong>
+                    <p>Identify trends in sleep, feeding, and growth patterns</p>
+                  </div>
+                </div>
+                <div className="gate-feature">
+                  <span className="feature-icon">⚠️</span>
+                  <div>
+                    <strong>Health Anomaly Detection</strong>
+                    <p>Early alerts for potential health concerns</p>
+                  </div>
+                </div>
+                <div className="gate-feature">
+                  <span className="feature-icon">💯</span>
+                  <div>
+                    <strong>Overall Health Score</strong>
+                    <p>Comprehensive assessment based on all activities</p>
+                  </div>
+                </div>
+              </div>
+              <button
+                className="btn-premium-upgrade"
+                onClick={() => setShowPremiumModal(true)}
+              >
+                <span className="upgrade-icon">✨</span>
+                Upgrade to Premium
+              </button>
+              <p className="gate-note">Join thousands of parents using AI to better care for their babies</p>
+            </div>
+          </div>
         </div>
+      )
+    }
+
+    return (
+      <div className="page-content">
+        <HealthInsights
+          selectedBaby={activeBaby}
+          activities={activities}
+        />
       </div>
-    </div>
-  )
+    )
+  }
 
-  // Photo handlers
-  const handlePhotoClick = (photo) => {
-    // Get all photos from activities for gallery navigation
-    const allPhotos = []
-    activities.forEach(activity => {
-      if (activity.photos && activity.photos.length > 0) {
-        activity.photos.forEach(p => {
-          allPhotos.push({
-            ...p,
-            activityId: activity.id,
-            activityType: activity.type,
-            activityDate: activity.date,
-            activityTime: activity.time,
-            milestone: activity.milestone,
-            notes: activity.notes,
-            otherActivityType: activity.otherActivityType
-          })
-        })
-      }
-    })
+  // Render Sleep Predictor page (Premium only)
+  const renderSleepPredictorPage = () => {
+    const isUserPremium = isPremium()
 
-    setSelectedPhoto({ ...photo, allPhotos })
-    setShowPhotoGallery(true)
+    if (!isUserPremium) {
+      return (
+        <div className="page-content">
+          <div className="premium-gate">
+            <div className="premium-gate-content">
+              <div className="gate-icon">😴🧠</div>
+              <h2>Smart Sleep Predictions</h2>
+              <p className="gate-description">
+                AI-powered sleep schedule optimization with predictive notifications and wake window tracking
+              </p>
+              <div className="gate-features">
+                <div className="gate-feature">
+                  <span className="feature-icon">⏰</span>
+                  <div>
+                    <strong>Predictive Sleep Schedule</strong>
+                    <p>Predict next nap and bedtime based on patterns and wake windows</p>
+                  </div>
+                </div>
+                <div className="gate-feature">
+                  <span className="feature-icon">🔔</span>
+                  <div>
+                    <strong>Smart Notifications</strong>
+                    <p>Get alerts 15-30 minutes before predicted sleep time</p>
+                  </div>
+                </div>
+                <div className="gate-feature">
+                  <span className="feature-icon">😴</span>
+                  <div>
+                    <strong>Drowsy Window Alerts</strong>
+                    <p>Optimize sleep success with perfect timing notifications</p>
+                  </div>
+                </div>
+                <div className="gate-feature">
+                  <span className="feature-icon">📊</span>
+                  <div>
+                    <strong>Age-Appropriate Wake Windows</strong>
+                    <p>Smart tracking based on baby's age and recent sleep patterns</p>
+                  </div>
+                </div>
+              </div>
+              <button
+                className="btn-premium-upgrade"
+                onClick={() => setShowPremiumModal(true)}
+              >
+                <span className="upgrade-icon">✨</span>
+                Upgrade to Premium
+              </button>
+              <p className="gate-note">Get better sleep for both you and your baby with AI predictions</p>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div className="page-content">
+        <SleepPredictor
+          selectedBaby={activeBaby}
+          activities={activities}
+          notificationSettings={notificationSettings}
+          onUpdateNotifications={(settings) => {
+            setNotificationSettings(settings)
+            saveNotificationSettings(settings)
+          }}
+        />
+      </div>
+    )
   }
 
   const handleGenerateCollage = (photos, month) => {
@@ -1062,6 +1553,10 @@ function App() {
     switch (currentPage) {
       case 'analytics':
         return renderAnalyticsPage()
+      case 'ai-insights':
+        return renderAIInsightsPage()
+      case 'sleep-predictor':
+        return renderSleepPredictorPage()
       case 'milestones':
         return renderMilestonesPage()
       case 'growth':
@@ -1080,6 +1575,7 @@ function App() {
               activeBabyId={activeBabyId}
               onSelectBaby={handleSelectBaby}
               onAddBaby={handleOpenAddBaby}
+              onUpgrade={() => setShowPremiumModal(true)}
             />
             <main className="app-main">
               <div className="container">
@@ -1102,6 +1598,15 @@ function App() {
                     onCardClick={(type) => {
                       setPreSelectedActivityType(type)
                       setShowForm(true)
+                    }}
+                    onPinnedActivitiesChange={(newOrder) => {
+                      const updatedBabies = babies.map(baby =>
+                        baby.id === activeBabyId
+                          ? { ...baby, pinnedActivities: newOrder }
+                          : baby
+                      )
+                      setBabies(updatedBabies)
+                      localStorage.setItem('babies', JSON.stringify(updatedBabies))
                     }}
                     onCustomize={() => setShowDashboardCustomizer(true)}
                     onOpenReport={() => setShowReport(true)}
@@ -1146,6 +1651,9 @@ function App() {
                   onAddMedication={handleAddMedication}
                   preSelectedType={preSelectedActivityType}
                   editingActivity={editingActivity}
+                  activities={activities}
+                  onUpgrade={() => setShowPremiumModal(true)}
+                  currentCaregiverName={currentCaregiver?.name || null}
                 />}
 
                 <ActivityHistory
@@ -1170,7 +1678,15 @@ function App() {
         onNavigate={setCurrentPage}
         onSettings={() => setShowSettings(true)}
         onLogout={handleSignOut}
+        onUpgrade={() => setShowPremiumModal(true)}
       />
+
+      {isUserPremium && session?.user?.id && (
+        <SyncStatus
+          status={syncStatus}
+          onManualSync={handleManualSync}
+        />
+      )}
 
       <div className="app-content">
         {renderCurrentPage()}
@@ -1197,6 +1713,43 @@ function App() {
         onNotificationsChange={setEnableNotifications}
         notificationSettings={notificationSettings}
         onNotificationSettingsChange={setNotificationSettings}
+        onUpgrade={() => {
+          setShowSettings(false)
+          setShowPremiumModal(true)
+        }}
+        onManageCaregivers={() => {
+          setShowSettings(false)
+          setShowCaregiverManagement(true)
+        }}
+        onDeleteBaby={() => {
+          handleDeleteBaby(activeBabyId)
+          setShowSettings(false)
+        }}
+        canDeleteBaby={babies.length > 1}
+        onLoadTestData={(testActivities) => {
+          setBabies(babies.map(baby =>
+            baby.id === activeBabyId
+              ? {
+                ...baby,
+                activities: [...testActivities, ...(baby.activities || [])].sort((a, b) =>
+                  new Date(b.timestamp) - new Date(a.timestamp)
+                )
+              }
+              : baby
+          ))
+        }}
+        onClearAllActivities={() => {
+          // Delete from database first
+          if (session?.user?.id) {
+            deleteAllActivitiesForBaby(activeBabyId)
+          }
+          // Then clear from local state
+          setBabies(babies.map(baby =>
+            baby.id === activeBabyId
+              ? { ...baby, activities: [] }
+              : baby
+          ))
+        }}
       />
 
       <AddBabyModal
@@ -1220,6 +1773,19 @@ function App() {
           onClose={() => setShowReport(false)}
           volumeUnit={volumeUnit}
           weightUnit={weightUnit}
+          isPremium={isUserPremium}
+          onUpgrade={() => setShowPremiumModal(true)}
+        />
+      )}
+
+      {showPremiumModal && (
+        <PremiumModal
+          onClose={() => setShowPremiumModal(false)}
+          onUpgrade={(plan) => {
+            setSubscriptionTierState(getSubscriptionTier())
+            // Refresh the page to apply premium features
+            window.location.reload()
+          }}
         />
       )}
 
@@ -1251,6 +1817,20 @@ function App() {
           selectedMonth={collageMonth}
           onClose={() => setShowCollageGenerator(false)}
           babyName={babyName}
+        />
+      )}
+
+      {showCaregiverManagement && (
+        <CaregiverManagement
+          babyId={activeBabyId}
+          babyName={babyName}
+          currentUserPermission={currentCaregiver?.permission || 'admin'}
+          onClose={() => setShowCaregiverManagement(false)}
+          isPremium={isUserPremium}
+          onUpgrade={() => {
+            setShowCaregiverManagement(false)
+            setShowPremiumModal(true)
+          }}
         />
       )}
 

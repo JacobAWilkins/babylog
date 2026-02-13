@@ -29,10 +29,16 @@ export const formatDateForInput = (dateString) => {
 }
 
 /**
- * Get today's date as YYYY-MM-DD string
+ * Get today's date as YYYY-MM-DD string in local timezone
  * @returns {string} Today's date
  */
-export const getTodayString = () => new Date().toISOString().split('T')[0]
+export const getTodayString = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 /**
  * Calculate time elapsed since a given timestamp

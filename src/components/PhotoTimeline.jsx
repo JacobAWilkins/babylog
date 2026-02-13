@@ -1,12 +1,12 @@
 import { useState, useMemo } from 'react'
-import { formatDate } from '../utils/dateTime'
+import { formatDate, getTodayString } from '../utils/dateTime'
 import { groupPhotosByDate, groupPhotosByMonth, getWeekStartDate, filterPhotosByDateRange, getMonthDateRange } from '../utils/photoUtils'
 import { ACTIVITY_CONFIG, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import './PhotoTimeline.css'
 
 function PhotoTimeline({ activities, onPhotoClick, onGenerateCollage }) {
   const [viewMode, setViewMode] = useState('daily') // 'daily', 'weekly', 'monthly'
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
+  const [selectedDate, setSelectedDate] = useState(getTodayString())
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().substring(0, 7))
 
   // Extract all photos from activities
@@ -115,7 +115,7 @@ function PhotoTimeline({ activities, onPhotoClick, onGenerateCollage }) {
   }
 
   const handleToday = () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayString()
     setSelectedDate(today)
     setSelectedMonth(today.substring(0, 7))
   }

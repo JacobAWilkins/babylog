@@ -10,6 +10,8 @@
  * All amounts are stored internally in ml to ensure consistency
  */
 
+import { getTodayString } from './dateTime'
+
 // ============================================
 // UNIT CONVERSION
 // ============================================
@@ -216,7 +218,7 @@ export const getMonthDateRange = (date) => {
  */
 export const getAllTimeeDateRange = (activities) => {
   if (activities.length === 0) {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayString()
     return { startDate: today, endDate: today }
   }
 
@@ -226,7 +228,7 @@ export const getAllTimeeDateRange = (activities) => {
   }, activities[0].date)
 
   // Today is the end date
-  const endDate = new Date().toISOString().split('T')[0]
+  const endDate = getTodayString()
 
   return { startDate, endDate }
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import './Dashboard.css'
 import { mlToOz, lbsToKg } from '../utils/analytics'
 import { formatDate, getTimeSinceActivity } from '../utils/dateTime'
@@ -7,7 +8,15 @@ import { getGrowthPercentile, calculateAgeInMonths } from '../utils/growthUtils'
 import { MEASUREMENT_TYPES } from '../constants/growthData'
 import StatCard from './StatCard'
 
-function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGender = 'boy', volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport }) {
+function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGender = 'boy', volumeUnit = 'oz', weightUnit = 'lbs', onCardClick, pinnedActivities = DEFAULT_PINNED_ACTIVITIES, onCustomize, onOpenReport, onPinnedActivitiesChange }) {
+  const [draggedIndex, setDraggedIndex] = useState(null)
+  const [orderedActivities, setOrderedActivities] = useState(pinnedActivities)
+
+  // Update ordered activities when pinnedActivities prop changes
+  if (JSON.stringify(orderedActivities) !== JSON.stringify(pinnedActivities)) {
+    setOrderedActivities(pinnedActivities)
+  }
+
   // Map boy/girl to male/female for WHO data
   const whoGender = babyGender === 'girl' ? 'female' : 'male'
   const todayActivities = activities.filter(activity => activity.date === selectedDate)
@@ -67,6 +76,292 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
     return parts.length > 0 ? parts.join(' • ') : 'No details'
   }
 
+  // Drag and drop handlers
+  const handleDragStart = (e, index) => {
+    setDraggedIndex(index)
+    e.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+  }
+
+  const handleDrop = (e, dropIndex) => {
+    e.preventDefault()
+    if (draggedIndex === null || draggedIndex === dropIndex) return
+
+    const newOrder = [...orderedActivities]
+    const [draggedItem] = newOrder.splice(draggedIndex, 1)
+    newOrder.splice(dropIndex, 0, draggedItem)
+
+    setOrderedActivities(newOrder)
+    setDraggedIndex(null)
+
+    if (onPinnedActivitiesChange) {
+      onPinnedActivitiesChange(newOrder)
+    }
+  }
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null)
+  }
+
+  // Render a card based on activity type
+  const renderCard = (activityType, index) => {
+    switch (activityType) {
+      case 'feeding':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="🍼"
+              label="Feedings"
+              value={stats.feedings}
+              subText={[`${displayMilk}${volumeUnit} total`, `${getTimeSinceLastActivity('feeding') || 'Never'}`]}
+              color="primary"
+              onClick={() => onCardClick && onCardClick('feeding')}
+            />
+          </div>
+        )
+      case 'diaper':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="💩"
+              label="Diaper Changes"
+              value={stats.diaperChanges}
+              subText={[`${getDiaperBreakdown()}`, `${getTimeSinceLastActivity('diaper') || 'Never'}`]}
+              color="secondary"
+              onClick={() => onCardClick && onCardClick('diaper')}
+            />
+          </div>
+        )
+      case 'pumping':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="💪"
+              label="Milk Pumped"
+              value={`${displayPumpedMilk}${volumeUnit}`}
+              subText={`${getTimeSinceLastActivity('pumping') || 'Never'}`}
+              color="accent"
+              onClick={() => onCardClick && onCardClick('pumping')}
+            />
+          </div>
+        )
+      case 'sleep':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="😴"
+              label="Sleep"
+              value={sleepHours > 0 ? `${sleepHours}h ${sleepMins}m` : `${sleepMins}m`}
+              subText={`${getTimeSinceLastActivity('sleep') || 'Never'}`}
+              color="info"
+              onClick={() => onCardClick && onCardClick('sleep')}
+            />
+          </div>
+        )
+      case 'breastfeeding':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="🤱"
+              label="Breastfeeding"
+              value={`${todayActivities.filter(a => a.type === 'breastfeeding').reduce((sum, a) => sum + (parseFloat(a.leftDuration || 0) + parseFloat(a.rightDuration || 0)), 0) || 0}m`}
+              subText={[`${todayActivities.filter(a => a.type === 'breastfeeding').length} session(s)`, `${getTimeSinceLastActivity('breastfeeding') || 'Never'}`]}
+              color="secondary"
+              onClick={() => onCardClick && onCardClick('breastfeeding')}
+            />
+          </div>
+        )
+      case 'temperature':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="🌡️"
+              label="Temperature"
+              value={stats.temperature ? `${stats.temperature}°F` : '—'}
+              subText={[`${getTimeSinceLastActivity('temperature') || 'Never'}`, stats.temperature ? `${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}` : 'Not recorded']}
+              color="warning"
+              onClick={() => onCardClick && onCardClick('temperature')}
+            />
+          </div>
+        )
+      case 'growth':
+        if (!stats.growth) {
+          return (
+            <div
+              key={activityType}
+              draggable
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDrop(e, index)}
+              onDragEnd={handleDragEnd}
+              style={{ cursor: 'move' }}
+            >
+              <StatCard
+                icon="📏"
+                label="Growth"
+                value="—"
+                subText={`${getTimeSinceLastActivity('growth') || 'Not recorded'}`}
+                color="success"
+                onClick={() => onCardClick && onCardClick('growth')}
+              />
+            </div>
+          )
+        }
+
+        const ageInMonths = calculateAgeInMonths(babyBirthDate, stats.growth.date)
+        let percentileInfo = null
+        let percentileText = ''
+
+        if (stats.growth.weight && babyBirthDate) {
+          const weightInKg = weightUnit === 'kg' ? stats.growth.weight : stats.growth.weight / 2.20462
+          percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, whoGender)
+          percentileText = `${percentileInfo.percentile}th percentile`
+        }
+
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="📏"
+              label="Growth"
+              value={stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '—'}
+              subText={[
+                percentileText,
+                stats.growth.length ? `${stats.growth.length}"` : '',
+                stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : ''
+              ].filter(Boolean).join(' • ') || 'Recorded'}
+              color="success"
+              onClick={() => onCardClick && onCardClick('growth')}
+            />
+          </div>
+        )
+      case 'mood':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="😊"
+              label="Mood"
+              value={stats.mood ? stats.mood.mood.charAt(0).toUpperCase() + stats.mood.mood.slice(1) : '—'}
+              subText={`${getTimeSinceLastActivity('mood') || 'Never'}`}
+              color="accent"
+              onClick={() => onCardClick && onCardClick('mood')}
+            />
+          </div>
+        )
+      case 'medication':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="💊"
+              label="Medication"
+              value={stats.medications.length}
+              subText={[`${stats.medications.length} dose(s) today`, `${getTimeSinceLastActivity('medication') || 'Never'}`]}
+              color="primary"
+              onClick={() => onCardClick && onCardClick('medication')}
+            />
+          </div>
+        )
+      case 'other':
+        return (
+          <div
+            key={activityType}
+            draggable
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            style={{ cursor: 'move' }}
+          >
+            <StatCard
+              icon="🎯"
+              label="Other Activities"
+              value={todayActivities.filter(a => a.type === 'other').length}
+              subText={[`${todayActivities.filter(a => a.type === 'other').length} activities today`, `${getTimeSinceLastActivity('other') || 'Never'}`]}
+              color="info"
+              onClick={() => onCardClick && onCardClick('other')}
+            />
+          </div>
+        )
+      default:
+        return null
+    }
+  }
+
   return (
     <div className="dashboard">
       <div className="dashboard-header">
@@ -78,138 +373,7 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
         </div>
       </div>
       <div className="stats-grid">
-        {pinnedActivities.includes('feeding') && (
-          <StatCard
-            icon="🍼"
-            label="Feedings"
-            value={stats.feedings}
-            subText={[`${displayMilk}${volumeUnit} total`, `${getTimeSinceLastActivity('feeding') || 'Never'}`]}
-            color="primary"
-            onClick={() => onCardClick && onCardClick('feeding')}
-          />
-        )}
-        {pinnedActivities.includes('diaper') && (
-          <StatCard
-            icon="💩"
-            label="Diaper Changes"
-            value={stats.diaperChanges}
-            subText={[`${getDiaperBreakdown()}`, `${getTimeSinceLastActivity('diaper') || 'Never'}`]}
-            color="secondary"
-            onClick={() => onCardClick && onCardClick('diaper')}
-          />
-        )}
-        {pinnedActivities.includes('pumping') && (
-          <StatCard
-            icon="💪"
-            label="Milk Pumped"
-            value={`${displayPumpedMilk}${volumeUnit}`}
-            subText={`${getTimeSinceLastActivity('pumping') || 'Never'}`}
-            color="accent"
-            onClick={() => onCardClick && onCardClick('pumping')}
-          />
-        )}
-        {pinnedActivities.includes('sleep') && (
-          <StatCard
-            icon="😴"
-            label="Sleep"
-            value={sleepHours > 0 ? `${sleepHours}h ${sleepMins}m` : `${sleepMins}m`}
-            subText={`${getTimeSinceLastActivity('sleep') || 'Never'}`}
-            color="info"
-            onClick={() => onCardClick && onCardClick('sleep')}
-          />
-        )}
-        {pinnedActivities.includes('breastfeeding') && (
-          <StatCard
-            icon="🤱"
-            label="Breastfeeding"
-            value={`${todayActivities.filter(a => a.type === 'breastfeeding').reduce((sum, a) => sum + (parseFloat(a.leftDuration || 0) + parseFloat(a.rightDuration || 0)), 0) || 0}m`}
-            subText={[`${todayActivities.filter(a => a.type === 'breastfeeding').length} session(s)`, `${getTimeSinceLastActivity('breastfeeding') || 'Never'}`]}
-            color="secondary"
-            onClick={() => onCardClick && onCardClick('breastfeeding')}
-          />
-        )}
-        {pinnedActivities.includes('temperature') && (
-          <StatCard
-            icon="🌡️"
-            label="Temperature"
-            value={stats.temperature ? `${stats.temperature}°F` : '—'}
-            subText={[`${getTimeSinceLastActivity('temperature') || 'Never'}`, stats.temperature ? `${parseFloat(stats.temperature) <= 100.4 ? 'Normal' : 'Elevated'}` : 'Not recorded']}
-            color="warning"
-            onClick={() => onCardClick && onCardClick('temperature')}
-          />
-        )}
-        {pinnedActivities.includes('growth') && (
-          (() => {
-            if (!stats.growth) {
-              return (
-                <StatCard
-                  icon="📏"
-                  label="Growth"
-                  value="—"
-                  subText={`${getTimeSinceLastActivity('growth') || 'Not recorded'}`}
-                  color="success"
-                  onClick={() => onCardClick && onCardClick('growth')}
-                />
-              )
-            }
-
-            const ageInMonths = calculateAgeInMonths(babyBirthDate, stats.growth.date)
-            let percentileInfo = null
-            let percentileText = ''
-
-            if (stats.growth.weight && babyBirthDate) {
-              // Convert weight to kg if needed
-              const weightInKg = weightUnit === 'kg' ? stats.growth.weight : stats.growth.weight / 2.20462
-              percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, whoGender)
-              percentileText = `${percentileInfo.percentile}th percentile`
-            }
-
-            return (
-              <StatCard
-                icon="📏"
-                label="Growth"
-                value={stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '—'}
-                subText={[
-                  percentileText,
-                  stats.growth.length ? `${stats.growth.length}"` : '',
-                  stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : ''
-                ].filter(Boolean).join(' • ') || 'Recorded'}
-                color="success"
-                onClick={() => onCardClick && onCardClick('growth')}
-              />
-            )
-          })()
-        )}
-        {pinnedActivities.includes('mood') && (
-          <StatCard
-            icon="😊"
-            label="Mood"
-            value={stats.mood ? stats.mood.mood.charAt(0).toUpperCase() + stats.mood.mood.slice(1) : '—'}
-            subText={`${getTimeSinceLastActivity('mood') || 'Never'}`}
-            color="accent"
-            onClick={() => onCardClick && onCardClick('mood')}
-          />
-        )}
-        {pinnedActivities.includes('medication') && (
-          <StatCard
-            icon="💊"
-            label="Medication"
-            value={stats.medications.length}
-            subText={[`${stats.medications.length} dose(s) today`, `${getTimeSinceLastActivity('medication') || 'Never'}`]}
-            color="primary"
-            onClick={() => onCardClick && onCardClick('medication')}
-          />
-        )}
-        {pinnedActivities.includes('other') && (
-          <StatCard
-            icon="🎯"
-            label="Other Activities"
-            value={todayActivities.filter(a => a.type === 'other').length}
-            subText={[`${todayActivities.filter(a => a.type === 'other').length} activities today`, `${getTimeSinceLastActivity('other') || 'Never'}`]}
-            color="info"
-            onClick={() => onCardClick && onCardClick('other')}
-          />
-        )}
+        {orderedActivities.map((activityType, index) => renderCard(activityType, index))}
       </div>
     </div>
   )

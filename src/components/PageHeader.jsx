@@ -1,5 +1,6 @@
 import './PageHeader.css'
 import BabySelector from './BabySelector'
+import { isPremium } from '../utils/subscriptionUtils'
 
 /**
  * PageHeader Component - Simple header for page content area
@@ -13,8 +14,11 @@ function PageHeader({
   onSelectBaby,
   onAddBaby,
   showBabySelector = true,
-  actions = []
+  actions = [],
+  onUpgrade
 }) {
+  const isUserPremium = isPremium()
+
   return (
     <div className="page-header">
       <div className="page-header-content">
@@ -34,22 +38,34 @@ function PageHeader({
           )}
         </div>
 
-        {actions.length > 0 && (
-          <div className="page-header-actions">
-            {actions.map((action) => (
-              <button
-                key={action.title}
-                className={`page-action-btn ${action.className || ''}`}
-                onClick={action.onClick}
-                title={action.title}
-                aria-label={action.title}
-              >
-                <span className="action-icon">{action.icon}</span>
-                {action.label && <span className="action-label">{action.label}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="page-header-actions">
+          {!isUserPremium && onUpgrade && (
+            <button
+              className="page-action-btn btn-upgrade"
+              onClick={onUpgrade}
+              title="Upgrade to Premium"
+              aria-label="Upgrade to Premium"
+            >
+              <span className="action-icon">✨</span>
+              <span className="action-label">Premium</span>
+            </button>
+          )}
+          {isUserPremium && (
+            <span className="premium-badge-page">✨ Premium</span>
+          )}
+          {actions.length > 0 && actions.map((action) => (
+            <button
+              key={action.title}
+              className={`page-action-btn ${action.className || ''}`}
+              onClick={action.onClick}
+              title={action.title}
+              aria-label={action.title}
+            >
+              <span className="action-icon">{action.icon}</span>
+              {action.label && <span className="action-label">{action.label}</span>}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )

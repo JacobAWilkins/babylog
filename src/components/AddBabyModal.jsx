@@ -8,6 +8,15 @@
 import { useState } from 'react'
 import './AddBabyModal.css'
 
+// Get today's date in YYYY-MM-DD format for date input max attribute
+const getTodayString = () => {
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
   const [name, setName] = useState('')
   const [birthDate, setBirthDate] = useState('')
@@ -112,7 +121,7 @@ export default function AddBabyModal({ isOpen, onClose, onAddBaby }) {
               type="date"
               value={birthDate}
               onChange={(e) => setBirthDate(e.target.value)}
-              max={new Date().toISOString().split('T')[0]}
+              max={getTodayString()}
             />
             <span className="form-hint">Used to calculate age and milestones</span>
           </div>

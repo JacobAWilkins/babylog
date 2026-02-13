@@ -46,6 +46,13 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 16px;
+  align-items: stretch;
+}
+
+.stats-grid>* {
+  display: flex;
+  height: 100%;
+  min-width: 0;
 }
 
 @media (max-width: 1024px) {

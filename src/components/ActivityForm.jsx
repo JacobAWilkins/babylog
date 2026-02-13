@@ -3,6 +3,7 @@ import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analyti
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { handleNumberInputWheel } from '../utils/inputUtils'
 import { compressImage, createThumbnail, validateImageFile } from '../utils/photoUtils'
+import { canAddPhoto } from '../utils/subscriptionUtils'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
 
@@ -54,7 +55,10 @@ const ActivityForm = forwardRef(function ActivityForm({
   medications = [],
   onAddMedication,
   preSelectedType,
-  editingActivity = null
+  editingActivity = null,
+  activities = [],
+  onUpgrade,
+  currentCaregiverName = null // Name of current caregiver logging activities
 }, ref) {
   // Form state - type-specific fields
   const [type, setType] = useState(editingActivity?.type || preSelectedType || 'feeding')
@@ -194,6 +198,32 @@ const ActivityForm = forwardRef(function ActivityForm({
     const files = Array.from(e.target.files)
 
     if (files.length === 0) return
+
+    // Count total photos across all activities
+    const totalPhotos = activities.reduce((count, activity) => {
+      return count + (activity.photos?.length || 0)
+    }, 0)
+
+    // Check photo limit for free users
+    if (!canAddPhoto(totalPhotos)) {
+      alert('You have reached the 50-photo limit for free accounts. Upgrade to Premium for unlimited photo storage!')
+      if (onUpgrade) {
+        onUpgrade()
+      }
+      e.target.value = ''
+      return
+    }
+
+    // Check if adding these photos would exceed the limit
+    if (!canAddPhoto(totalPhotos + files.length - 1)) {
+      const remaining = 50 - totalPhotos
+      alert(`You can only add ${remaining} more photo${remaining !== 1 ? 's' : ''} on the free plan. Upgrade to Premium for unlimited storage!`)
+      if (onUpgrade) {
+        onUpgrade()
+      }
+      e.target.value = ''
+      return
+    }
 
     // Limit to 5 photos per activity
     if (photos.length + files.length > 5) {
@@ -370,6 +400,13 @@ const ActivityForm = forwardRef(function ActivityForm({
     if (milestone) {
       activity.milestone = milestone
     }
+
+    // Add caregiver attribution
+    if (currentCaregiverName) {
+      activity.loggedBy = currentCaregiverName
+      activity.loggedAt = new Date().toISOString()
+    }
+
     // Send activity to parent component
     onAddActivity(activity)
 

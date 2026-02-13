@@ -3,6 +3,8 @@
  * Functions for localStorage management and data validation
  */
 
+import { syncActivitiesToCloud, syncBabiesToCloud, isOnline } from './cloudSync'
+
 // LocalStorage key constants
 export const STORAGE_KEYS = {
   BABIES: 'babyTrackerBabies',
@@ -13,6 +15,7 @@ export const STORAGE_KEYS = {
   TEMPERATURE_UNIT: 'babyTrackerTemperatureUnit',
   PINNED_ACTIVITIES: 'babyTrackerPinnedActivities',
   AUTH_USER: 'babyTrackerAuthUser',
+  SYNC_ENABLED: 'babyTrackerSyncEnabled',
 }
 
 /**
@@ -35,11 +38,26 @@ export const getStorageItem = (key, defaultValue = null) => {
  * Safely set an item in localStorage with JSON stringification
  * @param {string} key - Storage key
  * @param {*} value - Value to store
+ * @param {Object} options - Optional sync options
  * @returns {boolean} True if successful, false otherwise
  */
-export const setStorageItem = (key, value) => {
+export const setStorageItem = (key, value, options = {}) => {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+
+    // Auto-sync to cloud if enabled and premium
+    if (options.sync && options.userId && options.isPremium) {
+      if (key === STORAGE_KEYS.ACTIVITIES) {
+        syncActivitiesToCloud(options.userId, value).catch(err =>
+          console.error('Background sync failed:', err)
+        )
+      } else if (key === STORAGE_KEYS.BABIES) {
+        syncBabiesToCloud(options.userId, value).catch(err =>
+          console.error('Background sync failed:', err)
+        )
+      }
+    }
+
     return true
   } catch (error) {
     console.error(`Error writing to localStorage (${key}):`, error)

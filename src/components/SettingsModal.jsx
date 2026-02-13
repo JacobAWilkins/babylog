@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import './SettingsModal.css'
 import { requestNotificationPermission, canShowNotifications } from '../utils/notifications'
+import { isPremium, getSubscriptionTier, setSubscriptionTier } from '../utils/subscriptionUtils'
+import { SUBSCRIPTION_TIERS } from '../constants/subscription'
+import { generateTestActivities } from '../utils/testDataGenerator'
 
 const THEMES = [
   { id: 'light', name: 'Light', icon: '☀️' },
@@ -40,11 +43,46 @@ function SettingsModal({
   onNotificationsChange,
   notificationSettings,
   onNotificationSettingsChange,
+  onUpgrade,
+  onManageCaregivers,
+  onDeleteBaby,
+  canDeleteBaby = false,
+  onLoadTestData,
+  onClearAllActivities,
 }) {
   const [localBabyName, setLocalBabyName] = useState(babyName)
   const [showNotificationDetails, setShowNotificationDetails] = useState(false)
   const [permissionStatus, setPermissionStatus] = useState('default')
   const babyNameInputRef = useRef(null)
+  const isUserPremium = isPremium()
+  const subscriptionTier = getSubscriptionTier()
+
+  const handleLoadTestData = () => {
+    if (window.confirm('This will add test activities from the baby\'s birth date to today. Continue?')) {
+      const testActivities = generateTestActivities(babyBirthDate)
+      onLoadTestData(testActivities)
+      alert(`Successfully added ${testActivities.length} test activities!`)
+      onClose()
+    }
+  }
+
+  const handleClearAllActivities = () => {
+    if (window.confirm('⚠️ This will DELETE ALL activities for the current baby. This cannot be undone. Are you sure?')) {
+      if (window.confirm('Are you ABSOLUTELY sure? This will permanently delete all activity data!')) {
+        onClearAllActivities()
+        alert('All activities have been deleted.')
+        onClose()
+      }
+    }
+  }
+
+  const handleCancelSubscription = () => {
+    if (window.confirm('Are you sure you want to cancel your Premium subscription? You will lose access to all premium features.')) {
+      setSubscriptionTier(SUBSCRIPTION_TIERS.FREE)
+      alert('Premium subscription cancelled. You now have a free account.')
+      window.location.reload()
+    }
+  }
 
   useEffect(() => {
     setLocalBabyName(babyName)
@@ -130,7 +168,7 @@ function SettingsModal({
     const url = URL.createObjectURL(dataBlob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `baby-tracker-backup-${new Date().toISOString().split('T')[0]}.json`
+    link.download = `baby-tracker-backup-${getTodayString()}.json`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -511,6 +549,20 @@ function SettingsModal({
             )}
           </div>
 
+          {/* Multi-Caregiver Access */}
+          <div className="settings-section">
+            <h3>👥 Caregiver Access</h3>
+            <div className="setting-item">
+              <p className="hint">Share access with partner, family, or daycare providers</p>
+              <button
+                className="btn btn-primary"
+                onClick={onManageCaregivers}
+              >
+                👥 Manage Caregivers
+              </button>
+            </div>
+          </div>
+
           {/* Data Management */}
           <div className="settings-section">
             <h3>💾 Data Management</h3>
@@ -527,6 +579,48 @@ function SettingsModal({
             </div>
           </div>
 
+          {/* Subscription Management */}
+          <div className="settings-section">
+            <h3>✨ Subscription</h3>
+            <div className="setting-item">
+              {isUserPremium ? (
+                <>
+                  <div className="subscription-status premium">
+                    <div className="status-badge">
+                      <span className="badge-icon">✨</span>
+                      <span className="badge-text">Premium Active</span>
+                    </div>
+                    <p className="hint">You have access to all premium features</p>
+                  </div>
+                  <button
+                    className="btn btn-danger btn-cancel-subscription"
+                    onClick={handleCancelSubscription}
+                  >
+                    Cancel Subscription
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="subscription-status free">
+                    <div className="status-badge">
+                      <span className="badge-icon">🆓</span>
+                      <span className="badge-text">Free Plan</span>
+                    </div>
+                    <p className="hint">Upgrade to unlock all features</p>
+                  </div>
+                  {onUpgrade && (
+                    <button
+                      className="btn btn-primary btn-upgrade-subscription"
+                      onClick={onUpgrade}
+                    >
+                      ✨ Upgrade to Premium
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
           {/* About */}
           <div className="settings-section">
             <h3>ℹ️ About</h3>
@@ -535,6 +629,46 @@ function SettingsModal({
               <p className="hint">A professional baby activity tracking application</p>
             </div>
           </div>
+
+          {/* Developer Tools */}
+          <div className="settings-section">
+            <h3>🛠️ Developer Tools</h3>
+            <div className="setting-item">
+              <p className="hint">Generate test data from baby's birth date to today (~24 oz daily feeding average)</p>
+              <button
+                className="btn btn-secondary"
+                onClick={handleLoadTestData}
+                style={{ marginBottom: '10px' }}
+              >
+                📊 Load Test Data
+              </button>
+            </div>
+            <div className="setting-item">
+              <p className="hint">Delete all activities for the current baby (cannot be undone)</p>
+              <button
+                className="btn btn-danger"
+                onClick={handleClearAllActivities}
+              >
+                🗑️ Delete All Activities
+              </button>
+            </div>
+          </div>
+
+          {/* Delete Baby */}
+          {canDeleteBaby && onDeleteBaby && (
+            <div className="settings-section danger-section">
+              <h3>⚠️ Danger Zone</h3>
+              <div className="setting-item">
+                <p className="hint">Permanently delete this baby's profile and all associated data. This action cannot be undone.</p>
+                <button
+                  className="btn btn-danger btn-delete-baby-settings"
+                  onClick={onDeleteBaby}
+                >
+                  🗑️ Delete {babyName}'s Profile
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="settings-footer">

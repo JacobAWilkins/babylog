@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { MILESTONE_CATEGORIES, CATEGORY_CONFIG, AGE_RANGES, STANDARD_MILESTONES, getMilestonesByAge } from '../constants/milestones'
-import { calculateAgeInMonths } from '../utils/dateTime'
+import { calculateAgeInMonths, getTodayString } from '../utils/dateTime'
 import './MilestoneTracker.css'
 
 function MilestoneTracker({ milestoneData = {}, onUpdateMilestones, babyBirthDate, babyName = 'Baby' }) {
@@ -69,7 +69,7 @@ function MilestoneTracker({ milestoneData = {}, onUpdateMilestones, babyBirthDat
       delete completed[milestoneId]
     } else {
       completed[milestoneId] = {
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayString(),
         timestamp: Date.now()
       }
     }

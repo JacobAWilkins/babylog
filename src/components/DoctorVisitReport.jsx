@@ -12,6 +12,7 @@
 
 import { useState, useEffect } from 'react'
 import { generateDoctorVisitPDF, downloadDoctorVisitPDF, shareDoctorVisitPDF } from '../utils/doctorReportGenerator'
+import { getTodayString } from '../utils/dateTime'
 import './DoctorVisitReport.css'
 
 function DoctorVisitReport({
@@ -43,7 +44,7 @@ function DoctorVisitReport({
     concerns: true
   })
   const [additionalNotes, setAdditionalNotes] = useState('')
-  const [visitDate, setVisitDate] = useState(new Date().toISOString().split('T')[0])
+  const [visitDate, setVisitDate] = useState(getTodayString())
 
   const reportPeriods = {
     last7days: { label: 'Last 7 Days', days: 7 },
@@ -64,7 +65,7 @@ function DoctorVisitReport({
     }
 
     const period = reportPeriods[reportPeriod]
-    const endDate = new Date().toISOString().split('T')[0]
+    const endDate = getTodayString()
     const startDate = new Date()
     startDate.setDate(startDate.getDate() - period.days)
     return {

@@ -9,6 +9,7 @@ import {
 } from '../utils/analytics'
 import { ACTIVITY_CONFIG, MOOD_LABELS } from '../constants/activity'
 import PageHeader from './PageHeader'
+import AdvancedAnalytics from './AdvancedAnalytics'
 import './Analytics.css'
 
 // Map of trackable activities with their metadata and metric types
@@ -24,10 +25,11 @@ const TRACKABLE_ACTIVITIES = [
   { id: 'medication', label: ACTIVITY_CONFIG.medication.label, icon: ACTIVITY_CONFIG.medication.icon, metricType: 'amount' },
 ]
 
-function Analytics({ activities, volumeUnit = 'oz', onNavigateGrowth, babies, activeBabyId, onSelectBaby, onAddBaby }) {
+function Analytics({ activities, volumeUnit = 'oz', onNavigateGrowth, babies, activeBabyId, onSelectBaby, onAddBaby, isPremium, onUpgrade }) {
   const [viewType, setViewType] = useState('week')
   const [selectedActivity, setSelectedActivity] = useState('feeding')
   const [baseDate, setBaseDate] = useState(new Date().toISOString().split('T')[0])
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const volumeUnitLabel = volumeUnit === 'ml' ? 'ml' : 'oz'
 
@@ -72,7 +74,7 @@ function Analytics({ activities, volumeUnit = 'oz', onNavigateGrowth, babies, ac
   }
 
   const handleToday = () => {
-    setBaseDate(new Date().toISOString().split('T')[0])
+    setBaseDate(getTodayString())
   }
 
   // Format date for chart display (MM/DD)
@@ -973,6 +975,80 @@ function Analytics({ activities, volumeUnit = 'oz', onNavigateGrowth, babies, ac
               </div>
             </section>
           )}
+
+          {/* Advanced Analytics Section - Premium */}
+          <section className="analytics-section">
+            <div className="advanced-analytics-toggle">
+              <button
+                className={`btn-advanced ${showAdvanced ? 'active' : ''}`}
+                onClick={() => {
+                  if (!isPremium) {
+                    onUpgrade()
+                  } else {
+                    setShowAdvanced(!showAdvanced)
+                  }
+                }}
+              >
+                {!isPremium && <span className="premium-lock">✨</span>}
+                <span>{showAdvanced ? '📊 Hide' : '📈 Show'} Advanced Analytics</span>
+                {!isPremium && <span className="premium-badge-small">Premium</span>}
+              </button>
+            </div>
+
+            {showAdvanced && isPremium && (
+              <AdvancedAnalytics
+                selectedBaby={babies?.find(b => b.id === activeBabyId)}
+                activities={activities}
+              />
+            )}
+
+            {showAdvanced && !isPremium && (
+              <div className="premium-gate-analytics">
+                <div className="gate-content">
+                  <div className="gate-icon">✨</div>
+                  <h3>Unlock Advanced Analytics</h3>
+                  <p>Get AI-powered insights, trend analysis, and professional reports</p>
+                  <div className="gate-features">
+                    <div className="gate-feature">
+                      <span className="feature-icon">🧠</span>
+                      <div className="feature-text">
+                        <strong>Smart Insights</strong>
+                        <p>AI discovers patterns in your data</p>
+                      </div>
+                    </div>
+                    <div className="gate-feature">
+                      <span className="feature-icon">📈</span>
+                      <div className="feature-text">
+                        <strong>Trend Forecasts</strong>
+                        <p>Predict future patterns and changes</p>
+                      </div>
+                    </div>
+                    <div className="gate-feature">
+                      <span className="feature-icon">📊</span>
+                      <div className="feature-text">
+                        <strong>Period Comparisons</strong>
+                        <p>Week-over-week analysis</p>
+                      </div>
+                    </div>
+                    <div className="gate-feature">
+                      <span className="feature-icon">📥</span>
+                      <div className="feature-text">
+                        <strong>Data Export</strong>
+                        <p>CSV and PDF reports for doctors</p>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    className="btn-premium-upgrade"
+                    onClick={onUpgrade}
+                  >
+                    <span className="upgrade-icon">✨</span>
+                    Upgrade to Premium
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
 
           {/* Detailed Table */}
           <section className="analytics-section">

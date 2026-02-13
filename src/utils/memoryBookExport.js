@@ -2,6 +2,8 @@
  * Memory Book Export - Generate PDF baby book
  */
 
+import { getTodayString } from './dateTime'
+
 /**
  * Generate a simple PDF-like memory book export
  * Note: For a full PDF solution, you would integrate jsPDF library
@@ -359,7 +361,7 @@ export const downloadMemoryBookHTML = (activities, photos, babyProfile, dateRang
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `${babyProfile.name}-memory-book-${new Date().toISOString().split('T')[0]}.html`
+  link.download = `${babyProfile.name}-memory-book-${getTodayString()}.html`
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

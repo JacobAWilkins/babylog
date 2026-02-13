@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { generatePDFReport, sharePDFReport, downloadPDFReport, DATE_RANGE_PRESETS, getActivitiesByDateRange, calculateReportStats } from '../utils/reportGenerator'
 import './ReportModal.css'
 
-function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightUnit = 'lbs' }) {
+function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightUnit = 'lbs', isPremium = false, onUpgrade }) {
   const [selectedPreset, setSelectedPreset] = useState('last7days')
   const [customStartDate, setCustomStartDate] = useState('')
   const [customEndDate, setCustomEndDate] = useState('')
@@ -64,6 +64,11 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
 
   // Generate and share
   const handleShare = async () => {
+    if (!isPremium) {
+      if (onUpgrade) onUpgrade()
+      return
+    }
+
     const dateRange = getDateRange()
     if (!dateRange) return
 
@@ -86,6 +91,11 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
 
   // Generate and download
   const handleDownload = () => {
+    if (!isPremium) {
+      if (onUpgrade) onUpgrade()
+      return
+    }
+
     const dateRange = getDateRange()
     if (!dateRange) return
 

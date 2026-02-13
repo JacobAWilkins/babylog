@@ -149,6 +149,9 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
                   </div>
                   <div className="activity-item-meta">
                     <span className="time">{activity.time}</span>
+                    {activity.loggedBy && (
+                      <span className="logged-by">👤 {activity.loggedBy}</span>
+                    )}
                     {activity.notes && <span className="notes">{activity.notes}</span>}
                   </div>
                   {activity.photos && activity.photos.length > 0 && (
