@@ -28,6 +28,13 @@ global.Notification = {
   requestPermission: jest.fn(() => Promise.resolve('granted')),
 }
 
+// Mock ResizeObserver for recharts
+global.ResizeObserver = jest.fn().mockImplementation(() => ({
+  observe: jest.fn(),
+  unobserve: jest.fn(),
+  disconnect: jest.fn(),
+}))
+
 // Suppress console errors in tests
 const originalError = console.error
 beforeAll(() => {

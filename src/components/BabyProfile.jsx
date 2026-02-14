@@ -8,17 +8,19 @@
  * - Birth date
  * 
  * Features:
- * - Photo stored as base64 in localStorage
- * - Base64 encoding allows photos to persist without server
+ * - Photo stored in Supabase Storage
  * - Image size validation (max 5MB)
  */
 
 import { useState, useEffect } from 'react'
+import { uploadPhotoToStorage, deletePhotoFromStorage } from '../utils/storageService'
+import { supabase } from '../lib/supabaseClient'
 import './BabyProfile.css'
 
-function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
+function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate, babyId }) {
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [age, setAge] = useState('')
+  const [uploading, setUploading] = useState(false)
 
   // Calculate age whenever birth date changes
   useEffect(() => {
@@ -27,7 +29,7 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
     }
   }, [babyBirthDate])
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files[0]
     if (file) {
       // Validate file size (limit to 5MB)
@@ -36,22 +38,55 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
         return
       }
 
-      // Convert image to base64
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        const imageData = event.target.result
-        onImageUpdate?.(imageData)
+      setUploading(true)
+
+      try {
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          alert('Please sign in to upload photos')
+          return
+        }
+
+        // Delete old photo if exists
+        if (babyPhotoUrl && typeof babyPhotoUrl === 'object' && babyPhotoUrl.storagePath) {
+          await deletePhotoFromStorage(babyPhotoUrl.storagePath)
+        }
+
+        // Upload new photo
+        const uploadResult = await uploadPhotoToStorage(user.id, babyId, file)
+
+        if (!uploadResult.success) {
+          alert(`Upload failed: ${uploadResult.error}`)
+          return
+        }
+
+        // Update with photo object containing URL and path
+        onImageUpdate?.({
+          url: uploadResult.url,
+          storagePath: uploadResult.path
+        })
+
         setShowUploadModal(false)
+      } catch (error) {
+        console.error('Error uploading photo:', error)
+        alert('Failed to upload photo. Please try again.')
+      } finally {
+        setUploading(false)
       }
-      reader.readAsDataURL(file)
     }
   }
 
   /**
    * Remove baby photo
    */
-  const handleRemoveImage = () => {
+  const handleRemoveImage = async () => {
     if (confirm('Remove baby photo?')) {
+      // Delete from storage if it's a storage photo
+      if (babyPhotoUrl && typeof babyPhotoUrl === 'object' && babyPhotoUrl.storagePath) {
+        await deletePhotoFromStorage(babyPhotoUrl.storagePath)
+      }
+
       onImageUpdate?.(null)
     }
   }
@@ -66,7 +101,7 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
             {babyPhotoUrl ? (
               <div className="profile-photo-wrapper">
                 <img
-                  src={babyPhotoUrl}
+                  src={typeof babyPhotoUrl === 'object' ? babyPhotoUrl.url : babyPhotoUrl}
                   alt={babyName}
                   className="profile-photo"
                 />
@@ -74,13 +109,15 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
                   className="btn-change-photo"
                   onClick={() => setShowUploadModal(true)}
                   title="Change photo"
+                  disabled={uploading}
                 >
-                  📷
+                  {uploading ? '⏳' : '📷'}
                 </button>
                 <button
                   className="btn-remove-photo"
                   onClick={handleRemoveImage}
                   title="Remove photo"
+                  disabled={uploading}
                 >
                   ✕
                 </button>
@@ -89,9 +126,10 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate }) {
               <button
                 className="btn-upload-photo"
                 onClick={() => setShowUploadModal(true)}
+                disabled={uploading}
               >
-                <div className="upload-icon">📸</div>
-                <div className="upload-text">Add Photo</div>
+                <div className="upload-icon">{uploading ? '⏳' : '📸'}</div>
+                <div className="upload-text">{uploading ? 'Uploading...' : 'Add Photo'}</div>
               </button>
             )}
           </div>

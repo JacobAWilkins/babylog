@@ -330,9 +330,11 @@ function findTimeClusters(times, thresholdMinutes) {
  * Convert minutes to HH:MM time string
  */
 function minutesToTime(minutes) {
-  const hours = Math.floor(minutes / 60)
+  const hours24 = Math.floor(minutes / 60)
   const mins = Math.round(minutes % 60)
-  return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`
+  const ampm = hours24 >= 12 ? 'PM' : 'AM'
+  const hours12 = hours24 % 12 || 12
+  return `${hours12}:${mins.toString().padStart(2, '0')} ${ampm}`
 }
 
 /**

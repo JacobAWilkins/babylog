@@ -42,6 +42,28 @@ function GrowthChart({ activities, birthDate, gender = 'boy', weightUnit = 'kg',
     p95: true,
   })
 
+  // Safety check: if no birthDate, show message
+  if (!birthDate) {
+    return (
+      <div className="growth-chart-container">
+        <PageHeader
+          title="Growth Charts"
+          subtitle="WHO growth percentile charts for your baby"
+          babies={babies}
+          activeBabyId={activeBabyId}
+          onSelectBaby={onSelectBaby}
+          onAddBaby={onAddBaby}
+        />
+        <div className="empty-state">
+          <div className="empty-state-icon">📊</div>
+          <h3>Birth Date Required</h3>
+          <p>Please add your baby's birth date in the profile settings to view growth charts.</p>
+          <p>Growth charts track your baby's weight, length, and head circumference compared to WHO percentiles.</p>
+        </div>
+      </div>
+    )
+  }
+
   // Calculate baby's current age
   const currentAgeMonths = calculateAgeInMonths(birthDate)
 
@@ -194,21 +216,21 @@ function GrowthChart({ activities, birthDate, gender = 'boy', weightUnit = 'kg',
       <div className="growth-chart-tooltip">
         <p className="tooltip-age"><strong>{data.ageLabel || label}</strong></p>
 
-        {data.babyValue && (
+        {data.babyValue != null && (
           <div className="tooltip-baby-value">
             <p><strong>Baby's {getMeasurementLabel()}:</strong></p>
-            <p className="value-highlight">{data.babyValue.toFixed(1)} {getUnitLabel()}</p>
+            <p className="value-highlight">{typeof data.babyValue === 'number' ? data.babyValue.toFixed(1) : data.babyValue} {getUnitLabel()}</p>
             {data.babyDate && <p className="tooltip-date">{new Date(data.babyDate).toLocaleDateString()}</p>}
           </div>
         )}
 
         <div className="tooltip-percentiles">
           <p><strong>WHO Percentiles:</strong></p>
-          {data.p95 && <p>95th: {data.p95.toFixed(1)} {getUnitLabel()}</p>}
-          {data.p75 && <p>75th: {data.p75.toFixed(1)} {getUnitLabel()}</p>}
-          {data.p50 && <p>50th: {data.p50.toFixed(1)} {getUnitLabel()}</p>}
-          {data.p25 && <p>25th: {data.p25.toFixed(1)} {getUnitLabel()}</p>}
-          {data.p5 && <p>5th: {data.p5.toFixed(1)} {getUnitLabel()}</p>}
+          {data.p95 != null && <p>95th: {typeof data.p95 === 'number' ? data.p95.toFixed(1) : data.p95} {getUnitLabel()}</p>}
+          {data.p75 != null && <p>75th: {typeof data.p75 === 'number' ? data.p75.toFixed(1) : data.p75} {getUnitLabel()}</p>}
+          {data.p50 != null && <p>50th: {typeof data.p50 === 'number' ? data.p50.toFixed(1) : data.p50} {getUnitLabel()}</p>}
+          {data.p25 != null && <p>25th: {typeof data.p25 === 'number' ? data.p25.toFixed(1) : data.p25} {getUnitLabel()}</p>}
+          {data.p5 != null && <p>5th: {typeof data.p5 === 'number' ? data.p5.toFixed(1) : data.p5} {getUnitLabel()}</p>}
         </div>
       </div>
     )
@@ -454,16 +476,21 @@ function GrowthChart({ activities, birthDate, gender = 'boy', weightUnit = 'kg',
                     displayValue = measurement.value
                   }
                 }
-                // Use original inches value for length/head if available
-                if ((selectedMeasurement === MEASUREMENT_TYPES.LENGTH || selectedMeasurement === MEASUREMENT_TYPES.HEAD) && measurement.originalValue) {
-                  displayValue = measurement.originalValue
+                // For length/head, always use inches (originalValue) since that's what we display
+                if ((selectedMeasurement === MEASUREMENT_TYPES.LENGTH || selectedMeasurement === MEASUREMENT_TYPES.HEAD)) {
+                  displayValue = measurement.originalValue || measurement.value / 2.54
                 }
+
+                // Safety check: ensure displayValue is a valid number
+                const formattedValue = typeof displayValue === 'number' && !isNaN(displayValue)
+                  ? displayValue.toFixed(1)
+                  : '—'
 
                 return (
                   <tr key={`${measurement.date}-${measurement.age}`}>
                     <td>{new Date(measurement.date).toLocaleDateString()}</td>
-                    <td>{measurement.age === 0 ? 'Birth' : `${measurement.age} mo`}</td>
-                    <td>{displayValue.toFixed(1)} {getUnitLabel()}</td>
+                    <td>{measurement.age === 0 ? 'Birth' : `${measurement.age.toFixed(1)} mo`}</td>
+                    <td>{formattedValue} {getUnitLabel()}</td>
                     <td className={`percentile-${percentile.category}`}>
                       {percentile.percentile}th
                     </td>

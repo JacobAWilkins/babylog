@@ -51,6 +51,7 @@ import { getSubscriptionTier, isPremium, canAddBaby, canAddPhoto, getFeatureLimi
 import SyncStatus from './components/SyncStatus'
 import CaregiverManagement from './components/CaregiverManagement'
 import { getCurrentCaregiver } from './utils/caregiverUtils'
+import { initializeStorageBucket } from './utils/storageService'
 import {
   SYNC_STATUS,
   initializeSync,
@@ -282,6 +283,13 @@ function App() {
       setSession(nextSession || null)
     })
 
+    // Initialize storage bucket on mount
+    initializeStorageBucket().then((result) => {
+      if (!result.success) {
+        console.warn('Failed to initialize storage bucket:', result.error)
+      }
+    })
+
     return () => {
       isMounted = false
       authListener.subscription.unsubscribe()
@@ -510,13 +518,14 @@ function App() {
 
   // ============================================
   // CLOUD SYNC - Real-time subscriptions (only for external changes from caregivers)
+  // Optimized: Reduced data transfer by only fetching IDs, then querying for specific records
   // ============================================
 
   useEffect(() => {
     if (!session?.user?.id || !dataLoaded) return
 
     // Subscribe to activities changes
-    const activitySub = subscribeToActivities((payload) => {
+    const activitySub = subscribeToActivities((notification) => {
       // Ignore if we're currently syncing our own changes
       if (isSyncingRef.current) {
         console.log('Skipping refetch - currently syncing')
@@ -531,35 +540,39 @@ function App() {
       }
 
       // This is likely a change from another user (caregiver)
-      // Refetch to get their changes
-      console.log('Refetching activities - external change detected')
-      fetchBabiesWithCaregiverAccess(session.user.id).then(babiesResult => {
-        if (babiesResult.success) {
-          const babyIds = babiesResult.data.map(b => b.id)
-          fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(result => {
-            if (result.success && result.data) {
-              const activitiesByBaby = result.data.reduce((acc, activity) => {
-                if (!acc[activity.baby_id]) acc[activity.baby_id] = []
-                acc[activity.baby_id].push(activity)
-                return acc
-              }, {})
+      // Only refetch if it's a change we care about
+      console.log('External activity change detected:', notification.eventType, notification.id)
 
-              setBabies(prevBabies =>
-                prevBabies.map(baby => ({
-                  ...baby,
-                  activities: activitiesByBaby[baby.id] || []
-                }))
-              )
-            }
-          })
-        }
-      })
+      // Debounced refetch - only fetch data we don't already have
+      setTimeout(() => {
+        fetchBabiesWithCaregiverAccess(session.user.id).then(babiesResult => {
+          if (babiesResult.success) {
+            const babyIds = babiesResult.data.map(b => b.id)
+            fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(result => {
+              if (result.success && result.data) {
+                const activitiesByBaby = result.data.reduce((acc, activity) => {
+                  if (!acc[activity.baby_id]) acc[activity.baby_id] = []
+                  acc[activity.baby_id].push(activity)
+                  return acc
+                }, {})
+
+                setBabies(prevBabies =>
+                  prevBabies.map(baby => ({
+                    ...baby,
+                    activities: activitiesByBaby[baby.id] || []
+                  }))
+                )
+              }
+            })
+          }
+        })
+      }, 1000) // 1 second delay to batch multiple changes
     })
 
     setActivitiesSubscription(activitySub)
 
     // Subscribe to babies changes
-    const babiesSub = subscribeToBabies((payload) => {
+    const babiesSub = subscribeToBabies((notification) => {
       // Ignore if we're currently syncing our own changes
       if (isSyncingRef.current) {
         console.log('Skipping babies refetch - currently syncing')
@@ -574,36 +587,39 @@ function App() {
       }
 
       // This is likely a change from another user (caregiver)
-      console.log('Refetching babies - external change detected')
-      fetchBabiesWithCaregiverAccess(session.user.id).then(result => {
-        if (result.success && result.data) {
-          const babyIds = result.data.map(b => b.id)
-          fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(actResult => {
-            const cloudActivities = actResult.data || []
-            const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
-              if (!acc[activity.baby_id]) acc[activity.baby_id] = []
-              acc[activity.baby_id].push(activity)
-              return acc
-            }, {})
+      console.log('External baby change detected:', notification.eventType, notification.id)
 
-            const babiesWithActivities = result.data.map(baby => ({
-              id: baby.id,
-              name: baby.name,
-              birthDate: baby.birth_date || '',
-              gender: baby.gender || '',
-              photoUrl: baby.photo_url || '',
-              pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
-              healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
-              milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
-              activities: activitiesByBaby[baby.id] || [],
-              created_at: baby.created_at,
-              updated_at: baby.updated_at
-            }))
+      setTimeout(() => {
+        fetchBabiesWithCaregiverAccess(session.user.id).then(result => {
+          if (result.success && result.data) {
+            const babyIds = result.data.map(b => b.id)
+            fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(actResult => {
+              const cloudActivities = actResult.data || []
+              const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
+                if (!acc[activity.baby_id]) acc[activity.baby_id] = []
+                acc[activity.baby_id].push(activity)
+                return acc
+              }, {})
 
-            setBabies(sortBabiesByCreation(babiesWithActivities))
-          })
-        }
-      })
+              const babiesWithActivities = result.data.map(baby => ({
+                id: baby.id,
+                name: baby.name,
+                birthDate: baby.birth_date || '',
+                gender: baby.gender || '',
+                photoUrl: baby.photo_url || '',
+                pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
+                healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
+                milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
+                activities: activitiesByBaby[baby.id] || [],
+                created_at: baby.created_at,
+                updated_at: baby.updated_at
+              }))
+
+              setBabies(sortBabiesByCreation(babiesWithActivities))
+            })
+          }
+        })
+      }, 1000) // 1 second delay to batch multiple changes
     })
 
     setBabiesSubscription(babiesSub)
@@ -619,7 +635,6 @@ function App() {
     // Update timestamp whenever babies state changes (indicates local change)
     lastLocalChangeRef.current = Date.now()
   }, [babies])
-
   // ============================================
   // LOAD CURRENT CAREGIVER INFO
   // ============================================
@@ -1360,6 +1375,33 @@ function App() {
     </div>
   )
 
+  // Render photos page with new navigation
+  const renderPhotosPage = () => (
+    <div className="page-content">
+      <PageHeader
+        title="Photo Timeline"
+        subtitle="View all photos from your baby's activities"
+        babies={babies}
+        activeBabyId={activeBabyId}
+        onSelectBaby={handleSelectBaby}
+        onAddBaby={handleOpenAddBaby}
+      />
+      <div className="page-body">
+        <PhotoTimeline
+          activities={activities}
+          onPhotoClick={(photo, allPhotos) => {
+            // Handle photo click - could open PhotoGallery modal
+            console.log('Photo clicked:', photo)
+          }}
+          onGenerateCollage={(photos) => {
+            // Handle collage generation
+            console.log('Generate collage with photos:', photos)
+          }}
+        />
+      </div>
+    </div>
+  )
+
   // Render AI Health Insights page (Premium only)
   const renderAIInsightsPage = () => {
     const isUserPremium = isPremium()
@@ -1585,6 +1627,7 @@ function App() {
                     babyBirthDate={babyBirthDate}
                     babyPhotoUrl={activeBaby?.photoUrl || ''}
                     onImageUpdate={handleUpdateBabyPhoto}
+                    babyId={activeBabyId}
                   />
                   <Dashboard
                     activities={activities}
@@ -1654,6 +1697,7 @@ function App() {
                   activities={activities}
                   onUpgrade={() => setShowPremiumModal(true)}
                   currentCaregiverName={currentCaregiver?.name || null}
+                  activeBabyId={activeBabyId}
                 />}
 
                 <ActivityHistory

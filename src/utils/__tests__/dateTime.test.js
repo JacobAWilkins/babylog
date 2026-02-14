@@ -9,7 +9,8 @@ import {
   getTimeSinceActivity,
   getPreviousDay,
   getNextDay,
-  calculateAgeInMonths
+  calculateAgeInMonths,
+  formatTime
 } from '../dateTime'
 
 describe('dateTime utilities', () => {
@@ -108,6 +109,33 @@ describe('dateTime utilities', () => {
       const birthDate = new Date()
       const result = calculateAgeInMonths(birthDate.toISOString().split('T')[0])
       expect(result).toBe(0)
+    })
+  })
+
+  describe('formatTime', () => {
+    it('should format morning time to 12-hour format', () => {
+      expect(formatTime('09:30')).toBe('9:30 AM')
+    })
+
+    it('should format afternoon time to 12-hour format', () => {
+      expect(formatTime('14:45')).toBe('2:45 PM')
+    })
+
+    it('should format midnight correctly', () => {
+      expect(formatTime('00:00')).toBe('12:00 AM')
+    })
+
+    it('should format noon correctly', () => {
+      expect(formatTime('12:00')).toBe('12:00 PM')
+    })
+
+    it('should handle empty string', () => {
+      expect(formatTime('')).toBe('')
+    })
+
+    it('should handle null/undefined', () => {
+      expect(formatTime(null)).toBe('')
+      expect(formatTime(undefined)).toBe('')
     })
   })
 })

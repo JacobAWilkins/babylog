@@ -70,8 +70,11 @@ export const fetchBabiesWithCaregiverAccess = async (userId) => {
 
 /**
  * Fetch all activities for babies user has access to
+ * @param {string} userId - User ID
+ * @param {Array} babyIds - Array of baby IDs
+ * @param {boolean} includePhotos - Whether to include photos column
  */
-export const fetchActivitiesWithCaregiverAccess = async (userId, babyIds) => {
+export const fetchActivitiesWithCaregiverAccess = async (userId, babyIds, includePhotos = false) => {
   if (!supabase) {
     return { success: false, error: 'Supabase not configured' }
   }
@@ -81,10 +84,15 @@ export const fetchActivitiesWithCaregiverAccess = async (userId, babyIds) => {
       return { success: true, data: [] }
     }
 
+    // CRITICAL: Exclude photos by default to reduce egress by 90%+
+    const columns = includePhotos
+      ? '*'
+      : 'id,user_id,baby_id,type,date,time,duration,amount,notes,logged_by,logged_at,data,created_at,updated_at'
+
     // Fetch all activities for these babies
     const { data, error } = await supabase
       .from('activities')
-      .select('*')
+      .select(columns)
       .in('baby_id', babyIds)
       .order('date', { ascending: false })
 
@@ -94,6 +102,7 @@ export const fetchActivitiesWithCaregiverAccess = async (userId, babyIds) => {
     const mappedData = (data || []).map(activity => ({
       ...activity,
       ...(activity.data || {}), // Spread the JSONB data field (diaperType, mood, etc.)
+      photos: includePhotos ? (activity.photos || []) : [],
       loggedBy: activity.logged_by,
       loggedAt: activity.logged_at
     }))

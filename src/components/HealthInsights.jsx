@@ -85,9 +85,12 @@ function HealthInsights({ selectedBaby, activities }) {
           <h1>Health Insights for {selectedBaby.name}</h1>
           <p className="subtitle">Advanced predictive analytics and pattern recognition</p>
         </div>
-        <button className="btn-refresh" onClick={analyzeHealth}>
-          <span className="refresh-icon">🔄</span>
-          Refresh Analysis
+        <button
+          className="btn-refresh"
+          onClick={analyzeHealth}
+          title="Refresh analysis"
+        >
+          🔄
         </button>
       </div>
 

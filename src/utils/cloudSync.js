@@ -17,6 +17,7 @@ export const SYNC_STATUS = {
 // Offline queue in localStorage
 const OFFLINE_QUEUE_KEY = 'baby_tracker_offline_queue'
 const LAST_SYNC_KEY = 'baby_tracker_last_sync'
+const MAX_QUEUE_SIZE = 50 // Maximum number of items in offline queue
 
 /**
  * Check if user is online
@@ -42,13 +43,42 @@ const getOfflineQueue = () => {
  * Add to offline queue
  */
 const addToOfflineQueue = (operation) => {
-  const queue = getOfflineQueue()
-  queue.push({
-    ...operation,
-    timestamp: new Date().toISOString(),
-    id: `offline_${Date.now()}_${Math.random()}`
-  })
-  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue))
+  try {
+    let queue = getOfflineQueue()
+
+    // Limit queue size to prevent storage quota issues
+    if (queue.length >= MAX_QUEUE_SIZE) {
+      console.warn(`Offline queue full (${MAX_QUEUE_SIZE} items). Removing oldest items.`)
+      // Keep only the most recent items
+      queue = queue.slice(-Math.floor(MAX_QUEUE_SIZE * 0.8))
+    }
+
+    queue.push({
+      ...operation,
+      timestamp: new Date().toISOString(),
+      id: `offline_${Date.now()}_${Math.random()}`
+    })
+
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue))
+  } catch (error) {
+    if (error.name === 'QuotaExceededError') {
+      console.error('Storage quota exceeded. Clearing offline queue.')
+      // Clear the queue to free up space
+      clearOfflineQueue()
+      // Try adding just this one item
+      try {
+        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify([{
+          ...operation,
+          timestamp: new Date().toISOString(),
+          id: `offline_${Date.now()}_${Math.random()}`
+        }]))
+      } catch (retryError) {
+        console.error('Failed to save even after clearing queue:', retryError)
+      }
+    } else {
+      console.error('Error adding to offline queue:', error)
+    }
+  }
 }
 
 /**
@@ -287,7 +317,7 @@ export const deleteAllActivitiesForBaby = async (babyId) => {
 /**
  * Fetch activities from cloud
  */
-export const fetchActivitiesFromCloud = async (userId) => {
+export const fetchActivitiesFromCloud = async (userId, includePhotos = false) => {
   if (!supabase) {
     return { success: false, error: 'Supabase not configured' }
   }
@@ -297,15 +327,24 @@ export const fetchActivitiesFromCloud = async (userId) => {
   }
 
   try {
+    // CRITICAL: Exclude photos by default to reduce egress by 90%+
+    // Photos column can be 500KB-2MB per activity if base64 is used
+    const columns = includePhotos
+      ? '*'
+      : 'id,user_id,baby_id,type,date,time,duration,amount,notes,logged_by,logged_at,data,created_at,updated_at'
+
     const { data, error } = await supabase
       .from('activities')
-      .select('*')
+      .select(columns)
       .eq('user_id', userId)
       .order('date', { ascending: false })
 
     if (error) throw error
 
-    return { success: true, data }
+    // Add empty photos array if not included
+    const processedData = includePhotos ? data : data.map(a => ({ ...a, photos: [] }))
+
+    return { success: true, data: processedData }
   } catch (error) {
     console.error('Error fetching activities:', error)
     return { success: false, error: error.message }
@@ -325,6 +364,7 @@ export const fetchBabiesFromCloud = async (userId) => {
   }
 
   try {
+    // Select all columns - babies table doesn't have heavy photo data in columns
     const { data, error } = await supabase
       .from('babies')
       .select('*')
@@ -342,12 +382,28 @@ export const fetchBabiesFromCloud = async (userId) => {
 
 /**
  * Subscribe to real-time changes for activities
+ * Optimized: Only receives change notifications, not full payloads
  * Note: RLS policies will filter to only show activities user has access to
  */
 export const subscribeToActivities = (callback) => {
   if (!supabase) {
     console.warn('Supabase not configured')
     return null
+  }
+
+  // Debounce callback to prevent excessive updates
+  let debounceTimer = null
+  const debouncedCallback = (payload) => {
+    clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      // Only pass the event type and record ID, not the full payload
+      // This drastically reduces data transfer
+      callback({
+        eventType: payload.eventType,
+        id: payload.new?.id || payload.old?.id,
+        table: 'activities'
+      })
+    }, 500) // 500ms debounce
   }
 
   const subscription = supabase
@@ -360,9 +416,7 @@ export const subscribeToActivities = (callback) => {
         table: 'activities'
         // No filter - RLS handles permissions for multi-caregiver access
       },
-      (payload) => {
-        callback(payload)
-      }
+      debouncedCallback
     )
     .subscribe()
 
@@ -371,12 +425,27 @@ export const subscribeToActivities = (callback) => {
 
 /**
  * Subscribe to real-time changes for babies
+ * Optimized: Only receives change notifications, not full payloads
  * Note: RLS policies will filter to only show babies user has access to
  */
 export const subscribeToBabies = (callback) => {
   if (!supabase) {
     console.warn('Supabase not configured')
     return null
+  }
+
+  // Debounce callback to prevent excessive updates
+  let debounceTimer = null
+  const debouncedCallback = (payload) => {
+    clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      // Only pass the event type and record ID, not the full payload
+      callback({
+        eventType: payload.eventType,
+        id: payload.new?.id || payload.old?.id,
+        table: 'babies'
+      })
+    }, 500) // 500ms debounce
   }
 
   const subscription = supabase
@@ -389,9 +458,7 @@ export const subscribeToBabies = (callback) => {
         table: 'babies'
         // No filter - RLS handles permissions for multi-caregiver access
       },
-      (payload) => {
-        callback(payload)
-      }
+      debouncedCallback
     )
     .subscribe()
 

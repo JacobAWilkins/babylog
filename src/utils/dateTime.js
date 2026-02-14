@@ -98,3 +98,17 @@ export const calculateAgeInMonths = (birthDate) => {
 
   return years * 12 + months
 }
+
+/**
+ * Format time from 24-hour to 12-hour format with AM/PM
+ * @param {string} timeString - Time in HH:MM format (24-hour)
+ * @returns {string} Time in 12-hour format with AM/PM (e.g., "2:30 PM")
+ */
+export const formatTime = (timeString) => {
+  if (!timeString) return ''
+  const [hours, minutes] = timeString.split(':')
+  const hour = parseInt(hours)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const displayHour = hour % 12 || 12
+  return `${displayHour}:${minutes} ${ampm}`
+}

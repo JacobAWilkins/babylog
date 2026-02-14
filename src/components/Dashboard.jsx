@@ -265,10 +265,15 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
         let percentileText = ''
 
         if (stats.growth.weight && babyBirthDate) {
-          const weightInKg = weightUnit === 'kg' ? stats.growth.weight : stats.growth.weight / 2.20462
+          const weightValue = parseFloat(stats.growth.weight)
+          const weightInKg = weightUnit === 'kg' ? weightValue : weightValue / 2.20462
           percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, whoGender)
           percentileText = `${percentileInfo.percentile}th percentile`
         }
+
+        const weightValue = parseFloat(stats.growth.weight)
+        const lengthValue = parseFloat(stats.growth.length || stats.growth.height)
+        const headValue = parseFloat(stats.growth.headCircumference || stats.growth.head)
 
         return (
           <div
@@ -283,11 +288,11 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
             <StatCard
               icon="📏"
               label="Growth"
-              value={stats.growth.weight ? `${weightUnit === 'kg' ? lbsToKg(stats.growth.weight) : stats.growth.weight}${weightUnit}` : '—'}
+              value={!isNaN(weightValue) ? `${(weightUnit === 'kg' ? lbsToKg(weightValue) : weightValue).toFixed(1)}${weightUnit}` : '—'}
               subText={[
                 percentileText,
-                stats.growth.length ? `${stats.growth.length}"` : '',
-                stats.growth.headCircumference ? `${stats.growth.headCircumference}" HC` : ''
+                !isNaN(lengthValue) ? `${lengthValue.toFixed(1)}"` : '',
+                !isNaN(headValue) ? `${headValue.toFixed(1)}" HC` : ''
               ].filter(Boolean).join(' • ') || 'Recorded'}
               color="success"
               onClick={() => onCardClick && onCardClick('growth')}

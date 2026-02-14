@@ -158,38 +158,44 @@ export function extractGrowthMeasurements(activities, birthDate) {
 
     if (activity.weight) {
       // Weight is stored in lbs, convert to kg for percentile calculations
-      const weightInLbs = activity.weight
-      measurements.weights.push({
-        date: activity.date,
-        age: ageInMonths,
-        value: weightInLbs / 2.20462, // Convert lbs to kg
-        originalValue: weightInLbs, // Keep original for display
-        notes: activity.notes,
-      })
+      const weightInLbs = parseFloat(activity.weight)
+      if (!isNaN(weightInLbs)) {
+        measurements.weights.push({
+          date: activity.date,
+          age: ageInMonths,
+          value: weightInLbs / 2.20462, // Convert lbs to kg
+          originalValue: weightInLbs, // Keep original for display
+          notes: activity.notes,
+        })
+      }
     }
 
     if (activity.height || activity.length) {
       // Length/height is stored in inches, convert to cm for percentile calculations
-      const lengthInInches = activity.height || activity.length
-      measurements.lengths.push({
-        date: activity.date,
-        age: ageInMonths,
-        value: lengthInInches * 2.54, // Convert inches to cm
-        originalValue: lengthInInches, // Keep original for display
-        notes: activity.notes,
-      })
+      const lengthInInches = parseFloat(activity.height || activity.length)
+      if (!isNaN(lengthInInches)) {
+        measurements.lengths.push({
+          date: activity.date,
+          age: ageInMonths,
+          value: lengthInInches * 2.54, // Convert inches to cm
+          originalValue: lengthInInches, // Keep original for display
+          notes: activity.notes,
+        })
+      }
     }
 
     if (activity.headCircumference || activity.head) {
       // Head circumference is stored in inches, convert to cm for percentile calculations
-      const headInInches = activity.headCircumference || activity.head
-      measurements.heads.push({
-        date: activity.date,
-        age: ageInMonths,
-        value: headInInches * 2.54, // Convert inches to cm
-        originalValue: headInInches, // Keep original for display
-        notes: activity.notes,
-      })
+      const headInInches = parseFloat(activity.headCircumference || activity.head)
+      if (!isNaN(headInInches)) {
+        measurements.heads.push({
+          date: activity.date,
+          age: ageInMonths,
+          value: headInInches * 2.54, // Convert inches to cm
+          originalValue: headInInches, // Keep original for display
+          notes: activity.notes,
+        })
+      }
     }
   })
 

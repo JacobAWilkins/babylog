@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { mlToOz, lbsToKg } from '../utils/analytics'
+import { formatTime } from '../utils/dateTime'
 import { ACTIVITY_CONFIG, DIAPER_TYPES, DIAPER_EMOJIS, ACTIVITY_TYPES, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import './ActivityHistory.css'
 
@@ -148,7 +149,7 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
                     {activity.milestone && <span className="milestone-tag">🎉 {activity.milestone}</span>}
                   </div>
                   <div className="activity-item-meta">
-                    <span className="time">{activity.time}</span>
+                    <span className="time">{formatTime(activity.time)}</span>
                     {activity.loggedBy && (
                       <span className="logged-by">👤 {activity.loggedBy}</span>
                     )}

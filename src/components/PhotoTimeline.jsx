@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { formatDate, getTodayString } from '../utils/dateTime'
+import { formatDate, formatTime, getTodayString } from '../utils/dateTime'
 import { groupPhotosByDate, groupPhotosByMonth, getWeekStartDate, filterPhotosByDateRange, getMonthDateRange } from '../utils/photoUtils'
 import { ACTIVITY_CONFIG, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import './PhotoTimeline.css'

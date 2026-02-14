@@ -85,6 +85,10 @@ export const inviteCaregiver = async (babyId, email, permission, role, name) => 
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Not authenticated')
+
     const { data, error } = await supabase
       .from('caregivers')
       .insert({
@@ -94,6 +98,7 @@ export const inviteCaregiver = async (babyId, email, permission, role, name) => 
         role: role,
         permission: permission,
         status: 'pending',
+        invited_by: user.id,
         invited_at: new Date().toISOString()
       })
       .select()

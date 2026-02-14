@@ -5,6 +5,7 @@ export default {
   },
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+    '^jspdf$': '<rootDir>/src/__mocks__/jspdf.js'
   },
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.js'],
   testMatch: [

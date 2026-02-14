@@ -3,7 +3,9 @@ import { ozToMl, mlToOz, kgToLbs, lbsToKg, calculateBMI } from '../utils/analyti
 import { ACTIVITY_CONFIG, DIAPER_TYPES, MOOD_LABELS, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { handleNumberInputWheel } from '../utils/inputUtils'
 import { compressImage, createThumbnail, validateImageFile } from '../utils/photoUtils'
+import { uploadPhotoToStorage, deletePhotoFromStorage } from '../utils/storageService'
 import { canAddPhoto } from '../utils/subscriptionUtils'
+import { supabase } from '../lib/supabaseClient'
 import ActivityTimer from './ActivityTimer'
 import './ActivityForm.css'
 
@@ -58,7 +60,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   editingActivity = null,
   activities = [],
   onUpgrade,
-  currentCaregiverName = null // Name of current caregiver logging activities
+  currentCaregiverName = null, // Name of current caregiver logging activities
+  activeBabyId = null // Current baby ID for photo uploads
 }, ref) {
   // Form state - type-specific fields
   const [type, setType] = useState(editingActivity?.type || preSelectedType || 'feeding')
@@ -177,6 +180,82 @@ const ActivityForm = forwardRef(function ActivityForm({
     }
   }, [selectedMedicationId, type, medications])
 
+  // Auto-fill form fields from last activity of selected type
+  useEffect(() => {
+    // Skip if editing an existing activity
+    if (editingActivity) return
+
+    // Find the last activity of the current type
+    const lastActivity = activities
+      .filter(a => a.type === type)
+      .sort((a, b) => {
+        const dateTimeA = new Date(`${a.date}T${a.time}`)
+        const dateTimeB = new Date(`${b.date}T${b.time}`)
+        return dateTimeB - dateTimeA
+      })[0]
+
+    if (!lastActivity) return
+
+    // Auto-fill based on activity type
+    switch (type) {
+      case 'feeding':
+        if (lastActivity.amount) {
+          const displayAmount = volumeUnit === 'oz' ? mlToOz(lastActivity.amount) : lastActivity.amount
+          setAmount(displayAmount.toString())
+        }
+        break
+      case 'breastfeeding':
+        if (lastActivity.leftDuration) setLeftDuration(lastActivity.leftDuration.toString())
+        if (lastActivity.rightDuration) setRightDuration(lastActivity.rightDuration.toString())
+        break
+      case 'pumping':
+        if (lastActivity.leftDuration) setLeftDuration(lastActivity.leftDuration.toString())
+        if (lastActivity.rightDuration) setRightDuration(lastActivity.rightDuration.toString())
+        if (lastActivity.leftAmount) {
+          const displayLeftAmount = volumeUnit === 'oz' ? mlToOz(lastActivity.leftAmount) : lastActivity.leftAmount
+          setLeftAmount(displayLeftAmount.toString())
+        }
+        if (lastActivity.rightAmount) {
+          const displayRightAmount = volumeUnit === 'oz' ? mlToOz(lastActivity.rightAmount) : lastActivity.rightAmount
+          setRightAmount(displayRightAmount.toString())
+        }
+        if (lastActivity.amount) {
+          const displayAmount = volumeUnit === 'oz' ? mlToOz(lastActivity.amount) : lastActivity.amount
+          setAmount(displayAmount.toString())
+        }
+        break
+      case 'sleep':
+        if (lastActivity.duration) setDuration(lastActivity.duration.toString())
+        break
+      case 'temperature':
+        if (lastActivity.temperature) setTemperature(lastActivity.temperature.toString())
+        break
+      case 'growth':
+        if (lastActivity.weight) {
+          const displayWeight = weightUnit === 'kg' ? lbsToKg(lastActivity.weight) : lastActivity.weight
+          setWeight(displayWeight.toString())
+        }
+        if (lastActivity.length) setLength(lastActivity.length.toString())
+        if (lastActivity.headCircumference) setHeadCircumference(lastActivity.headCircumference.toString())
+        break
+      case 'mood':
+        if (lastActivity.mood) setMood(lastActivity.mood)
+        break
+      case 'diaper':
+        if (lastActivity.diaperType) setDiaperType(lastActivity.diaperType)
+        break
+      case 'medication':
+        if (lastActivity.medicationId) setSelectedMedicationId(lastActivity.medicationId)
+        if (lastActivity.amount) setMedicationAmount(lastActivity.amount)
+        break
+      case 'other':
+        if (lastActivity.otherActivityType) setOtherActivityType(lastActivity.otherActivityType)
+        break
+      default:
+        break
+    }
+  }, [type, activities, editingActivity, volumeUnit, weightUnit])
+
   const handleTimerSave = (timerData) => {
     // Set the left/right duration and amount from timer
     if (timerData.leftDuration) {
@@ -234,6 +313,16 @@ const ActivityForm = forwardRef(function ActivityForm({
     setUploadingPhoto(true)
 
     try {
+      // Get current user and baby ID
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        alert('Please sign in to upload photos')
+        return
+      }
+
+      // Use the provided baby ID or fall back to first activity's baby_id
+      const babyId = activeBabyId || activities[0]?.baby_id || 'default'
+
       const newPhotos = []
 
       for (const file of files) {
@@ -244,20 +333,30 @@ const ActivityForm = forwardRef(function ActivityForm({
           continue
         }
 
-        // Compress image
+        // Upload original image to Supabase Storage
+        const uploadResult = await uploadPhotoToStorage(user.id, babyId, file)
+
+        if (!uploadResult.success) {
+          console.error('Upload failed:', uploadResult.error)
+          alert(`Failed to upload ${file.name}: ${uploadResult.error}`)
+          continue
+        }
+
+        // Create thumbnail for faster loading
         const compressedImage = await compressImage(file, 1200, 0.85)
+        const thumbnailBase64 = await createThumbnail(compressedImage, 200)
 
-        // Create thumbnail
-        const thumbnail = await createThumbnail(compressedImage, 200)
-
-        // Create photo object
+        // Create photo object with URL instead of base64
         const photo = {
           id: `photo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          image: compressedImage,
-          thumbnail: thumbnail,
+          url: uploadResult.url, // Store URL instead of base64
+          storagePath: uploadResult.path, // Store path for deletion
+          thumbnail: thumbnailBase64, // Keep thumbnail as base64 for fast preview
           caption: photoCaption,
           timestamp: new Date().toISOString(),
-          fileName: file.name
+          fileName: file.name,
+          size: uploadResult.size,
+          type: uploadResult.type
         }
 
         newPhotos.push(photo)
@@ -276,7 +375,14 @@ const ActivityForm = forwardRef(function ActivityForm({
     }
   }
 
-  const handleRemovePhoto = (photoId) => {
+  const handleRemovePhoto = async (photoId) => {
+    const photoToRemove = photos.find(p => p.id === photoId)
+
+    // Delete from Supabase Storage if it has a storage path
+    if (photoToRemove?.storagePath) {
+      await deletePhotoFromStorage(photoToRemove.storagePath)
+    }
+
     setPhotos(photos.filter(p => p.id !== photoId))
   }
 
@@ -435,6 +541,28 @@ const ActivityForm = forwardRef(function ActivityForm({
     setMilestone('')
   }
 
+  const handleTypeChange = (newType) => {
+    // Clear all type-specific fields when changing type
+    setAmount('')
+    setDuration('')
+    setTemperature('')
+    setWeight('')
+    setLength('')
+    setHeadCircumference('')
+    setMood('happy')
+    setDiaperType('mixed')
+    setLeftDuration('')
+    setRightDuration('')
+    setLeftAmount('')
+    setRightAmount('')
+    setSelectedMedicationId('')
+    setMedicationAmount('')
+    setOtherActivityType('bath')
+
+    // Set the new type (this will trigger the auto-fill useEffect)
+    setType(newType)
+  }
+
   const activityType = ACTIVITY_TYPES.find(a => a.id === type)
 
   return (
@@ -449,7 +577,7 @@ const ActivityForm = forwardRef(function ActivityForm({
               key={a.id}
               type="button"
               className={`activity-btn ${type === a.id ? 'active' : ''}`}
-              onClick={() => setType(a.id)}
+              onClick={() => handleTypeChange(a.id)}
             >
               <span className="activity-icon">{a.emoji}</span>
               <span className="activity-label">{a.label}</span>
