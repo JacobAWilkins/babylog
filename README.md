@@ -72,7 +72,7 @@ npm run build
 
 These checks require no Supabase credentials or account. Use a clean directory without environment files and unset VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Vite embeds client environment values in the bundle. Never put privileged keys in Vite variables.
 
-ESLint checks JS, JSX and configuration files. Errors fail CI. The initial 68-warning ceiling covers unused variables and hook dependencies. Reduce the ceiling as warnings are fixed. See [the engineering audit](docs/portfolio-audit.md) for results and limitations.
+ESLint checks JS, JSX and configuration files. Errors fail CI. The current 59-warning ceiling covers the remaining unused bindings. See the [dependency security review](docs/dependency-security.md) for audit results and the deferred test parser upgrade. Reduce the ceiling as warnings are fixed. See [the engineering audit](docs/portfolio-audit.md) for results and limitations.
 
 ### Run locally
 

@@ -71,3 +71,11 @@ npm audit --omit=dev
 The UTC suite passed too. The audit command reports findings and can exit nonzero. npm reported 27 findings overall (2 low, 4 moderate, 18 high, 3 critical). Runtime dependencies accounted for five (jspdf critical, dompurify, lodash and ws high, fflate moderate). Review dependency paths, compatible patches and PDF export regressions before any public release. Counts can change with registry advisories. No automated audit fixes were applied.
 
 The lint budget includes 59 unused bindings and nine hook dependency warnings. Review effects individually for stale closures and unintended repeats before tightening the budget. Vite flagged chunks above 500 kB. Coverage, browser interactions and backend permissions were not verified. Reconcile local UI work separately, especially overlapping App.jsx and Dashboard.jsx edits. The next feature phase is isolated synthetic demo mode. Queue durability and authorization testing remain outstanding.
+
+## Phase 1B · 2026-12-22
+
+ed36c9c is the application revision behind the original audit. Commit 755ea8a added only this audit file, so Phase 1 began with the same committed application code. The original audit also examined uncommitted local edits. Phase 1B started from b689217, the completed Phase 1 branch. The portfolio checkout moved to a persistent sibling directory. All nine modified and five untracked original files matched their saved checksums and the original checkout remains detached at 755ea8a.
+
+See the [dependency security review](dependency-security.md) and [individual advisory register](advisory-register.md). Runtime findings fell from five to zero. Overall npm entries fell from 27 to four, all due to one test-only parse5 advisory. The full audit still exits 1. No new high or critical entries were found. Plan a compatible test environment migration separately.
+
+At 0664136 a fresh npm ci, lint, both local and UTC Jest runs, production build, npm ls --all and Git whitespace checks passed. The original 254 tests plus 11 new tests passed across 26 suites. The nine reported React Hooks warnings were resolved. The warning ceiling is now 59 unused bindings. Vite still flags bundle size. Browser and hosted CI verification remain outstanding. The next product phase is the isolated synthetic demo.
