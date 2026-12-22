@@ -12,6 +12,7 @@ export const versionValid = value => typeof value === 'string'
 
 function profile(baby) {
   check(typeof baby.name === 'string' && baby.name.trim())
+  check(baby.pinnedActivities == null || Array.isArray(baby.pinnedActivities))
   return {
     name: baby.name, birth_date: baby.birthDate || null, gender: baby.gender || null,
     photo_url: baby.photoUrl || null,
@@ -29,6 +30,10 @@ function activityRow(activity) {
   check(typeof type === 'string' && type.trim() && /^\d{4}-\d\d-\d\d$/.test(date)
     && Number.isFinite(Date.parse(date)) && typeof time === 'string' && time.length > 0)
   check(photos == null || Array.isArray(photos))
+  check(new Date(date).toISOString().slice(0, 10) === date)
+  check(notes == null || typeof notes === 'string')
+  check(duration == null || Number.isFinite(Number(duration)))
+  check(amount == null || (typeof amount === 'string' || Number.isFinite(amount)))
   const data = Object.fromEntries(Object.entries(activity).filter(([name]) => !columns.has(name)))
   // Medication amounts may include units, unlike the numeric DB column.
   const textAmount = type === 'medication' && typeof amount === 'string'
@@ -71,7 +76,11 @@ export function changes(previous, next) {
     if (after.has(key)) continue
     // The server must delete a profile and its children in one transaction.
     if (row.table === 'activities' && !after.has(keyOf('babies', row.babyId))) continue
-    ops.push({ ...row, type: 'delete', payload: null })
+    const deletion = { ...row, type: 'delete', payload: null }
+    if (row.table === 'babies') {
+      deletion.childIds = previous.find(b => String(b.id) === row.id).activities.map(a => String(a.id))
+    }
+    ops.push(deletion)
   }
   return ops
 }

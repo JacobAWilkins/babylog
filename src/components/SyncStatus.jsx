@@ -26,7 +26,7 @@ export default function SyncStatus({ state, onManualSync, onDiscard, onReconcile
   const retry = queue.filter(op => op.status === 'retry').sort((a, b) => a.next - b.next)[0]
   const error = localError || failed[0]?.failure || readError
   const kind = error ? 'error' : !online ? 'offline' : busy || saving ? 'syncing' : queue.length ? 'pending' : 'synced'
-  const label = saving ? 'Saving locally…' : unsaved ? 'Not saved. Keep this tab open.'
+  const label = localError && !unsaved ? 'Local storage error' : saving ? 'Saving locally…' : unsaved ? 'Not saved. Keep this tab open.'
     : failed.length ? failed.length + ' failed' : busy ? 'Synchronizing…'
       : retry ? 'Retry scheduled ' + new Date(retry.next).toLocaleTimeString()
         : queue.length ? 'Pending changes' : !online || error ? '' : 'Synced'

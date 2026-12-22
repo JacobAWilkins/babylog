@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { openLedger, ledger, quarantineLegacy } from '../store'
 import { fromServer } from '../records'
-import { replay, nextWake } from '../replay'
+import { replay, nextWake, retryPlan } from '../replay'
 import { createTransport } from '../transport'
 
 let db, store, time, seq, name
@@ -277,4 +277,55 @@ test('server failure of the deletion RPC keeps the profile operation without par
   expect(fetcher).toHaveBeenCalledTimes(1)
   expect(fetcher.mock.calls[0][0]).toMatch(/rpc\/delete_baby_if_current$/)
   expect((await store.read()).queue[0]).toMatchObject({ type: 'delete', failure: 'unavailable' })
+})
+
+test('retry plans honor HTTP dates, jitter, bounds and permanent classifications', () => {
+  expect(retryPlan('rate', 0, new Date(90000).toUTCString(), time, () => 0)).toEqual({ failure: 'rate', next: 90000 })
+  expect(retryPlan('network', 1, undefined, time, () => 0.5).next).toBe(4000)
+  expect(retryPlan('server', 5, undefined, time, () => 0)).toEqual({ failure: 'server' })
+  expect(retryPlan('permission', 0, undefined, time, () => 0)).toEqual({ failure: 'permission' })
+})
+
+test('a damaged payload is retained and never dispatched', async () => {
+  const state = await store.save(0, [baby()])
+  state.queue[0].payload.user_id = 'not-allowed'
+  await db.put('accounts', state, 'alice')
+  const send = jest.fn()
+  await expect(run(send)).rejects.toThrow('invalid')
+  expect(send).not.toHaveBeenCalled()
+  expect(await db.get('accounts', 'alice')).toEqual(state)
+})
+
+test('deletion includes the latest acknowledged child version, never an unconditional cascade', async () => {
+  const activity = { type: 'feeding', time: '01:00', date: '2025-03-02', id: 'feed' }
+  await store.save(0, [{ ...baby(), activities: [activity] }])
+  await store.save(1, [])
+  const send = jest.fn(op => op.table === 'babies' ? success : { ok: true, version: later })
+  await run(send)
+  expect(send.mock.calls[2][0]).toMatchObject({ type: 'delete', table: 'babies', base: version,
+    children: [{ id: 'feed', version: later }] })
+})
+
+test('HTTP success with missing representation cannot acknowledge a write', async () => {
+  await store.save(0, [baby()])
+  await run(api(() => session, async () => new Response(null, { status: 204 })).send)
+  expect((await store.read()).queue[0]).toMatchObject({ status: 'failed', failure: 'conflict' })
+})
+
+test('legacy imports require a matching authenticated record and use deterministic IDs', async () => {
+  const apiFor = user_id => api(() => session, () => Response.json([{ user_id, data: { babyName: 'Legacy' } }]))
+  await expect(apiFor('other').legacy()).rejects.toThrow('unavailable')
+  const data = await apiFor('alice').legacy()
+  expect(data).toEqual(await apiFor('alice').legacy())
+  await store.save(0, data)
+  expect((await store.read()).queue[0].actor).toBe('alice')
+})
+
+test('a switched session after dispatch cannot acknowledge an operation', async () => {
+  await store.save(0, [baby()])
+  const current = jest.fn().mockReturnValueOnce(session).mockReturnValue({ ...session, user: { id: 'beta' } })
+  const fetcher = async () => Response.json([{ id: 'one', updated_at: version }])
+  await run(api(current, fetcher).send)
+  expect((await store.read()).queue[0]).toMatchObject({ status: 'failed', actor: 'alice', failure: 'auth' })
+  expect((await ledger(db, 'beta').read()).queue).toHaveLength(0)
 })

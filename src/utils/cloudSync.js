@@ -1,4 +1,5 @@
 import { ledger, openLedger, quarantineLegacy } from '../sync/store'
+import { records } from '../sync/records'
 import { nextWake, replay } from '../sync/replay'
 import { createTransport } from '../sync/transport'
 import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient'
@@ -16,7 +17,7 @@ export function startSync(actor, publish, {
   const channel = typeof BroadcastChannel === 'function' && new BroadcastChannel('babylog-' + actor)
   let db, store, timer, running, again, refresh, subscription
   let draft, saving = false
-  let view = { ready: false, online: online(), babies: [], queue: [], revision: 0 }
+  let view = { ready: false, busy: true, online: online(), babies: [], queue: [], revision: 0 }
 
   function update(fields) {
     if (signal.aborted) return
@@ -111,6 +112,12 @@ export function startSync(actor, publish, {
 
   function save(revision, babies) {
     if (signal.aborted || draft || !store) return false
+    try {
+      records(babies)
+    } catch {
+      update({ localError: 'invalid' })
+      return false
+    }
     draft = { revision, babies }
     update({ babies, ready: true, unsaved: true })
     return persist()
@@ -163,9 +170,20 @@ export function startSync(actor, publish, {
     if (draft && !authOnly) return persist()
     try {
       await store.retry(authOnly)
-      update({ localError: null })
+      if (!draft) update({ localError: null })
       kick(true)
     } catch (error) { storageFailure(error) }
+  }
+
+  async function restoreLegacy() {
+    if (view.babies.length || view.queue.length || draft || signal.aborted) return
+    const revision = view.revision
+    try {
+      const profiles = await transport.legacy(signal)
+      if (!signal.aborted && revision === view.revision) await save(revision, profiles)
+    } catch {
+      update({ readError: 'unavailable' })
+    }
   }
 
   async function discardDraft() {
@@ -195,6 +213,7 @@ export function startSync(actor, publish, {
   }
 
   function stop() {
+    if (signal.aborted) return
     controller.abort()
     clearTimeout(timer)
     window.removeEventListener('online', reconnect)
@@ -205,5 +224,5 @@ export function startSync(actor, publish, {
     db?.close()
   }
   void init()
-  return { save, retry, stop, discardDraft, reconcile }
+  return { save, retry, stop, discardDraft, reconcile, restoreLegacy }
 }

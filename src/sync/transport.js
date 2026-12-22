@@ -3,7 +3,8 @@ import { failureFor } from './replay'
 
 export function createTransport({ actor, getSession, url, apiKey, fetcher = fetch, now = Date.now }) {
   async function request(path, signal, method = 'GET', body) {
-    const session = await getSession()
+    let session
+    try { session = await getSession() } catch { return { failure: 'auth' } }
     if (session?.user?.id !== actor || !session.access_token ||
       !(session.expires_at * 1000 > now()) || signal?.aborted) return { failure: 'auth' }
 
@@ -20,7 +21,8 @@ export function createTransport({ actor, getSession, url, apiKey, fetcher = fetc
           'Content-Type': 'application/json', Prefer: method === 'GET' ? 'count=exact' : 'return=representation' }
       })
       if (!response.ok) return { failure: failureFor(response.status), retryAfter: response.headers.get('Retry-After') }
-      const data = await response.json()
+      let data
+      try { data = await response.json() } catch { return { failure: 'conflict' } }
       if (signal?.aborted || (await getSession())?.user?.id !== actor) return { failure: 'auth' }
       return { data, range: response.headers.get('Content-Range') }
     } catch {
@@ -45,6 +47,15 @@ export function createTransport({ actor, getSession, url, apiKey, fetcher = fetc
   }
 
   return {
+    async legacy(signal) {
+      const result = await request('user_data?select=user_id,data&user_id=eq.' + encodeURIComponent(actor), signal)
+      check(result.data?.length === 1 && result.data[0].user_id === actor, 'unavailable')
+      const saved = result.data[0].data
+      if (Array.isArray(saved?.babies) && saved.babies.length) return saved.babies
+      check(saved?.babyName, 'unavailable')
+      return [{ id: 'legacy_' + actor, name: saved.babyName, birthDate: saved.babyBirthDate,
+        photoUrl: saved.babyImage, activities: saved.activities || [], healthData: saved.healthData }]
+    },
     async snapshot(signal) {
       const memberships = await list('caregivers', 'baby_id.asc', signal,
         '&user_id=eq.' + encodeURIComponent(actor) + '&status=eq.active')
@@ -61,7 +72,7 @@ export function createTransport({ actor, getSession, url, apiKey, fetcher = fetc
       if (!create && !versionValid(op.base)) return { failure: 'conflict' }
       if (remove && op.table === 'babies') {
         const result = await request('rpc/delete_baby_if_current', signal, 'POST', {
-          operation_id: op.opId, target_id: op.id, expected_version: op.base
+          operation_id: op.opId, target_id: op.id, expected_version: op.base, expected_activities: op.children
         })
         if (result.failure) return result
         return result.data?.deleted === true && result.data.operation_id === op.opId

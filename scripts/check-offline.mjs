@@ -44,6 +44,7 @@ try {
   const context = await browser.newContext({ serviceWorkers: 'block' })
   const writes = []
   const profiles = []
+  const activities = []
   await context.route('**/*', async route => {
     const req = route.request()
     if (!req.url().startsWith(root)) return route.abort()
@@ -53,10 +54,11 @@ try {
     if (req.method() !== 'GET') {
       writes.push([token, table, req.method()])
       const row = { ...req.postDataJSON(), updated_at: '2025-04-01T00:00:00Z' }
-      profiles.push(row)
+      if (table === 'babies') profiles.push(row)
+      else activities.push(row)
       return route.fulfill({ json: [row] })
     }
-    const rows = table === 'babies' && token === 'Bearer alpha' ? profiles : []
+    const rows = token === 'Bearer alpha' ? ({ babies: profiles, activities })[table] || [] : []
     await route.fulfill({ json: rows, headers: { 'Content-Range': '*/' + rows.length } })
   })
   const page = await context.newPage()
@@ -105,11 +107,31 @@ try {
   await next('Synced')
   await restarted.getByText('Synthetic Robin', {exact:false}).first().waitFor()
   assert.deepEqual(writes, [['Bearer alpha','babies','POST']])
+  // Two independent app instances observe the same origin and compete to drain.
+  const peer = await context.newPage()
+  peer.on('pageerror', error => errors.push(error.name))
+  peer.setDefaultTimeout(10000)
+  await peer.goto(root)
+  const peerStatus = text => peer.locator('.sync-status').getByRole('status').filter({ hasText: text }).waitFor()
+  await peerStatus('Synced')
+  await context.setOffline(true)
+  await next('Offline')
+  await restarted.getByRole('button', {name: '+ Add Activity', exact: true}).click()
+  await restarted.getByRole('button', {name: /Save Activity/}).click()
+  await next('1 pending')
+  await peerStatus('1 pending')
+  await context.setOffline(false)
+  await Promise.all([next('Synced'), peerStatus('Synced')])
+  assert.equal(activities.length, 1)
+  assert.equal(activities[0].baby_id, profiles[0].id)
+  assert.equal(activities[0].user_id, 'alpha')
+  assert.equal(writes.length, 2)
+  await peer.close()
   await restarted.evaluate(() => window.switchActor(null))
   await restarted.locator('.auth-container').waitFor()
   assert.ok(!(await restarted.locator('body').innerText()).includes('Synthetic Robin'))
   assert.deepEqual(errors, [])
-  console.log('PASS Chrome', browser.version(), 'offline enqueue, page restart, actor switch and reconnect')
+  console.log('PASS Chrome', browser.version(), 'aborted save, retry, restart, account switch, two-tab activity replay and logout')
 } finally {
   await browser?.close()
   await server.close()

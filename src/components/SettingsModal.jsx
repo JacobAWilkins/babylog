@@ -189,7 +189,7 @@ function SettingsModal({
               }
             }
           } catch (error) {
-            alert('Error importing data: ' + error.message)
+            alert('Could not read this backup. Check the file format.')
           }
         }
         reader.readAsText(file)

@@ -28,6 +28,9 @@ function validate(state, actor) {
     check(op.type === 'delete' ? op.payload === null
       : op.payload && Object.keys(op.payload).length === allowed[op.table].length
         && Object.keys(op.payload).every(k => allowed[op.table].includes(k)))
+    if (op.type === 'delete' && op.table === 'babies') {
+      check(Array.isArray(op.childIds) && op.childIds.every(validId))
+    }
     if (op.type !== 'delete') {
       const body = op.payload
       if (op.table === 'babies') {
@@ -126,6 +129,20 @@ export function ledger(db, actor, { capacity = 5000, now = Date.now, uuid = () =
       await transact(state => {
         const head = heads(state.queue).find(op => due(op) <= now())
         if (!head) return false
+        if (head.status === 'sending') {
+          head.attempts++
+          if (head.attempts >= 6) {
+            Object.assign(head, { status: 'failed', failure: 'network' })
+            return
+          }
+        }
+        if (head.childIds) {
+          head.children = head.childIds.map(id => {
+            const version = state.versions[keyOf('activities', id)]
+            check(versionValid(version))
+            return { id, version }
+          })
+        }
         Object.assign(head, { status: 'sending', claim: uuid(), until: now() + 60000 })
         claimed = head
       })

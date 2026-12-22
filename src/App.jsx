@@ -475,7 +475,7 @@ function Account({ session, engine }) {
    * Remove an activity by its ID
    * @param {number} id - Activity ID to delete
    */
-  const handleDeleteActivity = async (id) => {
+  const handleDeleteActivity = (id) => {
     if (!activeBaby) return
 
     // Update local state
@@ -619,7 +619,7 @@ function Account({ session, engine }) {
    * Delete a baby and all associated data
    * @param {string} babyId - ID of baby to delete
    */
-  const handleDeleteBaby = async (babyId) => {
+  const handleDeleteBaby = (babyId) => {
     if (!babyId) return
 
     const babyToDelete = babies.find(b => b.id === babyId)
@@ -727,6 +727,11 @@ function Account({ session, engine }) {
             <h1>BabyLog</h1>
             <p>Welcome! Let's get started by naming your little one.</p>
             <SetupForm onComplete={handleSetupComplete} />
+            {state.online && !state.queue.length && (
+              <button className="auth-toggle" disabled={state.busy || state.saving} onClick={() => {
+                if (confirm('Import your older cloud backup as new records?')) accountSync.current?.restoreLegacy()
+              }}>Restore older account backup</button>
+            )}
             <button className="auth-toggle" onClick={handleSignOut}>Sign out</button>
           </div>
         </div>
