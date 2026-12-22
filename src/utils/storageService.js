@@ -31,7 +31,7 @@ export const initializeStorageBucket = async () => {
 
     return { success: true }
   } catch (error) {
-    console.error('Error initializing storage bucket:', error)
+    console.error('Error initializing storage bucket')
     return { success: false, error: error.message }
   }
 }
@@ -77,7 +77,7 @@ export const uploadPhotoToStorage = async (userId, babyId, file) => {
       type: file.type
     }
   } catch (error) {
-    console.error('Error uploading photo:', error)
+    console.error('Error uploading photo')
     return { success: false, error: error.message }
   }
 }
@@ -106,7 +106,7 @@ export const uploadBase64ToStorage = async (userId, babyId, base64Data, fileName
     // Upload using the file upload function
     return await uploadPhotoToStorage(userId, babyId, file)
   } catch (error) {
-    console.error('Error uploading base64 image:', error)
+    console.error('Error uploading base64 image')
     return { success: false, error: error.message }
   }
 }
@@ -134,7 +134,7 @@ export const deletePhotoFromStorage = async (path) => {
 
     return { success: true }
   } catch (error) {
-    console.error('Error deleting photo:', error)
+    console.error('Error deleting photo')
     return { success: false, error: error.message }
   }
 }
@@ -168,7 +168,7 @@ export const getSignedUrl = async (path) => {
 
     return data.signedUrl
   } catch (error) {
-    console.error('Error getting signed URL:', error)
+    console.error('Error getting signed URL')
     return null
   }
 }
@@ -191,7 +191,7 @@ export const listBabyPhotos = async (userId, babyId) => {
 
     return data || []
   } catch (error) {
-    console.error('Error listing photos:', error)
+    console.error('Error listing photos')
     return []
   }
 }
@@ -223,7 +223,7 @@ export const deleteBabyPhotos = async (userId, babyId) => {
 
     return { success: true, deletedCount: paths.length }
   } catch (error) {
-    console.error('Error deleting baby photos:', error)
+    console.error('Error deleting baby photos')
     return { success: false, error: error.message }
   }
 }
@@ -255,7 +255,7 @@ export const getStorageUsage = async (userId) => {
       totalSizeMB
     }
   } catch (error) {
-    console.error('Error getting storage usage:', error)
+    console.error('Error getting storage usage')
     return { totalSize: 0, fileCount: 0, totalSizeMB: '0' }
   }
 }

@@ -102,7 +102,7 @@ export function showNotification(title, options = {}) {
 
     return notification
   } catch (error) {
-    console.error('Error showing notification:', error)
+    console.error('Error showing notification')
     return null
   }
 }
@@ -312,21 +312,21 @@ function playNotificationSound() {
     oscillator.start(audioContext.currentTime)
     oscillator.stop(audioContext.currentTime + 0.5)
   } catch (error) {
-    console.warn('Could not play notification sound:', error)
+    console.warn('Could not play notification sound')
   }
 }
 
 /**
  * Load notification settings from localStorage
  */
-export function loadNotificationSettings() {
+export function loadNotificationSettings(actor) {
   try {
-    const saved = localStorage.getItem('notificationSettings')
+    const saved = localStorage.getItem('notificationSettings:' + actor)
     if (saved) {
       return { ...DEFAULT_NOTIFICATION_SETTINGS, ...JSON.parse(saved) }
     }
   } catch (error) {
-    console.error('Error loading notification settings:', error)
+    console.error('Error loading notification settings')
   }
   return DEFAULT_NOTIFICATION_SETTINGS
 }
@@ -334,11 +334,11 @@ export function loadNotificationSettings() {
 /**
  * Save notification settings to localStorage
  */
-export function saveNotificationSettings(settings) {
+export function saveNotificationSettings(settings, actor) {
   try {
-    localStorage.setItem('notificationSettings', JSON.stringify(settings))
+    localStorage.setItem('notificationSettings:' + actor, JSON.stringify(settings))
   } catch (error) {
-    console.error('Error saving notification settings:', error)
+    console.error('Error saving notification settings')
   }
 }
 

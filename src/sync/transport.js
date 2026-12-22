@@ -31,10 +31,10 @@ export function createTransport({ actor, getSession, url, apiKey, fetcher = fetc
     }
   }
 
-  async function list(table, order, signal) {
+  async function list(table, order, signal, filter = '') {
     const rows = []
     while (true) {
-      const result = await request(table + '?select=*&order=' + order + '&limit=500&offset=' + rows.length, signal)
+      const result = await request(table + '?select=*&order=' + order + '&limit=500&offset=' + rows.length + filter, signal)
       check(!result.failure && Array.isArray(result.data), result.failure || 'invalid')
       const total = result.range?.split('/')[1]
       check(/^\d+$/.test(total), 'unavailable')
@@ -46,7 +46,11 @@ export function createTransport({ actor, getSession, url, apiKey, fetcher = fetc
 
   return {
     async snapshot(signal) {
-      const profiles = await list('babies', 'created_at.asc,id.asc', signal)
+      const memberships = await list('caregivers', 'baby_id.asc', signal,
+        '&user_id=eq.' + encodeURIComponent(actor) + '&status=eq.active')
+      const shared = new Set(memberships.filter(m => m.user_id === actor && m.status === 'active').map(m => m.baby_id))
+      const profiles = (await list('babies', 'created_at.asc,id.asc', signal))
+        .filter(row => row.user_id === actor || shared.has(row.id))
       const activities = profiles.length ? await list('activities', 'date.desc,id.asc', signal) : []
       return fromServer(profiles, activities)
     },

@@ -69,7 +69,7 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate, bab
 
         setShowUploadModal(false)
       } catch (error) {
-        console.error('Error uploading photo:', error)
+        console.error('Error uploading photo')
         alert('Failed to upload photo. Please try again.')
       } finally {
         setUploading(false)

@@ -337,7 +337,7 @@ const ActivityForm = forwardRef(function ActivityForm({
         const uploadResult = await uploadPhotoToStorage(user.id, babyId, file)
 
         if (!uploadResult.success) {
-          console.error('Upload failed:', uploadResult.error)
+          console.error('Upload failed')
           alert(`Failed to upload ${file.name}: ${uploadResult.error}`)
           continue
         }
@@ -366,7 +366,7 @@ const ActivityForm = forwardRef(function ActivityForm({
       setPhotoCaption('')
 
     } catch (error) {
-      console.error('Error uploading photo:', error)
+      console.error('Error uploading photo')
       alert('Failed to upload photo. Please try again.')
     } finally {
       setUploadingPhoto(false)
@@ -514,7 +514,7 @@ const ActivityForm = forwardRef(function ActivityForm({
     }
 
     // Send activity to parent component
-    onAddActivity(activity)
+    if (onAddActivity(activity) === false) return
 
     // Reset form fields
     setAmount('')

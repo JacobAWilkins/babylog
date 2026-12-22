@@ -4,8 +4,8 @@ import { SUBSCRIPTION_TIERS, FEATURE_LIMITS } from '../constants/subscription'
  * Get subscription tier from localStorage
  */
 export const getSubscriptionTier = () => {
-  const saved = localStorage.getItem('subscriptionTier')
-  return saved || SUBSCRIPTION_TIERS.FREE
+  try { return localStorage.getItem('subscriptionTier') || SUBSCRIPTION_TIERS.FREE }
+  catch { return SUBSCRIPTION_TIERS.FREE }
 }
 
 /**

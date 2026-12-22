@@ -5,7 +5,7 @@
  * - Global state for all activities, settings, and UI state
  * - Page navigation (home vs analytics)
  * - Theme and unit preferences
- * - LocalStorage persistence for all user data
+ * - Actor-scoped IndexedDB persistence
  * - Setup mode for first-time users
  * 
  * The app follows a React hooks pattern with centralized state management.
@@ -49,29 +49,11 @@ import { getSubscriptionTier, isPremium, canAddBaby, canAddPhoto, getFeatureLimi
 import SyncStatus from './components/SyncStatus'
 import CaregiverManagement from './components/CaregiverManagement'
 import { getCurrentCaregiver } from './utils/caregiverUtils'
-import { initializeStorageBucket } from './utils/storageService'
-import {
-  SYNC_STATUS,
-  initializeSync,
-  subscribeToActivities,
-  subscribeToBabies,
-  fullSync,
-  unsubscribe,
-  startAutoSync,
-  fetchActivitiesFromCloud,
-  fetchBabiesFromCloud,
-  syncActivitiesToCloud,
-  syncBabiesToCloud,
-  deleteActivityFromCloud,
-  deleteAllActivitiesForBaby
-} from './utils/cloudSync'
-import {
-  fetchBabiesWithCaregiverAccess,
-  fetchActivitiesWithCaregiverAccess
-} from './utils/caregiverAccess'
+import { startSync } from './utils/cloudSync'
+import { clearAllCachedImages } from './utils/imageCache'
 
 // Utility function to generate unique IDs
-const generateId = () => `baby_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+const generateId = () => crypto.randomUUID()
 
 // Helper function to ensure babies are always sorted by creation date
 const sortBabiesByCreation = (babiesArray) => {
@@ -82,64 +64,103 @@ const sortBabiesByCreation = (babiesArray) => {
   })
 }
 
+// Optional preferences cannot be allowed to interrupt a ledger commit.
+function readPreference(key) {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+function savePreference(key, value) {
+  try { localStorage.setItem(key, value) } catch { /* keep the in-memory preference */ }
+}
+
 function App() {
-  // ============================================
-  // STATE MANAGEMENT
-  // ============================================
+  const [session, setSession] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const engine = useRef(null)
 
-  // Multi-baby support
-  const [babies, setBabies] = useState(() => {
-    const saved = localStorage.getItem('babies')
-    if (saved) {
-      const parsedBabies = JSON.parse(saved)
-      // Migration: Add pinnedActivities to babies that don't have it
-      // Also migrate 'weight' to 'growth' if present
-      const migratedBabies = parsedBabies.map(baby => {
-        const pinnedActivities = baby.pinnedActivities || ['feeding', 'diaper', 'pumping', 'sleep']
-        const migratedPinned = pinnedActivities.map(activity =>
-          activity === 'weight' ? 'growth' : activity
-        )
-        // Ensure healthData structure is complete and remove old separate medications array
-        const healthData = baby.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] }
-        const milestoneData = baby.milestoneData || { completed: {}, notes: {}, customMilestones: [] }
-        return {
-          ...baby,
-          pinnedActivities: migratedPinned,
-          healthData,
-          milestoneData,
-          medications: undefined // Remove old separate medications array
-        }
-      })
-      return sortBabiesByCreation(migratedBabies)
+  useEffect(() => {
+    if (!supabase) return
+    let actor
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (actor !== next?.user?.id) {
+        engine.current?.stop()
+        engine.current = null
+        clearAllCachedImages()
+        actor = next?.user?.id
+      } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+        void engine.current?.retry(true)
+      }
+      setSession(next)
+      setAuthLoading(false)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (!supabase) {
+    return (
+      <div className="app">
+        <div className="auth-container">
+          <div className="auth-card">
+            <h1>BabyLog</h1>
+            <p className="auth-subtitle">Supabase is not configured.</p>
+            <div className="auth-note">
+              Add <strong>VITE_SUPABASE_URL</strong> and <strong>VITE_SUPABASE_ANON_KEY</strong> to your .env file.
+            </div>
+          </div>
+        </div>
+        <VercelAnalytics />
+      </div>
+    )
+  }
+
+  if (authLoading) {
+    return (
+      <div className="app">
+        <div className="auth-container">
+          <div className="auth-card">
+            <h1>BabyLog</h1>
+            <p className="auth-subtitle">Loading...</p>
+          </div>
+        </div>
+        <VercelAnalytics />
+      </div>
+    )
+  }
+
+  if (!session) {
+    return (
+      <>
+        <Auth />
+        <VercelAnalytics />
+      </>
+    )
+  }
+
+  return <Account key={session.user.id} session={session} engine={engine} />
+}
+
+function Account({ session, engine }) {
+  const actor = session.user.id
+  const accountSync = useRef(null)
+  const [state, setState] = useState({ ready: false, online: navigator.onLine, queue: [], babies: [], busy: true })
+  useEffect(() => {
+    const sync = startSync(actor, setState)
+    accountSync.current = sync
+    engine.current = sync
+    return () => {
+      accountSync.current = null
+      sync.stop()
     }
-    // Migration: Check for legacy single-baby data
-    const legacyName = localStorage.getItem('babyName')
-    const legacyBirthDate = localStorage.getItem('babyBirthDate')
-    const legacyActivities = localStorage.getItem('babyActivities')
-    const legacyHealth = localStorage.getItem('babyHealth')
-    const legacyImage = localStorage.getItem('babyImage')
+  }, [actor, engine])
 
-    if (legacyName) {
-      // Migrate legacy data to new multi-baby structure
-      const babyId = generateId()
-      return [{
-        id: babyId,
-        name: legacyName,
-        birthDate: legacyBirthDate || '',
-        photoUrl: legacyImage || '',
-        activities: legacyActivities ? JSON.parse(legacyActivities) : [],
-        healthData: legacyHealth ? JSON.parse(legacyHealth) : { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
-        milestoneData: { completed: {}, notes: {}, customMilestones: [] },
-        pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
-      }]
+  const { babies } = state
+  const setBabies = next => accountSync.current?.save(state.revision, next)
+  const [chosen, setActiveBabyId] = useState(() => readPreference('activeBaby:' + actor))
+  const activeBabyId = babies.some(b => b.id === chosen) ? chosen : babies[0]?.id
+  useEffect(() => {
+    if (activeBabyId) {
+      savePreference('activeBaby:' + actor, activeBabyId)
     }
-    return []
-  })
-
-  const [activeBabyId, setActiveBabyId] = useState(() => {
-    const saved = localStorage.getItem('activeBabyId')
-    return saved || null
-  })
+  }, [actor, activeBabyId])
 
   // Get active baby and its data
   const activeBaby = babies.find(b => b.id === activeBabyId) || babies[0]
@@ -153,10 +174,6 @@ function App() {
   const [showForm, setShowForm] = useState(false)  // Toggle for activity form visibility
   const [preSelectedActivityType, setPreSelectedActivityType] = useState(null)  // Pre-selected activity type when clicking stat cards
   const [showAddBabyModal, setShowAddBabyModal] = useState(false)  // Add baby modal visibility
-  const [isSetupMode, setIsSetupMode] = useState(() => {
-    return babies.length === 0  // Setup mode if no babies exist
-  })  // First-time user setup screen
-
   // UI state
   const [currentPage, setCurrentPage] = useState('home')  // Current page: 'home' or 'analytics'
   const [showSettings, setShowSettings] = useState(false)  // Settings modal visibility
@@ -165,7 +182,8 @@ function App() {
   const [showPremiumModal, setShowPremiumModal] = useState(false)  // Premium upgrade modal visibility
   const [showCaregiverManagement, setShowCaregiverManagement] = useState(false)  // Caregiver management modal
   const [theme, setTheme] = useState('light')  // Theme preference: 'light', 'dark', 'pastel', 'ocean'
-  const [editingActivity, setEditingActivity] = useState(null)  // Activity being edited
+  const [editingActivity, setEditingActivity] = useState(null)
+  const editingRevision = useRef(null)  // Activity being edited
 
   // Caregiver state
   const [currentCaregiver, setCurrentCaregiver] = useState(null)  // Current caregiver info
@@ -181,18 +199,6 @@ function App() {
   const [collagePhotos, setCollagePhotos] = useState([])  // Photos for collage
   const [collageMonth, setCollageMonth] = useState('')  // Month for collage
 
-  // Auth state
-  const [session, setSession] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
-  const [dataLoaded, setDataLoaded] = useState(false)
-
-  // Cloud sync state
-  const [syncStatus, setSyncStatus] = useState(SYNC_STATUS.SYNCED)
-  const [activitiesSubscription, setActivitiesSubscription] = useState(null)
-  const [babiesSubscription, setBabiesSubscription] = useState(null)
-  const lastLocalChangeRef = useRef(Date.now())
-  const isSyncingRef = useRef(false)
-
   // Unit preferences
   const [volumeUnit, setVolumeUnit] = useState('oz')  // Volume unit: 'ml' or 'oz'
   const [temperatureUnit, setTemperatureUnit] = useState('F')  // Temperature unit: 'F' or 'C'
@@ -204,24 +210,17 @@ function App() {
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
-  const saveTimeoutRef = useRef(null)
 
   // ============================================
   // INITIALIZATION - Load from localStorage
   // ============================================
 
   useEffect(() => {
-    const savedVolumeUnit = localStorage.getItem('volumeUnit')
-    const savedTheme = localStorage.getItem('theme')
-    const savedTemperatureUnit = localStorage.getItem('temperatureUnit')
-    const savedWeightUnit = localStorage.getItem('weightUnit')
-    const savedNotifications = localStorage.getItem('enableNotifications')
-
-    // Log storage status for debugging
-    console.log('Loading from localStorage:', {
-      babyName: localStorage.getItem('babyName') || 'not set',
-      theme: savedTheme || 'default'
-    })
+    const savedVolumeUnit = readPreference('volumeUnit')
+    const savedTheme = readPreference('theme')
+    const savedTemperatureUnit = readPreference('temperatureUnit')
+    const savedWeightUnit = readPreference('weightUnit')
+    const savedNotifications = readPreference('enableNotifications:' + actor)
 
     // Restore unit preferences
     if (savedVolumeUnit) {
@@ -244,428 +243,55 @@ function App() {
     }
 
     if (savedNotifications) {
-      setEnableNotifications(JSON.parse(savedNotifications))
+      setEnableNotifications(savedNotifications === 'true')
     }
 
     // Load notification settings
-    const loadedSettings = loadNotificationSettings()
+    const loadedSettings = loadNotificationSettings(actor)
     setNotificationSettings(loadedSettings)
-  }, [])
+  }, [actor])
 
   // ============================================
-  // AUTH INITIALIZATION
-  // ============================================
-
-  useEffect(() => {
-    if (!supabase) {
-      setAuthLoading(false)
-      return
-    }
-
-    let isMounted = true
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!isMounted) return
-      setSession(data.session || null)
-      setAuthLoading(false)
-    })
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession || null)
-    })
-
-    // Initialize storage bucket on mount
-    initializeStorageBucket().then((result) => {
-      if (!result.success) {
-        console.warn('Failed to initialize storage bucket:', result.error)
-      }
-    })
-
-    return () => {
-      isMounted = false
-      authListener.subscription.unsubscribe()
-    }
-  }, [])
-
-  // ============================================
-  // LOAD USER DATA FROM SUPABASE
-  // ============================================
-
-  useEffect(() => {
-    const loadUserData = async () => {
-      if (!supabase || !session?.user?.id) return
-
-      setDataLoaded(false)
-      setSyncStatus(SYNC_STATUS.SYNCING)
-
-      try {
-        // Try loading from new tables with caregiver access
-        const babiesResult = await fetchBabiesWithCaregiverAccess(session.user.id)
-
-        if (babiesResult.success && babiesResult.data?.length > 0) {
-          // Load from new tables
-          const cloudBabies = babiesResult.data
-          const babyIds = cloudBabies.map(b => b.id)
-
-          // Fetch activities for all accessible babies
-          const activitiesResult = await fetchActivitiesWithCaregiverAccess(session.user.id, babyIds)
-          const cloudActivities = activitiesResult.data || []
-
-          // Group activities by baby_id
-          const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
-            if (!acc[activity.baby_id]) acc[activity.baby_id] = []
-            acc[activity.baby_id].push(activity)
-            return acc
-          }, {})
-
-          // Merge activities into babies
-          const babiesWithActivities = cloudBabies.map(baby => ({
-            id: baby.id,
-            name: baby.name,
-            birthDate: baby.birth_date || '',
-            gender: baby.gender || '',
-            photoUrl: baby.photo_url || '',
-            pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
-            healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
-            milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
-            activities: activitiesByBaby[baby.id] || []
-          }))
-
-          setBabies(sortBabiesByCreation(babiesWithActivities))
-          setActiveBabyId(babiesWithActivities[0]?.id || null)
-          setSyncStatus(SYNC_STATUS.SYNCED)
-        } else {
-          // Fallback: Try migrating from old user_data table
-          const { data, error } = await supabase
-            .from('user_data')
-            .select('data')
-            .eq('user_id', session.user.id)
-            .maybeSingle()
-
-          if (!error && data?.data) {
-            const saved = data.data
-            let migratedBabies = []
-
-            // Migrate from old structure
-            if (saved.babies && Array.isArray(saved.babies)) {
-              migratedBabies = saved.babies
-            } else if (saved.babyName) {
-              // Legacy single-baby data
-              const babyId = generateId()
-              migratedBabies = [{
-                id: babyId,
-                name: saved.babyName,
-                birthDate: saved.babyBirthDate || '',
-                photoUrl: saved.babyImage || '',
-                activities: saved.activities || [],
-                healthData: saved.healthData || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
-                milestoneData: { completed: {}, notes: {}, customMilestones: [] },
-                pinnedActivities: ['feeding', 'diaper', 'pumping', 'sleep']
-              }]
-            }
-
-            if (migratedBabies.length > 0) {
-              setBabies(sortBabiesByCreation(migratedBabies))
-              setActiveBabyId(saved.activeBabyId || migratedBabies[0]?.id || null)
-
-              // Migrate data to new tables
-              console.log('Migrating data to new table structure...')
-              await syncBabiesToCloud(session.user.id, migratedBabies)
-              const allActivities = migratedBabies.flatMap(baby =>
-                (baby.activities || []).map(activity => ({
-                  ...activity,
-                  baby_id: baby.id
-                }))
-              )
-              if (allActivities.length > 0) {
-                await syncActivitiesToCloud(session.user.id, allActivities)
-              }
-              console.log('Migration complete!')
-            }
-
-            setTheme(saved.theme || 'light')
-            setVolumeUnit(saved.volumeUnit || 'oz')
-            setTemperatureUnit(saved.temperatureUnit || 'F')
-            setWeightUnit(saved.weightUnit || 'lbs')
-            setEnableNotifications(Boolean(saved.enableNotifications))
-            setIsSetupMode(migratedBabies.length === 0)
-            setSyncStatus(SYNC_STATUS.SYNCED)
-          } else {
-            // No data found anywhere - new user
-            setSyncStatus(SYNC_STATUS.SYNCED)
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load user data:', error)
-        setSyncStatus(SYNC_STATUS.ERROR)
-      }
-
-      setDataLoaded(true)
-    }
-
-    loadUserData()
-  }, [session?.user?.id])
-
-  // ============================================
-  // SAVE USER DATA TO SUPABASE (NEW TABLES)
-  // ============================================
-
-  useEffect(() => {
-    if (!supabase || !session?.user?.id || !dataLoaded) return
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current)
-    }
-
-    saveTimeoutRef.current = setTimeout(async () => {
-      try {
-        isSyncingRef.current = true
-        lastLocalChangeRef.current = Date.now() // Update timestamp at start of sync
-        setSyncStatus(SYNC_STATUS.SYNCING)
-
-        // Sync babies to cloud
-        await syncBabiesToCloud(session.user.id, babies)
-
-        // Sync all activities to cloud
-        const allActivities = babies.flatMap(baby =>
-          (baby.activities || []).map(activity => ({
-            ...activity,
-            baby_id: baby.id
-          }))
-        )
-
-        console.log('Syncing activities to cloud:', allActivities.length, 'activities')
-        const syncResult = await syncActivitiesToCloud(session.user.id, allActivities)
-
-        if (!syncResult.success) {
-          console.error('Sync failed:', syncResult.error)
-          throw new Error(syncResult.error || 'Sync failed')
-        }
-
-        setSyncStatus(SYNC_STATUS.SYNCED)
-
-        // Keep the sync flag and timestamp protection for a bit longer
-        // to prevent refetching our own changes
-        setTimeout(() => {
-          isSyncingRef.current = false
-        }, 5000) // 5 second cooldown after sync
-
-        lastLocalChangeRef.current = Date.now() // Update timestamp at end of sync
-      } catch (error) {
-        console.error('Failed to sync data:', error)
-        setSyncStatus(SYNC_STATUS.ERROR)
-        isSyncingRef.current = false
-      }
-    }, 1000) // 1 second debounce
-
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
-      }
-    }
-  }, [
-    babies,
-    dataLoaded,
-    session?.user?.id,
-  ])
-
-  // ============================================
-  // PERSISTENCE - Save to localStorage on change
-  // ============================================
-
-  // Save babies array
-  useEffect(() => {
-    localStorage.setItem('babies', JSON.stringify(babies))
-  }, [babies])
-
-  // Save active baby ID
-  useEffect(() => {
-    if (activeBabyId) {
-      localStorage.setItem('activeBabyId', activeBabyId)
-    }
-  }, [activeBabyId])
-
   // Save volume unit preference
   useEffect(() => {
-    localStorage.setItem('volumeUnit', volumeUnit)
+    savePreference('volumeUnit', volumeUnit)
   }, [volumeUnit])
 
   // Save theme and apply CSS variables for styling
   useEffect(() => {
-    localStorage.setItem('theme', theme)
+    savePreference('theme', theme)
     applyTheme(theme)
   }, [theme])
 
   // ============================================
-  // CLOUD SYNC - Initialize sync on first load
-  // ============================================
-
   useEffect(() => {
-    if (!session?.user?.id || !dataLoaded) return
-
-    // Cloud sync already happens in loadUserData and real-time subscriptions
-    // This effect is kept for future manual sync features
-  }, [session?.user?.id, dataLoaded])
-
-  // ============================================
-  // CLOUD SYNC - Real-time subscriptions (only for external changes from caregivers)
-  // Optimized: Reduced data transfer by only fetching IDs, then querying for specific records
-  // ============================================
-
-  useEffect(() => {
-    if (!session?.user?.id || !dataLoaded) return
-
-    // Subscribe to activities changes
-    const activitySub = subscribeToActivities((notification) => {
-      // Ignore if we're currently syncing our own changes
-      if (isSyncingRef.current) {
-        console.log('Skipping refetch - currently syncing')
-        return
-      }
-
-      // Ignore events that happen within 6 seconds of our own local changes
-      const timeSinceLastChange = Date.now() - lastLocalChangeRef.current
-      if (timeSinceLastChange < 6000) {
-        console.log('Skipping refetch - recent local change', timeSinceLastChange, 'ms ago')
-        return // Skip refetch - this is likely our own change
-      }
-
-      // This is likely a change from another user (caregiver)
-      // Only refetch if it's a change we care about
-      console.log('External activity change detected:', notification.eventType, notification.id)
-
-      // Debounced refetch - only fetch data we don't already have
-      setTimeout(() => {
-        fetchBabiesWithCaregiverAccess(session.user.id).then(babiesResult => {
-          if (babiesResult.success) {
-            const babyIds = babiesResult.data.map(b => b.id)
-            fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(result => {
-              if (result.success && result.data) {
-                const activitiesByBaby = result.data.reduce((acc, activity) => {
-                  if (!acc[activity.baby_id]) acc[activity.baby_id] = []
-                  acc[activity.baby_id].push(activity)
-                  return acc
-                }, {})
-
-                setBabies(prevBabies =>
-                  prevBabies.map(baby => ({
-                    ...baby,
-                    activities: activitiesByBaby[baby.id] || []
-                  }))
-                )
-              }
-            })
-          }
-        })
-      }, 1000) // 1 second delay to batch multiple changes
-    })
-
-    setActivitiesSubscription(activitySub)
-
-    // Subscribe to babies changes
-    const babiesSub = subscribeToBabies((notification) => {
-      // Ignore if we're currently syncing our own changes
-      if (isSyncingRef.current) {
-        console.log('Skipping babies refetch - currently syncing')
-        return
-      }
-
-      // Ignore events that happen within 6 seconds of our own local changes
-      const timeSinceLastChange = Date.now() - lastLocalChangeRef.current
-      if (timeSinceLastChange < 6000) {
-        console.log('Skipping babies refetch - recent local change')
-        return // Skip refetch - this is likely our own change
-      }
-
-      // This is likely a change from another user (caregiver)
-      console.log('External baby change detected:', notification.eventType, notification.id)
-
-      setTimeout(() => {
-        fetchBabiesWithCaregiverAccess(session.user.id).then(result => {
-          if (result.success && result.data) {
-            const babyIds = result.data.map(b => b.id)
-            fetchActivitiesWithCaregiverAccess(session.user.id, babyIds).then(actResult => {
-              const cloudActivities = actResult.data || []
-              const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
-                if (!acc[activity.baby_id]) acc[activity.baby_id] = []
-                acc[activity.baby_id].push(activity)
-                return acc
-              }, {})
-
-              const babiesWithActivities = result.data.map(baby => ({
-                id: baby.id,
-                name: baby.name,
-                birthDate: baby.birth_date || '',
-                gender: baby.gender || '',
-                photoUrl: baby.photo_url || '',
-                pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
-                healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
-                milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
-                activities: activitiesByBaby[baby.id] || [],
-                created_at: baby.created_at,
-                updated_at: baby.updated_at
-              }))
-
-              setBabies(sortBabiesByCreation(babiesWithActivities))
-            })
-          }
-        })
-      }, 1000) // 1 second delay to batch multiple changes
-    })
-
-    setBabiesSubscription(babiesSub)
-
-    return () => {
-      if (activitySub) unsubscribe(activitySub)
-      if (babiesSub) unsubscribe(babiesSub)
+    let current = true
+    setCurrentCaregiver(null)
+    if (activeBabyId) {
+      getCurrentCaregiver(actor, activeBabyId).then(caregiver => {
+        if (current) setCurrentCaregiver(caregiver)
+      }).catch(() => {})
     }
-  }, [session?.user?.id, dataLoaded])
-
-  // Track local changes to ignore our own real-time events
-  useEffect(() => {
-    // Update timestamp whenever babies state changes (indicates local change)
-    lastLocalChangeRef.current = Date.now()
-  }, [babies])
-  // ============================================
-  // LOAD CURRENT CAREGIVER INFO
-  // ============================================
-
-  useEffect(() => {
-    const loadCaregiver = async () => {
-      if (!session?.user?.id || !activeBabyId) {
-        setCurrentCaregiver(null)
-        return
-      }
-
-      try {
-        const caregiver = await getCurrentCaregiver(session.user.id, activeBabyId)
-        setCurrentCaregiver(caregiver)
-      } catch (error) {
-        console.error('Error loading caregiver info:', error)
-        setCurrentCaregiver(null)
-      }
-    }
-
-    loadCaregiver()
-  }, [session?.user?.id, activeBabyId])
+    return () => { current = false }
+  }, [actor, activeBabyId])
 
   // Save temperature unit preference
   useEffect(() => {
-    localStorage.setItem('temperatureUnit', temperatureUnit)
+    savePreference('temperatureUnit', temperatureUnit)
   }, [temperatureUnit])
 
   useEffect(() => {
-    localStorage.setItem('weightUnit', weightUnit)
+    savePreference('weightUnit', weightUnit)
   }, [weightUnit])
 
   useEffect(() => {
-    localStorage.setItem('enableNotifications', JSON.stringify(enableNotifications))
-  }, [enableNotifications])
+    savePreference('enableNotifications:' + actor, JSON.stringify(enableNotifications))
+  }, [enableNotifications, actor])
 
   // Save notification settings
   useEffect(() => {
-    saveNotificationSettings(notificationSettings)
-  }, [notificationSettings])
+    saveNotificationSettings(notificationSettings, actor)
+  }, [notificationSettings, actor])
 
   useReminders(enableNotifications, notificationSettings, activeBaby)
 
@@ -758,62 +384,6 @@ function App() {
   // ============================================
 
   /**
-   * Manual cloud sync trigger
-   */
-  const handleManualSync = async () => {
-    if (!session?.user?.id) return
-
-    try {
-      setSyncStatus(SYNC_STATUS.SYNCING)
-
-      // Sync babies
-      await syncBabiesToCloud(session.user.id, babies)
-
-      // Sync all activities
-      const allActivities = babies.flatMap(baby =>
-        (baby.activities || []).map(activity => ({
-          ...activity,
-          baby_id: baby.id
-        }))
-      )
-      await syncActivitiesToCloud(session.user.id, allActivities)
-
-      // Reload from cloud to get latest
-      const babiesResult = await fetchBabiesWithCaregiverAccess(session.user.id)
-
-      if (babiesResult.success) {
-        const babyIds = babiesResult.data.map(b => b.id)
-        const activitiesResult = await fetchActivitiesWithCaregiverAccess(session.user.id, babyIds)
-        const cloudActivities = activitiesResult.data || []
-        const activitiesByBaby = cloudActivities.reduce((acc, activity) => {
-          if (!acc[activity.baby_id]) acc[activity.baby_id] = []
-          acc[activity.baby_id].push(activity)
-          return acc
-        }, {})
-
-        const babiesWithActivities = babiesResult.data.map(baby => ({
-          id: baby.id,
-          name: baby.name,
-          birthDate: baby.birth_date || '',
-          gender: baby.gender || '',
-          photoUrl: baby.photo_url || '',
-          pinnedActivities: baby.pinned_activities || ['feeding', 'diaper', 'pumping', 'sleep'],
-          healthData: baby.health_data || { medications: [], allergies: [], conditions: [], symptoms: [], vaccines: [] },
-          milestoneData: baby.milestone_data || { completed: {}, notes: {}, customMilestones: [] },
-          activities: activitiesByBaby[baby.id] || []
-        }))
-
-        setBabies(babiesWithActivities)
-      }
-
-      setSyncStatus(SYNC_STATUS.SYNCED)
-    } catch (error) {
-      console.error('Manual sync failed:', error)
-      setSyncStatus(SYNC_STATUS.ERROR)
-    }
-  }
-
-  /**
    * Navigate to previous day
    */
   const handlePreviousDay = () => {
@@ -841,6 +411,10 @@ function App() {
 
     // If editing, update existing activity
     if (editingActivity) {
+      if (editingRevision.current !== state.revision) {
+        alert('Records changed while editing. Reopen the activity before saving.')
+        return false
+      }
       setBabies(babies.map(baby =>
         baby.id === activeBabyId
           ? {
@@ -862,7 +436,7 @@ function App() {
     } else {
       // Add new activity
       const newActivity = {
-        id: Date.now(),  // Unique ID based on current timestamp
+        id: generateId(),
         ...activity,
         date: activity.date || selectedDate,
         timestamp: new Date().toISOString(),
@@ -891,6 +465,7 @@ function App() {
    * @param {Object} activity - Activity to edit
    */
   const handleEditActivity = (activity) => {
+    editingRevision.current = state.revision
     setEditingActivity(activity)
     setPreSelectedActivityType(activity.type)
     setShowForm(true)
@@ -902,11 +477,6 @@ function App() {
    */
   const handleDeleteActivity = async (id) => {
     if (!activeBaby) return
-
-    // Delete from cloud first
-    if (session?.user?.id) {
-      await deleteActivityFromCloud(id)
-    }
 
     // Update local state
     setBabies(babies.map(baby =>
@@ -958,7 +528,6 @@ function App() {
 
     setBabies([newBaby])
     setActiveBabyId(babyId)
-    setIsSetupMode(false)
   }
 
   /**
@@ -1006,6 +575,8 @@ function App() {
    * @param {string} babyId - ID of baby to switch to
    */
   const handleSelectBaby = (babyId) => {
+    setEditingActivity(null)
+    setShowForm(false)
     setActiveBabyId(babyId)
   }
 
@@ -1058,47 +629,6 @@ function App() {
 
     if (!confirm(confirmMessage)) return
 
-    // Delete from cloud if user is logged in
-    if (session?.user?.id) {
-      try {
-        // Delete all caregiver relationships for this baby
-        const { error: caregiversError } = await supabase
-          .from('caregivers')
-          .delete()
-          .eq('baby_id', babyId)
-
-        if (caregiversError) {
-          console.error('Error deleting caregiver relationships:', caregiversError)
-        }
-
-        // Delete all activities for this baby
-        const { error: activitiesError } = await supabase
-          .from('activities')
-          .delete()
-          .eq('baby_id', babyId)
-
-        if (activitiesError) {
-          console.error('Error deleting activities:', activitiesError)
-        }
-
-        // Delete the baby
-        const { error: babyError } = await supabase
-          .from('babies')
-          .delete()
-          .eq('id', babyId)
-
-        if (babyError) {
-          console.error('Error deleting baby:', babyError)
-          alert('Failed to delete baby from cloud. Please try again.')
-          return
-        }
-      } catch (error) {
-        console.error('Error during deletion:', error)
-        alert('Failed to delete baby. Please try again.')
-        return
-      }
-    }
-
     // Remove from local state
     const updatedBabies = babies.filter(b => b.id !== babyId)
     setBabies(sortBabiesByCreation(updatedBabies))
@@ -1110,7 +640,6 @@ function App() {
       } else {
         // No babies left - enter setup mode
         setActiveBabyId(null)
-        setIsSetupMode(true)
       }
     }
   }
@@ -1151,57 +680,48 @@ function App() {
 
   const handleSignOut = async () => {
     if (!supabase) return
-    await supabase.auth.signOut()
+    if (state.unsaved && !confirm('Unsaved changes will be lost. Sign out anyway?')) return
+    accountSync.current?.stop()
+    const { error } = await supabase.auth.signOut()
+    if (error) window.location.reload()
   }
 
   // ============================================
   // CONDITIONAL RENDERING
-  // ============================================
-
-  if (!supabase) {
-    return (
-      <div className="app">
-        <div className="auth-container">
-          <div className="auth-card">
-            <h1>BabyLog</h1>
-            <p className="auth-subtitle">Supabase is not configured.</p>
-            <div className="auth-note">
-              Add <strong>VITE_SUPABASE_URL</strong> and <strong>VITE_SUPABASE_ANON_KEY</strong> to your .env file.
-            </div>
-          </div>
+  const status = <SyncStatus state={state}
+    onManualSync={() => accountSync.current?.retry()}
+    onReconcile={op => accountSync.current?.reconcile(op, state.revision)}
+    onDiscard={() => accountSync.current?.discardDraft()} />
+  if (state.unsaved && state.localError) return (
+    <div className="app">
+      {status}
+      <div className="auth-container">
+        <div className="auth-card">
+          <h1>Unsaved change</h1>
+          <p>This edit is only in this tab. Retry before closing, or download a private copy.</p>
+          <button onClick={handleSignOut}>Sign out</button>
         </div>
-        <VercelAnalytics />
       </div>
-    )
-  }
-
-  if (authLoading) {
-    return (
-      <div className="app">
-        <div className="auth-container">
-          <div className="auth-card">
-            <h1>BabyLog</h1>
-            <p className="auth-subtitle">Loading...</p>
-          </div>
+    </div>
+  )
+  if (!state.ready) return (
+    <div className="app">
+      {status}
+      <div className="auth-container">
+        <div className="auth-card">
+          <h1>BabyLog</h1>
+          <p>{state.online ? 'Waiting for account data.' : 'No offline data for this account. Reconnect to load.'}</p>
+          <button onClick={handleSignOut}>Sign out</button>
         </div>
-        <VercelAnalytics />
       </div>
-    )
-  }
-
-  if (!session) {
-    return (
-      <>
-        <Auth />
-        <VercelAnalytics />
-      </>
-    )
-  }
+    </div>
+  )
 
   // Show setup screen if first time user (no baby name set)
-  if (isSetupMode) {
+  if (!babies.length) {
     return (
       <div className="app">
+        {status}
         <div className="setup-container">
           <div className="setup-card">
             <h1>BabyLog</h1>
@@ -1316,11 +836,9 @@ function App() {
           activities={activities}
           onPhotoClick={(photo, allPhotos) => {
             // Handle photo click - could open PhotoGallery modal
-            console.log('Photo clicked:', photo)
           }}
           onGenerateCollage={(photos) => {
             // Handle collage generation
-            console.log('Generate collage with photos:', photos)
           }}
         />
       </div>
@@ -1574,7 +1092,6 @@ function App() {
                           : baby
                       )
                       setBabies(updatedBabies)
-                      localStorage.setItem('babies', JSON.stringify(updatedBabies))
                     }}
                     onCustomize={() => setShowDashboardCustomizer(true)}
                     onOpenReport={() => setShowReport(true)}
@@ -1641,7 +1158,7 @@ function App() {
   }
 
   return (
-    <div className="app app-with-nav">
+    <div className="app app-with-nav" inert={state.saving ? '' : undefined}>
       <Navigation
         currentPage={currentPage}
         onNavigate={setCurrentPage}
@@ -1650,18 +1167,18 @@ function App() {
         onUpgrade={() => setShowPremiumModal(true)}
       />
 
-      {isUserPremium && session?.user?.id && (
-        <SyncStatus
-          status={syncStatus}
-          onManualSync={handleManualSync}
-        />
-      )}
+      {status}
 
       <div className="app-content">
         {renderCurrentPage()}
       </div>
 
       <SettingsModal
+        activities={activities}
+        onImport={data => setBabies(babies.map(baby => baby.id !== activeBabyId ? baby : {
+          ...baby, name: data.babyName || baby.name, birthDate: data.babyBirthDate || baby.birthDate,
+          activities: data.activities,
+        }))}
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
         babyName={babyName}
@@ -1708,11 +1225,6 @@ function App() {
           ))
         }}
         onClearAllActivities={() => {
-          // Delete from database first
-          if (session?.user?.id) {
-            deleteAllActivitiesForBaby(activeBabyId)
-          }
-          // Then clear from local state
           setBabies(babies.map(baby =>
             baby.id === activeBabyId
               ? { ...baby, activities: [] }

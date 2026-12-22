@@ -30,7 +30,10 @@ function activityRow(activity) {
     && Number.isFinite(Date.parse(date)) && typeof time === 'string' && time.length > 0)
   check(photos == null || Array.isArray(photos))
   const data = Object.fromEntries(Object.entries(activity).filter(([name]) => !columns.has(name)))
-  return { type, date, time, duration: duration ?? null, amount: amount ?? null,
+  // Medication amounts may include units, unlike the numeric DB column.
+  const textAmount = type === 'medication' && typeof amount === 'string'
+  if (textAmount) data.medicationAmount = amount
+  return { type, date, time, duration: duration ?? null, amount: textAmount ? null : amount ?? null,
     notes: notes ?? null, photos: photos ?? [], logged_by: loggedBy ?? null,
     logged_at: loggedAt ?? null, data }
 }
@@ -84,7 +87,7 @@ export function fromServer(profiles, activities) {
       activities: activities.filter(a => a.baby_id === row.id).map(a => {
         versions[keyOf('activities', a.id)] = a.updated_at
         return { ...a.data, id: a.id, type: a.type, date: a.date, time: a.time,
-          duration: a.duration, amount: a.amount, notes: a.notes, photos: a.photos ?? [],
+          duration: a.duration, amount: a.type === 'medication' ? a.data?.medicationAmount ?? a.amount : a.amount, notes: a.notes, photos: a.photos ?? [],
           loggedBy: a.logged_by, loggedAt: a.logged_at, timestamp: a.data?.timestamp || a.created_at }
       })
     }

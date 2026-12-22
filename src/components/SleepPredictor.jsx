@@ -11,7 +11,6 @@ import {
 import { showNotification } from '../utils/notifications'
 
 function SleepPredictor({ selectedBaby, activities, notificationSettings, onUpdateNotifications }) {
-  console.log('SleepPredictor render - selectedBaby:', selectedBaby, 'activities:', activities?.length)
 
   const [prediction, setPrediction] = useState(null)
   const [patterns, setPatterns] = useState(null)
@@ -53,7 +52,7 @@ function SleepPredictor({ selectedBaby, activities, notificationSettings, onUpda
         })
       }
     } catch (error) {
-      console.error('Error updating sleep predictions:', error)
+      console.error('Error updating sleep predictions')
       setPrediction({ hasPrediction: false, message: 'Error loading predictions' })
       setIsLoading(false)
     }

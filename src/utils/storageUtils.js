@@ -3,8 +3,6 @@
  * Functions for localStorage management and data validation
  */
 
-import { syncActivitiesToCloud, syncBabiesToCloud, isOnline } from './cloudSync'
-
 // LocalStorage key constants
 export const STORAGE_KEYS = {
   BABIES: 'babyTrackerBabies',
@@ -29,7 +27,7 @@ export const getStorageItem = (key, defaultValue = null) => {
     const item = localStorage.getItem(key)
     return item ? JSON.parse(item) : defaultValue
   } catch (error) {
-    console.error(`Error reading from localStorage (${key}):`, error)
+    console.error('Local storage operation failed')
     return defaultValue
   }
 }
@@ -43,24 +41,12 @@ export const getStorageItem = (key, defaultValue = null) => {
  */
 export const setStorageItem = (key, value, options = {}) => {
   try {
+    if (options.sync) return false // Account records require the transactional ledger.
     localStorage.setItem(key, JSON.stringify(value))
-
-    // Auto-sync to cloud if enabled and premium
-    if (options.sync && options.userId && options.isPremium) {
-      if (key === STORAGE_KEYS.ACTIVITIES) {
-        syncActivitiesToCloud(options.userId, value).catch(err =>
-          console.error('Background sync failed:', err)
-        )
-      } else if (key === STORAGE_KEYS.BABIES) {
-        syncBabiesToCloud(options.userId, value).catch(err =>
-          console.error('Background sync failed:', err)
-        )
-      }
-    }
 
     return true
   } catch (error) {
-    console.error(`Error writing to localStorage (${key}):`, error)
+    console.error('Local storage operation failed')
     return false
   }
 }
@@ -75,7 +61,7 @@ export const removeStorageItem = (key) => {
     localStorage.removeItem(key)
     return true
   } catch (error) {
-    console.error(`Error removing from localStorage (${key}):`, error)
+    console.error('Local storage operation failed')
     return false
   }
 }
@@ -94,7 +80,7 @@ export const clearAllStorage = (keysToKeep = []) => {
     })
     return true
   } catch (error) {
-    console.error('Error clearing localStorage:', error)
+    console.error('Error clearing localStorage')
     return false
   }
 }

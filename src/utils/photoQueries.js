@@ -32,7 +32,7 @@ export const fetchPhotosForActivities = async (activityIds) => {
 
     return photosMap
   } catch (error) {
-    console.error('Error fetching photos:', error)
+    console.error('Error fetching photos')
     return {}
   }
 }
@@ -58,7 +58,7 @@ export const fetchPhotosForActivity = async (activityId) => {
 
     return data?.photos || []
   } catch (error) {
-    console.error('Error fetching photos:', error)
+    console.error('Error fetching photos')
     return []
   }
 }
@@ -106,7 +106,7 @@ export const fetchPhotoMetadataForBaby = async (babyId, startDate = null, endDat
         photos: activity.photos
       }))
   } catch (error) {
-    console.error('Error fetching photo metadata:', error)
+    console.error('Error fetching photo metadata')
     return []
   }
 }
@@ -137,7 +137,7 @@ export const countPhotosForBaby = async (babyId) => {
 
     return totalPhotos
   } catch (error) {
-    console.error('Error counting photos:', error)
+    console.error('Error counting photos')
     return 0
   }
 }

@@ -150,7 +150,7 @@ export const fetchActivitiesPaginated = async (userId, babyId = null, options = 
 
     return result
   } catch (error) {
-    console.error('Error fetching paginated activities:', error)
+    console.error('Error fetching paginated activities')
     return { activities: [], hasMore: false, total: 0, page, pageSize }
   }
 }
@@ -204,7 +204,7 @@ export const fetchRecentActivities = async (userId, babyId, limit = 100, include
       ...activity.data
     }))
   } catch (error) {
-    console.error('Error fetching recent activities:', error)
+    console.error('Error fetching recent activities')
     return []
   }
 }
@@ -277,7 +277,7 @@ export const fetchActivitiesByDateRange = async (userId, babyId, startDate, endD
 
     return activities
   } catch (error) {
-    console.error('Error fetching activities by date range:', error)
+    console.error('Error fetching activities by date range')
     return []
   }
 }
@@ -315,7 +315,7 @@ export const getActivityCounts = async (userId, babyId, startDate = null, endDat
 
     return counts
   } catch (error) {
-    console.error('Error getting activity counts:', error)
+    console.error('Error getting activity counts')
     return {}
   }
 }

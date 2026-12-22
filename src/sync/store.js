@@ -13,7 +13,7 @@ function validate(state, actor) {
   check(state.actor === actor && number(state.revision) && number(state.sequence)
     && Array.isArray(state.queue) && typeof state.loaded === 'boolean' && state.versions)
   records(state.babies)
-  const ids = new Set()
+  const ids = new Map()
   let last = 0
   for (const op of state.queue) {
     check(op.actor === actor && validId(op.opId) && !ids.has(op.opId)
@@ -28,9 +28,22 @@ function validate(state, actor) {
     check(op.type === 'delete' ? op.payload === null
       : op.payload && Object.keys(op.payload).length === allowed[op.table].length
         && Object.keys(op.payload).every(k => allowed[op.table].includes(k)))
-    if (op.type !== 'create') check(op.after ? ids.has(op.after) || versionValid(op.base) : versionValid(op.base))
+    if (op.type !== 'delete') {
+      const body = op.payload
+      if (op.table === 'babies') {
+        check(typeof body.name === 'string' && body.name.trim() && Array.isArray(body.pinned_activities))
+      } else {
+        check(typeof body.type === 'string' && body.type.trim() && typeof body.time === 'string'
+          && body.time && Number.isFinite(Date.parse(body.date)) && Array.isArray(body.photos)
+          && body.data && typeof body.data === 'object')
+      }
+    }
+    const key = keyOf(op.table, op.id)
+    if (op.type === 'create') check(!op.after && op.base === null)
+    else if (ids.has(op.after)) check(ids.get(op.after) === key && op.base === null)
+    else check(versionValid(op.base) && op.base === state.versions[key])
     last = op.seq
-    ids.add(op.opId)
+    ids.set(op.opId, key)
   }
 }
 
@@ -50,9 +63,14 @@ export async function quarantineLegacy(db, storage) {
   const raw = storage.getItem('baby_tracker_offline_queue')
   if (raw === null) return
   const tx = db.transaction('quarantine', 'readwrite')
-  const previous = await tx.store.getAll()
-  if (!previous.includes(raw)) await tx.store.add(raw, previous.length + 1)
-  await tx.done
+  try {
+    const previous = await tx.store.getAll()
+    if (!previous.includes(raw)) await tx.store.add(raw, previous.length + 1)
+    await tx.done
+  } catch (error) {
+    await tx.done.catch(() => {})
+    throw error
+  }
 }
 
 export function ledger(db, actor, { capacity = 5000, now = Date.now, uuid = () => crypto.randomUUID() } = {}) {
@@ -135,6 +153,28 @@ export function ledger(db, actor, { capacity = 5000, now = Date.now, uuid = () =
         delete op.claim
         delete op.until
       }
+    }),
+    // Explicit user resolution only. Keep the rejected chain in the same
+    // account transaction instead of reporting any of it as acknowledged.
+    acceptServer: (failed, revision, snapshot) => transact(state => {
+      const first = state.queue.find(op => op.babyId === failed.babyId)
+      check(state.revision === revision && first?.status === 'failed'
+        && first.opId === failed.opId && failed.actor === actor, 'stale')
+      const matches = op => op.babyId === failed.babyId
+      const local = state.babies.find(b => String(b.id) === failed.babyId)
+      const remote = snapshot.babies.find(b => String(b.id) === failed.babyId)
+      state.archived ??= []
+      state.archived.push({ local, operations: state.queue.filter(matches), at: now() })
+      state.queue = state.queue.filter(op => !matches(op))
+      state.babies = state.babies.filter(b => b !== local)
+      if (remote) {
+        state.babies.push(remote)
+        for (const key of records([remote]).keys()) {
+          check(versionValid(snapshot.versions[key]))
+          state.versions[key] = snapshot.versions[key]
+        }
+      }
+      state.revision++
     }),
     retry: (authOnly = false) => transact(state => {
       for (const op of heads(state.queue)) {

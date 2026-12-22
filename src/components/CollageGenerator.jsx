@@ -27,7 +27,7 @@ function CollageGenerator({ photos, selectedMonth, onClose, babyName = 'Baby' })
       setCollageImage(collage)
 
     } catch (err) {
-      console.error('Error generating collage:', err)
+      console.error('Error generating collage')
       setError('Failed to generate collage. Please try again.')
     } finally {
       setGenerating(false)

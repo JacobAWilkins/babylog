@@ -223,3 +223,58 @@ test('lost response after commit cannot overwrite a newer revision', async () =>
   }
   expect((await store.read()).queue[0].failure).toBe('conflict')
 })
+
+test('archiving a conflict is explicit, fenced by revision and preserves unrelated work', async () => {
+  await store.save(0, [baby(), baby('Other', 'two')])
+  const sent = await store.claim()
+  await store.settle(sent, { failure: 'conflict' })
+  const snapshot = fromServer([{ id: 'one', name: 'Remote', updated_at: later }], [])
+  await expect(store.acceptServer(sent, 0, snapshot)).rejects.toThrow('stale')
+  const state = await store.acceptServer(sent, 1, snapshot)
+  expect(state.archived[0].operations[0].opId).toBe(sent.opId)
+  expect(state.queue.map(op => op.id)).toEqual(['two'])
+  expect(state.babies.map(b => b.name)).toContain('Remote')
+})
+
+test('a stale remote read never replaces a pending local change or a newer refresh', async () => {
+  const old = fromServer([{ id: 'one', name: 'Old', updated_at: version }], [])
+  const newer = fromServer([{ id: 'one', name: 'New', updated_at: later }], [])
+  const current = await store.replace(0, newer)
+  expect(await store.replace(0, old)).toEqual(current)
+  const saved = await store.save(1, [baby('local')])
+  expect(await store.replace(2, old)).toEqual(saved)
+})
+
+test('duplicate insert is never converted into an upsert', async () => {
+  await store.save(0, [baby()])
+  const fetcher = jest.fn(async () => new Response(null, { status: 409 }))
+  await run(api(() => session, fetcher).send)
+  expect(fetcher.mock.calls[0][1].method).toBe('POST')
+  expect(fetcher.mock.calls[0][1].headers.Prefer).toBe('return=representation')
+  expect((await store.read()).queue[0].failure).toBe('conflict')
+})
+
+test('authenticated reads include only owned profiles and active shares', async () => {
+  const rows = {
+    caregivers: [{ user_id: 'alice', status: 'active', baby_id: 'shared' }],
+    babies: ['mine', 'shared', 'unrelated'].map(id => ({ id, name: id, updated_at: version,
+      user_id: id === 'mine' ? 'alice' : 'other' })),
+    activities: [],
+  }
+  const fetcher = async url => {
+    const data = rows[new URL(url).pathname.split('/').pop()]
+    return Response.json(data, { headers: { 'Content-Range': '*/' + data.length } })
+  }
+  const snapshot = await api(() => session, fetcher).snapshot()
+  expect(snapshot.babies.map(b => b.id)).toEqual(['mine', 'shared'])
+})
+
+test('server failure of the deletion RPC keeps the profile operation without partial deletes', async () => {
+  await store.replace(0, fromServer([{ id: 'one', name: 'Example', updated_at: version }], []))
+  await store.save(1, [])
+  const fetcher = jest.fn(async () => new Response(null, { status: 404 }))
+  await run(api(() => session, fetcher).send)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher.mock.calls[0][0]).toMatch(/rpc\/delete_baby_if_current$/)
+  expect((await store.read()).queue[0]).toMatchObject({ type: 'delete', failure: 'unavailable' })
+})

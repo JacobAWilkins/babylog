@@ -135,7 +135,7 @@ export const savePhotosToStorage = (photos) => {
   try {
     localStorage.setItem('babylog_photos', JSON.stringify(photos))
   } catch (error) {
-    console.error('Error saving photos:', error)
+    console.error('Error saving photos')
     // If quota exceeded, try to clean up old photos
     if (error.name === 'QuotaExceededError') {
       console.warn('Storage quota exceeded. Consider using external storage.')
@@ -152,7 +152,7 @@ export const loadPhotosFromStorage = () => {
     const stored = localStorage.getItem('babylog_photos')
     return stored ? JSON.parse(stored) : []
   } catch (error) {
-    console.error('Error loading photos:', error)
+    console.error('Error loading photos')
     return []
   }
 }

@@ -130,3 +130,18 @@
     font-size: 0.7rem;
   }
 }
+.sync-status {
+  max-width: min(32rem, calc(100vw - 2rem));
+  flex-wrap: wrap;
+  z-index: 1100;
+  background: var(--bg-secondary, white);
+  color: var(--text-primary, #222);
+}
+
+.sync-status-pending {
+  border-left: 3px solid #d97706;
+}
+
+.sync-status [role="alert"] {
+  flex: 1 1 12rem;
+}

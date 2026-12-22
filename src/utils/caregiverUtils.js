@@ -67,7 +67,7 @@ export const getCaregivers = async (babyId) => {
     if (error) throw error
     return data || []
   } catch (error) {
-    console.error('Error fetching caregivers:', error)
+    console.error('Error fetching caregivers')
     return []
   }
 }
@@ -107,11 +107,10 @@ export const inviteCaregiver = async (babyId, email, permission, role, name) => 
     if (error) throw error
 
     // TODO: Send email invitation
-    console.log('Caregiver invited:', data)
 
     return data
   } catch (error) {
-    console.error('Error inviting caregiver:', error)
+    console.error('Error inviting caregiver')
     throw error
   }
 }
@@ -136,7 +135,7 @@ export const updateCaregiverPermission = async (caregiverId, permission) => {
     if (error) throw error
     return data
   } catch (error) {
-    console.error('Error updating caregiver permission:', error)
+    console.error('Error updating caregiver permission')
     throw error
   }
 }
@@ -158,7 +157,7 @@ export const removeCaregiver = async (caregiverId) => {
     if (error) throw error
     return true
   } catch (error) {
-    console.error('Error removing caregiver:', error)
+    console.error('Error removing caregiver')
     throw error
   }
 }
@@ -187,7 +186,7 @@ export const acceptInvitation = async (invitationId, userId) => {
     if (error) throw error
     return data
   } catch (error) {
-    console.error('Error accepting invitation:', error)
+    console.error('Error accepting invitation')
     throw error
   }
 }
@@ -211,7 +210,7 @@ export const getPendingInvitations = async (email) => {
     if (error) throw error
     return data || []
   } catch (error) {
-    console.error('Error fetching pending invitations:', error)
+    console.error('Error fetching pending invitations')
     return []
   }
 }
@@ -237,7 +236,7 @@ export const getCurrentCaregiver = async (userId, babyId) => {
     if (error && error.code !== 'PGRST116') throw error // Ignore "not found" error
     return data
   } catch (error) {
-    console.error('Error fetching current caregiver:', error)
+    console.error('Error fetching current caregiver')
     return null
   }
 }
