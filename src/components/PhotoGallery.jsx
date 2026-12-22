@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { ACTIVITY_CONFIG, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { formatDate } from '../utils/dateTime'
 import './PhotoGallery.css'
@@ -17,28 +17,23 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
 
   const currentPhoto = allPhotos[currentIndex] || photo
 
-  const handlePrevious = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1)
-    }
-  }
+  const handlePrevious = useCallback(() => {
+    setCurrentIndex(index => Math.max(0, index - 1))
+  }, [])
 
-  const handleNext = () => {
-    if (currentIndex < allPhotos.length - 1) {
-      setCurrentIndex(currentIndex + 1)
-    }
-  }
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'ArrowLeft') handlePrevious()
-    if (e.key === 'ArrowRight') handleNext()
-    if (e.key === 'Escape') onClose()
-  }
+  const handleNext = useCallback(() => {
+    setCurrentIndex(index => index < allPhotos.length - 1 ? index + 1 : index)
+  }, [allPhotos.length])
 
   useEffect(() => {
+    const handleKeyPress = (e) => {
+      if (e.key === 'ArrowLeft') handlePrevious()
+      if (e.key === 'ArrowRight') handleNext()
+      if (e.key === 'Escape') onClose()
+    }
     document.addEventListener('keydown', handleKeyPress)
     return () => document.removeEventListener('keydown', handleKeyPress)
-  }, [currentIndex, allPhotos.length])
+  }, [handlePrevious, handleNext, onClose])
 
   if (!currentPhoto) return null
 

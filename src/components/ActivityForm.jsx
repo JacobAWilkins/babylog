@@ -174,8 +174,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   useEffect(() => {
     if (selectedMedicationId && type === 'medication') {
       const selectedMed = medications.find(m => m.id === selectedMedicationId)
-      if (selectedMed?.dosage && !medicationAmount) {
-        setMedicationAmount(selectedMed.dosage)
+      if (selectedMed?.dosage) {
+        setMedicationAmount(current => current || selectedMed.dosage)
       }
     }
   }, [selectedMedicationId, type, medications])

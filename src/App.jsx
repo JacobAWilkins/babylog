@@ -29,15 +29,13 @@ import ReportModal from './components/ReportModal'
 import GrowthChart from './components/GrowthChart'
 import MilestoneTracker from './components/MilestoneTracker'
 import PhotoTimeline from './components/PhotoTimeline'
+import useReminders from './hooks/useReminders'
 import PhotoGallery from './components/PhotoGallery'
 import CollageGenerator from './components/CollageGenerator'
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   loadNotificationSettings,
   saveNotificationSettings,
-  scheduleFeedingReminder,
-  scheduleDiaperReminder,
-  scheduleBedtimeReminder,
   showNotification
 } from './utils/notifications'
 import { exportMemoryBook } from './utils/memoryBookExport'
@@ -203,13 +201,6 @@ function App() {
   // Feature flags
   const [enableNotifications, setEnableNotifications] = useState(false)  // Notifications toggle
   const [notificationSettings, setNotificationSettings] = useState(DEFAULT_NOTIFICATION_SETTINGS)
-
-  // Notification timers
-  const notificationTimersRef = useRef({
-    feeding: null,
-    diaper: null,
-    bedtime: null,
-  })
 
   // Refs
   const formRef = useRef(null)  // Ref to activity form for scrolling
@@ -676,73 +667,7 @@ function App() {
     saveNotificationSettings(notificationSettings)
   }, [notificationSettings])
 
-  // Schedule notification reminders
-  useEffect(() => {
-    // Clear existing timers
-    Object.values(notificationTimersRef.current).forEach(timer => {
-      if (timer) clearTimeout(timer)
-    })
-
-    if (!enableNotifications || !notificationSettings.enabled) {
-      return
-    }
-
-    const currentBaby = babies.find(b => b.id === activeBabyId)
-    if (!currentBaby) return
-
-    const babyActivities = activities[activeBabyId] || []
-
-    // Schedule feeding reminder
-    if (notificationSettings.feeding.enabled) {
-      const lastFeeding = babyActivities
-        .filter(a => a.type === 'feeding')
-        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
-
-      if (lastFeeding) {
-        notificationTimersRef.current.feeding = scheduleFeedingReminder(
-          lastFeeding,
-          notificationSettings,
-          () => {
-            console.log('Feeding reminder triggered')
-          }
-        )
-      }
-    }
-
-    // Schedule diaper reminder
-    if (notificationSettings.diaper.enabled) {
-      const lastDiaper = babyActivities
-        .filter(a => a.type === 'diaper')
-        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
-
-      if (lastDiaper) {
-        notificationTimersRef.current.diaper = scheduleDiaperReminder(
-          lastDiaper,
-          notificationSettings,
-          () => {
-            console.log('Diaper reminder triggered')
-          }
-        )
-      }
-    }
-
-    // Schedule bedtime reminder
-    if (notificationSettings.sleep.enabled && notificationSettings.sleep.bedtimeReminder) {
-      notificationTimersRef.current.bedtime = scheduleBedtimeReminder(
-        notificationSettings,
-        () => {
-          console.log('Bedtime reminder triggered')
-        }
-      )
-    }
-
-    return () => {
-      // Cleanup on unmount
-      Object.values(notificationTimersRef.current).forEach(timer => {
-        if (timer) clearTimeout(timer)
-      })
-    }
-  }, [enableNotifications, notificationSettings, activities, activeBabyId, babies])
+  useReminders(enableNotifications, notificationSettings, activeBaby)
 
   // ============================================
   // SCROLL BEHAVIOR

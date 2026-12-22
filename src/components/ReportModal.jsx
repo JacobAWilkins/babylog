@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { generatePDFReport, sharePDFReport, downloadPDFReport, DATE_RANGE_PRESETS, getActivitiesByDateRange, calculateReportStats } from '../utils/reportGenerator'
 import './ReportModal.css'
 
@@ -8,58 +8,20 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
   const [customEndDate, setCustomEndDate] = useState('')
   const [useCustomRange, setUseCustomRange] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
-  const [previewStats, setPreviewStats] = useState(null)
+  const range = useCustomRange
+    ? { startDate: customStartDate, endDate: customEndDate }
+    : DATE_RANGE_PRESETS[selectedPreset].getValue(activities)
+  const { startDate, endDate } = range
+  const previewStats = useMemo(() => {
+    if (!startDate || !endDate) return null
+    const filtered = getActivitiesByDateRange(activities, startDate, endDate)
+    return calculateReportStats(filtered, volumeUnit, weightUnit)
+  }, [activities, startDate, endDate, volumeUnit, weightUnit])
 
-  // Generate preview on mount with default preset
-  useEffect(() => {
-    const preset = DATE_RANGE_PRESETS['last7days']
-    const dateRange = preset.getValue(activities)
-    const rangeActivities = getActivitiesByDateRange(
-      activities,
-      dateRange.startDate,
-      dateRange.endDate
-    )
-    const stats = calculateReportStats(rangeActivities, volumeUnit, weightUnit)
-    setPreviewStats(stats)
-  }, [])
-
-  // Get date range based on selection
   const getDateRange = () => {
-    if (useCustomRange) {
-      if (!customStartDate || !customEndDate) {
-        alert('Please select both start and end dates')
-        return null
-      }
-      return {
-        startDate: customStartDate,
-        endDate: customEndDate
-      }
-    } else {
-      const preset = DATE_RANGE_PRESETS[selectedPreset]
-      return preset.getValue(activities)
-    }
-  }
-
-  // Update preview when dates change
-  const handleDateChange = () => {
-    const dateRange = getDateRange()
-    if (dateRange) {
-      const rangeActivities = getActivitiesByDateRange(
-        activities,
-        dateRange.startDate,
-        dateRange.endDate
-      )
-      const stats = calculateReportStats(rangeActivities, volumeUnit, weightUnit)
-      setPreviewStats(stats)
-    }
-  }
-
-  // Generate and preview
-  const handleGeneratePreview = () => {
-    const dateRange = getDateRange()
-    if (dateRange) {
-      handleDateChange()
-    }
+    if (startDate && endDate) return range
+    alert('Please select both start and end dates')
+    return null
   }
 
   // Generate and share
@@ -132,7 +94,6 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
                   onClick={() => {
                     setSelectedPreset(key)
                     setUseCustomRange(false)
-                    handleDateChange()
                   }}
                 >
                   {preset.label}
@@ -147,9 +108,6 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
                   checked={useCustomRange}
                   onChange={(e) => {
                     setUseCustomRange(e.target.checked)
-                    if (e.target.checked) {
-                      handleDateChange()
-                    }
                   }}
                 />
                 Custom Date Range
@@ -164,7 +122,6 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
                     type="date"
                     value={customStartDate}
                     onChange={(e) => setCustomStartDate(e.target.value)}
-                    onChangeCapture={handleDateChange}
                   />
                 </div>
                 <div className="date-input-group">
@@ -173,7 +130,6 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
                     type="date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    onChangeCapture={handleDateChange}
                   />
                 </div>
               </div>
@@ -243,7 +199,7 @@ function ReportModal({ activities, babyName, onClose, volumeUnit = 'oz', weightU
 
           {!previewStats && (
             <div className="report-section">
-              <button className="btn-preview" onClick={handleGeneratePreview}>
+              <button className="btn-preview" onClick={getDateRange}>
                 Preview Report
               </button>
             </div>
