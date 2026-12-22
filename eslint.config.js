@@ -22,5 +22,7 @@ export default [
     files: ['src/**/__tests__/**', 'src/**/__mocks__/**', 'src/setupTests.js'],
     languageOptions: { globals: { ...globals.jest, ...globals.node } },
   },
+  { files: ['scripts/*.mjs'], languageOptions: { globals: globals.node } },
+  { files: ['scripts/check-offline.mjs'], languageOptions: { globals: globals.browser } },
   { files: ['*.cjs'], languageOptions: { globals: globals.node } },
 ]

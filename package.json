@@ -10,7 +10,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "lint": "eslint . --max-warnings 59"
+    "lint": "eslint . --max-warnings 59",
+    "test:offline-browser": "node scripts/check-offline.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.93.3",
