@@ -1,0 +1,225 @@
+/** @jest-environment node */
+import 'fake-indexeddb/auto'
+import { openLedger, ledger, quarantineLegacy } from '../store'
+import { fromServer } from '../records'
+import { replay, nextWake } from '../replay'
+import { createTransport } from '../transport'
+
+let db, store, time, seq, name
+const config = { now: () => time, uuid: () => 'id-' + ++seq }
+const run = (send, other = store, options = {}) => replay(other, { send },
+  { ...config, random: () => 0, online: () => true, ...options })
+const baby = (name = 'Example', id = 'one') => ({ name, id, activities: [] })
+const version = '2025-01-01T01:00:00.000001+00:00'
+const success = { ok: true, version }
+const later = '2025-01-01T01:00:00.000002+00:00'
+const barrier = () => Promise.withResolvers()
+beforeEach(async () => {
+  name = crypto.randomUUID()
+  db = await openLedger(name)
+  seq = 0
+  time = 1000
+  store = ledger(db, 'alice', config)
+})
+afterEach(() => db.close())
+
+test('committed projection and operation survive reopening offline', async () => {
+  const saved = await store.save(0, [baby()])
+  const send = jest.fn()
+  await run(send, store, { online: () => false })
+  expect(send).not.toHaveBeenCalled()
+  db.close()
+  db = await openLedger(name)
+  store = ledger(db, 'alice', config)
+  expect(await store.read()).toEqual(saved)
+  await run(() => success)
+  expect((await store.read()).queue).toEqual([])
+})
+
+test('capacity is atomic, duplicate projection is a no-op and stale revisions fail', async () => {
+  const limited = ledger(db, 'alice', { ...config, capacity: 1 })
+  const saved = await limited.save(0, [baby()])
+  expect(await limited.save(1, [baby()])).toEqual(saved)
+  await expect(limited.save(1, [baby('two')])).rejects.toThrow('capacity')
+  await expect(limited.save(0, [])).rejects.toThrow('stale')
+  expect(await store.read()).toEqual(saved)
+})
+
+test('quota error and aborted IndexedDB transaction leave previous commit intact', async () => {
+  const saved = await store.save(0, [baby()])
+  const original = IDBObjectStore.prototype.put
+  const spy = jest.spyOn(IDBObjectStore.prototype, 'put')
+  try {
+    spy.mockImplementationOnce(() => { throw new DOMException('Full', 'QuotaExceededError') })
+    await expect(store.save(1, [baby('two')])).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    spy.mockImplementationOnce(function (...args) {
+      const req = original.apply(this, args)
+      this.transaction.abort()
+      return req
+    })
+    await expect(store.save(1, [baby('two')])).rejects.toBeDefined()
+    expect(await store.read()).toEqual(saved)
+  } finally { spy.mockRestore() }
+})
+
+test('quarantine is repeatable after interruption, preserving unattributed and malformed bytes', async () => {
+  const storage = { getItem: jest.fn(() => '[{"type":"delete_activity","activityId":"old"}]') }
+  const add = jest.spyOn(IDBObjectStore.prototype, 'add')
+  add.mockImplementationOnce(() => { throw Error('interrupted') })
+  await expect(quarantineLegacy(db, storage)).rejects.toThrow()
+  add.mockRestore()
+  await quarantineLegacy(db, storage)
+  await quarantineLegacy(db, storage)
+  storage.getItem.mockReturnValueOnce('broken')
+  await quarantineLegacy(db, storage)
+  expect(await db.getAll('quarantine')).toEqual([storage.getItem(), 'broken'])
+  expect((await store.read()).queue).toEqual([])
+})
+
+test('invalid input and a corrupted actor fail closed', async () => {
+  await expect(store.save(0, [baby('')])).rejects.toThrow()
+  const data = await store.save(0, [baby()])
+  data.queue[0].actor = 'other'
+  await db.put('accounts', data, 'alice')
+  const send = jest.fn()
+  await expect(run(send)).rejects.toThrow()
+  expect(send).not.toHaveBeenCalled()
+  expect((await ledger(db, 'other').read()).babies).toEqual([])
+  expect((await db.get('accounts', 'alice')).queue).toHaveLength(1)
+})
+
+test('two connections cannot claim one head, enqueue during send survives individual ack', async () => {
+  const peer = await openLedger(name)
+  const other = ledger(peer, 'alice', config)
+  const started = barrier()
+  const release = barrier()
+  await store.save(0, [baby()])
+  const send = jest.fn(async op => {
+    started.resolve()
+    await release.promise
+    return op.type === 'create' ? success : { failure: 'permission' }
+  })
+  const draining = run(send)
+  await started.promise
+  await other.save(1, [baby('changed')])
+  await run(send, other)
+  expect(send).toHaveBeenCalledTimes(1)
+  release.resolve()
+  await draining
+  expect((await other.read()).queue).toMatchObject([{ type: 'update', base: version, status: 'failed' }])
+  peer.close()
+})
+
+test('crash recovery fences stale acknowledgments without reassigning identity', async () => {
+  await store.save(0, [baby()])
+  const first = await store.claim()
+  time = first.until
+  const next = await store.claim()
+  expect(next.opId).toEqual(first.opId)
+  await store.settle(first, success)
+  expect((await store.read()).queue[0].claim).toEqual(next.claim)
+  await store.settle(next, success)
+  expect((await store.read()).queue).toHaveLength(0)
+})
+
+test('child creation, edit and deletion advance only on confirmed predecessor versions', async () => {
+  const a = { type: 'sleep', time: '12:00', date: '2025-01-02', id: 'item' }
+  await store.save(0, [{ ...baby(), activities: [a] }])
+  await store.save(1, [{ ...baby(), activities: [{ ...a, duration: 10 }] }])
+  await store.save(2, [baby()])
+  const send = jest.fn(op => op.type === 'update' ? { ok: true, version: later } : success)
+  await run(send)
+  expect(send.mock.calls.map(([op]) => [op.actor, op.type, op.base])).toEqual([
+    ['alice', 'create', null], ['alice', 'create', null], ['alice', 'update', version], ['alice', 'delete', later]
+  ])
+})
+
+test('retry exhaustion is durable, bounded and manually recoverable with the same ID', async () => {
+  const saved = await store.save(0, [baby()])
+  const send = jest.fn(() => { throw Error('private') })
+  for (let i = 0; i < 6; i++) {
+    await run(send)
+    time += 60000
+  }
+  expect(send).toHaveBeenCalledTimes(6)
+  const state = await store.read()
+  expect(state.queue[0]).toMatchObject({ attempts: 6, failure: 'network', status: 'failed' })
+  expect(JSON.stringify(state)).not.toContain('private')
+  await run(send)
+  expect(send).toHaveBeenCalledTimes(6)
+  await store.retry()
+  await run(op => { expect(op.opId).toEqual(saved.queue[0].opId); return success })
+  expect((await store.read()).queue).toHaveLength(0)
+})
+
+test('rate limit blocks dependents but another profile can proceed', async () => {
+  await store.save(0, [baby(), baby('Next', 'two')])
+  await store.save(1, [baby('edited'), baby('Next', 'two')])
+  await run(op => op.id === 'one' ? { failure: 'rate', retryAfter: '120' } : success)
+  const state = await store.read()
+  expect(state.queue).toHaveLength(2)
+  expect(nextWake(state.queue)).toBe(121000)
+  expect(await store.claim()).toBeUndefined()
+})
+
+function api(getSession, fetcher) {
+  return createTransport({ actor: 'alice', getSession, fetcher, url: 'https://example.invalid', apiKey: 'fixture', now: config.now })
+}
+const session = { user: { id: 'alice' }, access_token: 'token-a', expires_at: 99999 }
+
+test('wrong actor and expired credentials never dispatch', async () => {
+  const send = jest.fn()
+  await store.save(0, [baby()])
+  await run(api(() => ({ ...session, expires_at: 0 }), send).send)
+  expect((await store.read()).queue[0].failure).toBe('auth')
+  await store.retry(true)
+  await run(api(() => ({ ...session, user: { id: 'other' } }), send).send)
+  expect(send).not.toHaveBeenCalled()
+})
+
+test('sign-out aborts a pinned request and does not acknowledge it', async () => {
+  const controller = new AbortController()
+  await store.save(0, [baby()])
+  const fetcher = jest.fn(async () => {
+    controller.abort()
+    return Response.json([{ id: 'one', updated_at: version }])
+  })
+  await run(api(() => session, fetcher).send, store, { signal: controller.signal })
+  expect(fetcher.mock.calls[0][1].headers.Authorization).toBe('Bearer token-a')
+  expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true)
+  expect((await store.read()).queue).toHaveLength(1)
+})
+
+test.each([[403, 'permission'], [400, 'invalid'], [503, 'server'], [429, 'rate']])(
+  'HTTP %i is classified as %s', async (status, failure) => {
+    await store.save(0, [baby()])
+    await run(api(() => session, () => new Response(null, { status })).send)
+    const [op] = (await store.read()).queue
+    expect(op.failure).toBe(failure)
+    expect(op.next).toBe(status === 503 || status === 429 ? 2000 : 0)
+  })
+
+test('lost response after commit cannot overwrite a newer revision', async () => {
+  await store.replace(0, fromServer([{ id: 'one', name: 'Example', updated_at: version }], []))
+  await store.save(1, [baby('edit')])
+  let commits = 0
+  const fetcher = jest.fn(async (url, options) => {
+    if (!commits) {
+      commits++
+      throw Error('lost response')
+    }
+    return Response.json([])
+  })
+  const { send } = api(() => session, fetcher)
+  await run(send)
+  time += 2000
+  await run(send)
+  expect(commits).toBe(1)
+  expect(fetcher).toHaveBeenCalledTimes(2)
+  for (const [url, options] of fetcher.mock.calls) {
+    expect(new URL(url).searchParams.get('updated_at')).toBe('eq.' + version)
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).not.toHaveProperty('user_id')
+  }
+  expect((await store.read()).queue[0].failure).toBe('conflict')
+})

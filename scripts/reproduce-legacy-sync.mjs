@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 // Historical characterization only. No SDK, storage, or network access.
 import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
@@ -23,7 +24,7 @@ Object.defineProperty(globalThis, 'navigator', { value: { get onLine() { return 
 Object.defineProperty(globalThis, 'localStorage', { value: {
   getItem: k => storage.get(k),
   setItem(k, value) {
-    if (full) throw new DOMException('Full', 'QuotaExceededError')
+    if (full) throw Object.assign(new Error('Full'), { name: 'QuotaExceededError' })
     storage.set(k, value)
   },
   removeItem: k => storage.delete(k)
