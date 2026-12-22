@@ -32,6 +32,14 @@ describe('GrowthChart', () => {
     onAddBaby: jest.fn()
   }
 
+  it('handles a birth date added and removed after mounting', () => {
+    const { rerender } = render(<GrowthChart {...defaultProps} birthDate={null} />)
+    rerender(<GrowthChart {...defaultProps} />)
+    expect(screen.queryByText(/Birth Date Required/i)).not.toBeInTheDocument()
+    rerender(<GrowthChart {...defaultProps} birthDate={null} />)
+    expect(screen.getByText(/Birth Date Required/i)).toBeInTheDocument()
+  })
+
   it('renders growth chart', () => {
     render(<GrowthChart {...defaultProps} />)
     const growthElements = screen.getAllByText(/Growth/i)

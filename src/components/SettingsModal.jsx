@@ -1,3 +1,4 @@
+import { getTodayString } from '../utils/dateTime'
 import { useState, useEffect, useRef } from 'react'
 import './SettingsModal.css'
 import { requestNotificationPermission, canShowNotifications } from '../utils/notifications'

@@ -138,12 +138,13 @@ export const calculateReportStats = (activities, volumeUnit = 'oz', weightUnit =
           stats.feeding.totalAmount += parseFloat(activity.amount)
         }
         break
-      case 'breastfeeding':
+      case 'breastfeeding': {
         stats.breastfeeding.count++
         const leftDur = parseFloat(activity.leftDuration || 0)
         const rightDur = parseFloat(activity.rightDuration || 0)
         stats.breastfeeding.totalDuration += leftDur + rightDur
         break
+      }
       case 'pumping':
         stats.pumping.count++
         if (activity.amount) {

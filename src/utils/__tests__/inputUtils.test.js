@@ -34,14 +34,7 @@ describe('inputUtils', () => {
         currentTarget: null
       }
 
-      expect(() => {
-        try {
-          handleNumberInputWheel(mockEvent)
-        } catch (e) {
-          // Expected behavior - should throw
-          throw e
-        }
-      }).toThrow()
+      expect(() => handleNumberInputWheel(mockEvent)).toThrow()
     })
   })
 })

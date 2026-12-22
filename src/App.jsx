@@ -1849,7 +1849,9 @@ function App() {
               }
               return activity
             })
-            handleUpdateActivities(updatedActivities)
+            setBabies(babies.map(baby =>
+              baby.id === activeBabyId ? { ...baby, activities: updatedActivities } : baby
+            ))
             setShowPhotoGallery(false)
           }}
         />

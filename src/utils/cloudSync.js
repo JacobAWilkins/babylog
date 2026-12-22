@@ -117,11 +117,12 @@ export const resolveConflict = (localData, serverData, strategy = 'newest') => {
     case 'local':
       return localData
 
-    case 'newest':
+    case 'newest': {
       const localTime = new Date(localData.updatedAt || localData.date)
       const serverTime = new Date(serverData.updated_at || serverData.date)
       return localTime > serverTime ? localData : serverData
 
+    }
     case 'merge':
       // Merge strategy: combine arrays, use newest primitives
       if (Array.isArray(localData) && Array.isArray(serverData)) {
