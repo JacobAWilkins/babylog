@@ -79,3 +79,31 @@ ed36c9c is the application revision behind the original audit. Commit 755ea8a ad
 See the [dependency security review](dependency-security.md) and [individual advisory register](advisory-register.md). Runtime findings fell from five to zero. Overall npm entries fell from 27 to four, all due to one test-only parse5 advisory. The full audit still exits 1. No new high or critical entries were found. Plan a compatible test environment migration separately.
 
 At 0664136 a fresh npm ci, lint, both local and UTC Jest runs, production build, npm ls --all and Git whitespace checks passed. The original 254 tests plus 11 new tests passed across 26 suites. The nine reported React Hooks warnings were resolved. The warning ceiling is now 59 unused bindings. Vite still flags bundle size. Browser and hosted CI verification remain outstanding. The next product phase is the isolated synthetic demo.
+
+## Phase 2 · Offline synchronization · 2026-12-22
+
+Phase 2 follows the revised priority of offline reliability. The public demo remains deferred. The permanent portfolio worktree began at 74b6a37. The original detached checkout remained at 755ea8a and all 14 existing files matched their saved checksums.
+
+### Findings and response
+
+The [historical reproduction](../scripts/reproduce-legacy-sync.mjs) ran before implementation and again from the fresh checkout. All eight scenarios reproduced. The old queue evicted ten entries on item 51, erased data on quota failure, acknowledged a resolved failure, lost concurrent enqueue, rewrote ownership, queued ownerless deletes and sent duplicate concurrent requests. The eighth test demonstrated stale overwrites against a model of unconditional upsert.
+
+Further review found full-snapshot writes on ordinary edits, direct delete paths, global profile reads and backups, unscoped notification settings and a premium-only status display. The old app could send empty photo arrays from partial reads. Its delete flow could partially remove related rows. The replacement fetches complete activity rows, scopes the React tree and durable records to the authenticated actor, uses conditional per-record writes and requires atomic profile deletion. The old local snapshots remain isolated. The old authenticated user_data backup requires explicit import.
+
+See [ADR 002](adr/002-offline-outbox.md), the [architecture diagram and failure matrix](offline-sync-architecture.md) and [Phase 3 server review](phase-3-sync-contract.md). The implementation includes idb, fake-indexeddb for tests and playwright-core for a locally installed Chrome.
+
+### Verification at a649bb1
+
+A new detached checkout without environment files ran on macOS arm64, Node 24.22.1 and npm 11.19.1. Installation added 677 packages. Both default and UTC runs passed 303 tests in 28 suites, up from 265 tests in 26 suites. Existing tests were unchanged. Lint passed with zero errors and 44 unused-binding warnings, down from 59. The ceiling is now 44. Production build passed with the existing chunk warning. Dependency tree validation and both working-tree and branch whitespace checks passed. The runtime audit returned zero findings. Full audit exited 1 for the same four high development entries rooted in parse5.
+
+Chrome 159.0.8154.113 passed a real IndexedDB abort and retry, page restart, account switch, reconnect, two-tab activity replay and sign-out. The shell was served locally and requests were mocked. No production account, backend, database or real photo was used. Neither CI nor hosted resources were changed or invoked. [Reproduction commands](../TESTING.md#offline-synchronization-verification) are included.
+
+### Commits and boundaries
+
+- 488dbad reproduced the original failure modes.
+- 05f2ee7 added transactional persistence, conditional transport, replay and the ADR.
+- 8d47f35 integrated account lifecycles, recovery actions and status.
+- 7360233 added the standalone Chrome harness.
+- a649bb1 added further deletion, legacy import and concurrency checks.
+
+Documentation followed verification. No migrations were applied. Profile deletion needs the reviewed RPC and activity writes require the missing data column. Timestamp-based conditions, conflicting caregiver edits, revocation, lost responses and receipt semantics need a disposable server implementation and database assertions in Phase 3. No exactly-once or universal offline durability claim is made.

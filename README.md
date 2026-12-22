@@ -35,10 +35,10 @@ A comprehensive, professional baby tracking app for modern parents. Track feedin
 - Allergies and symptom tracking
 - Doctor visit reports with PDF export
 
-### ☁️ **Cloud Sync** (Premium)
+### ☁️ **Cloud Sync**
 - Real-time sync across devices
-- Automatic conflict resolution
-- Offline mode with auto-sync
+- Conditional writes and explicit conflict review
+- Offline edits for a loaded account with replay on reconnect
 - Supabase backend integration
 
 ### 👥 **Multi-Caregiver Support**
@@ -72,7 +72,7 @@ npm run build
 
 These checks require no Supabase credentials or account. Use a clean directory without environment files and unset VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Vite embeds client environment values in the bundle. Never put privileged keys in Vite variables.
 
-ESLint checks JS, JSX and configuration files. Errors fail CI. The current 59-warning ceiling covers the remaining unused bindings. See the [dependency security review](docs/dependency-security.md) for audit results and the deferred test parser upgrade. Reduce the ceiling as warnings are fixed. See [the engineering audit](docs/portfolio-audit.md) for results and limitations.
+ESLint checks JS, JSX and configuration files. Errors fail CI. The current 44-warning ceiling covers the remaining unused bindings. See the [dependency security review](docs/dependency-security.md) for audit results and the deferred test parser upgrade. Reduce the ceiling as warnings are fixed. See [the engineering audit](docs/portfolio-audit.md) for results and limitations.
 
 ### Run locally
 
@@ -165,7 +165,7 @@ Build output will be in the `dist/` directory.
 - **Jest** - Testing framework
 - **React Testing Library** - Component testing
 - **CSS3** - Styling with CSS variables
-- **LocalStorage** - Offline data persistence
+- **IndexedDB** - Per-account records and transactional outbox
 
 ## 📂 Project Structure
 
@@ -244,47 +244,30 @@ const age = calculateBabyAge('2023-06-15')
 - ✅ Use descriptive names to avoid mix-ups
 - ✅ Check the checkmark (✓) indicator
 
-### Data Management
-- Activities are auto-saved as you type
-- Cloud sync happens every 60 seconds (if enabled)
-- Offline mode queues changes for later sync
-- All data stored locally first, then synced
+### Offline changes and recovery
 
-### Caregivers
-- Share account credentials with partners
-- Each device syncs in real-time
-- Conflict resolution handles simultaneous edits
+Profile and activity edits enter an account-specific IndexedDB outbox on submission. Wait for **Pending changes** or **Synced** before closing a tab. **Saving locally** is provisional. If a save fails, keep the tab open, free space without clearing site data and retry. Download a private recovery copy before discarding an edit or adopting a server version.
 
-## 🔒 Privacy & Security
+Opening the same account resumes committed work. Reconnect or use **Sync now**. Scheduled retries honor their deadlines. A failed profile blocks later writes for that profile. **Retry** preserves the original conditions. **Use server copy** explicitly archives the affected local chain and replaces the profile with the accessible remote state. There is no automatic merge.
 
-- **Local-First**: All data stored on your device via LocalStorage
-- **Optional Cloud**: Cloud sync is opt-in (premium feature)
-- **Supabase RLS**: Row-level security ensures data isolation
-- **No Third-Party Sharing**: Your data is never sold or shared
+The [architecture and recovery guide](docs/offline-sync-architecture.md) includes the diagram, limitations and legacy quarantine policy. See [testing instructions](TESTING.md) to reproduce the failures and run a mocked two-tab Chrome test without a backend.
+
+### Caregivers and privacy
+
+Use separate accounts and invitations. Never share credentials. Client isolation does not enforce server permissions. Database policies, storage permissions and the [Phase 3 server contract](docs/phase-3-sync-contract.md) still require disposable integration tests. Profile deletion requires delete_baby_if_current. A missing RPC is reported as a failed operation. The checked-in SQL alone is insufficient for full synchronization.
+
+The browser retains account records after sign-out. Other accounts cannot select them through the sync UI. Local device access and same-origin scripts remain privacy risks. Do not share local backups or recovery downloads.
 
 ## 🌐 Browser Support
 
-Works on all modern browsers supporting:
-- LocalStorage API
-- ES6 JavaScript
-- CSS Grid & Flexbox
-- Fetch API
-
-## 🌐 Browser Support
-
-Works on all modern browsers supporting:
-- LocalStorage API
-- ES6 JavaScript
-- CSS Grid & Flexbox
-- Fetch API
+Use a secure context or localhost with IndexedDB, Fetch, AbortController and crypto.randomUUID. Web Locks and BroadcastChannel improve tab coordination. Offline data persistence does not install an offline application shell. Photo uploads and caregiver changes require online services.
 
 ## 🐛 Troubleshooting
 
 ### Cloud Sync Not Working
-1. Check your `.env` file has correct Supabase credentials
-2. Verify database schema is properly set up
-3. Ensure RLS policies are enabled
-4. Check browser console for errors
+1. Check the synchronization status and sign back into the same account if its session expired.
+2. Verify the disposable development schema, RLS policies and RPC contract before retrying failed writes.
+3. Keep the local copy until you have reconciled conflicting edits. Avoid clearing browser storage.
 
 ### Install, build or test failures
 
@@ -293,7 +276,7 @@ Works on all modern browsers supporting:
 - If Jest reports an import.meta error, verify the Supabase client mapping in jest.config.js and run `npx jest --clearCache`. Do not supply credentials to fix unit tests.
 
 ### Data Not Saving
-1. Check LocalStorage is enabled in browser
+1. Check that IndexedDB is available for this origin
 2. Verify you're not in private/incognito mode
 3. Check browser storage quota
 
