@@ -35,3 +35,39 @@ Ran in a temporary directory with copies of src, public, index.html, package man
 | Revoked caregiver | Deny former shared access including authored rows and queued replay | Deny new reads and signing, document outstanding URL lifetime |
 
 5. Publish setup and fixture instructions, an architecture diagram, design tradeoffs, limitations and reproducible screenshot steps in the README. Require full tests, lint, build and local policy checks before PR handoff.
+
+## Phase 1 verification · 2026-12-22
+
+Started from audit commit 755ea8a in a separate worktree. The original checkout stayed at that commit with nine modified and five untracked files. The baseline above included those local changes. The table below compares committed sources only, on macOS arm64 with Node 24.22.1 LTS and npm 11.19.1. The final run used a second fresh checkout at cfcb5c2. Only documentation followed.
+
+| Check | Clean 755ea8a | Phase 1 |
+| --- | --- | --- |
+| Install | npm ci --no-audit succeeded | npm ci succeeded, 669 packages installed |
+| Jest | 22/24 suites loaded, 246 passed | 24/24 suites, 254/254 tests passed |
+| Lint | No script | 0 errors, 68 warnings |
+| Vite | Build succeeded | Build succeeded with a chunk size warning |
+
+### Decisions and evidence
+
+- Fresh installation restored esbuild 0.21.5. The origin of the renamed binaries in the original installation is unknown. Committed vite.config.js imports only Vite and the React plugin, both direct dev dependencies. Vite supplies esbuild. Only the uncommitted configuration selects Terser. Declare it if that change is adopted.
+- Jest maps imports of src/lib/supabaseClient.js to a null client before Babel encounters Vite's import.meta.env. The production client remains unchanged. ActivityForm and BabyProfile added seven previously unreachable tests to the run. A new GrowthChart test verifies hook ordering as birth date availability changes. The input wheel test retains its throw assertion without a redundant catch and rethrow.
+- ESLint caught missing date imports, undefined medication indices, an undefined photo deletion callback and conditional hooks. Switch cases now scope local declarations, including a brace-only change in cloudSync.js. No sync algorithm changed.
+- The workflow uses read-only repository access and caches npm downloads by lockfile. YAML parsed locally. GitHub-hosted execution remains unverified. No secret or Supabase service is configured.
+
+### Reproduction and open work
+
+In a new checkout with the pinned tools and no environment files, run
+
+```bash
+unset VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY
+npm ci
+npm run lint
+npm test -- --runInBand
+npm run build
+TZ=UTC npm test -- --runInBand
+npm audit --omit=dev
+```
+
+The UTC suite passed too. The audit command reports findings and can exit nonzero. npm reported 27 findings overall (2 low, 4 moderate, 18 high, 3 critical). Runtime dependencies accounted for five (jspdf critical, dompurify, lodash and ws high, fflate moderate). Review dependency paths, compatible patches and PDF export regressions before any public release. Counts can change with registry advisories. No automated audit fixes were applied.
+
+The lint budget includes 59 unused bindings and nine hook dependency warnings. Review effects individually for stale closures and unintended repeats before tightening the budget. Vite flagged chunks above 500 kB. Coverage, browser interactions and backend permissions were not verified. Reconcile local UI work separately, especially overlapping App.jsx and Dashboard.jsx edits. The next feature phase is isolated synthetic demo mode. Queue durability and authorization testing remain outstanding.

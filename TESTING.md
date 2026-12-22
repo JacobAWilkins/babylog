@@ -6,10 +6,10 @@ This application uses **Jest** and **React Testing Library** for comprehensive u
 
 ## Setup
 
-Install all testing dependencies:
+Use Node 24.22.1 and npm 11.19.1 as described in [the README](README.md). Jest maps the Supabase client to an unconfigured stub. No credentials or backend are required.
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Running Tests
@@ -150,12 +150,7 @@ npm test -- --verbose
 
 ## CI/CD Integration
 
-Tests run automatically on:
-- Pre-commit (recommended with husky)
-- Pull requests
-- Before deployment
-
-Ensure all tests pass before merging code.
+The [workflow](.github/workflows/ci.yml) runs npm ci, npm run lint, npm test -- --runInBand and npm run build on pushes and pull requests. Coverage is a separate local check.
 
 ## Coverage Reports
 
@@ -166,7 +161,7 @@ After running `npm run test:coverage`, view detailed coverage in:
 ## Common Issues
 
 ### "Cannot find module" errors
-- Ensure all dependencies are installed: `npm install`
+- Ensure all dependencies are installed: `npm ci`
 - Check import paths in test files
 
 ### "ReferenceError: X is not defined"
