@@ -2,6 +2,21 @@
 
 A comprehensive, professional baby tracking app for modern parents. Track feeding, sleep, diaper changes, health records, and more across multiple babies with cloud sync and offline support.
 
+## Interactive portfolio demo
+
+Explore two fictional profiles, log an activity and open **Engineering Lab** to see how a lost acknowledgment or a competing edit is handled. Choose **Take tour** for the guided path. Everything runs in memory. Reload or reset to start again.
+
+```sh
+npm ci
+npm run dev:demo
+```
+
+The separate static build uses `npm run build:demo` and outputs `dist-demo/`. No login, backend or environment file is required. See the [demo, isolation tests and packaging guide](docs/demo-guide.md).
+
+[![BabyLog fictional dashboard](docs/demo/desktop-dashboard.png)](docs/demo/desktop-dashboard.png)
+
+[Mobile dashboard](docs/demo/mobile-dashboard.png) · [History](docs/demo/history.png) · [Analytics](docs/demo/analytics.png) · [Pending operations](docs/demo/lab-pending.png) · [Conflict resolution](docs/demo/lab-conflict.png)
+
 ## Local backend verification
 
 Use Node 24.22.1, npm 11.19.1, local Docker with a Unix socket and Google Chrome. Use an isolated host with firewalled ports. The Supabase CLI can expose its local ports to the network. Start in a clean checkout without environment files. No hosted project or credentials are required.
