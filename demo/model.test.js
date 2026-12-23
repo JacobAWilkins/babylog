@@ -36,7 +36,7 @@ test.each([
   expect(s.queue[0]).toMatchObject({ id: 'OP-001', retry: 1000 })
   const done = act(s, 'retry')
   expect(done.mutations).toBe(1)
-  expect(done.receipts).toEqual({ 'OP-001': 1 })
+  expect(done.receipts).toEqual({ 'OP-001': { actor: 'Owner', revision: 1 } })
   expect(done.queue).toHaveLength(0)
   expect(done.local).toEqual(done.server)
 })
@@ -46,6 +46,8 @@ test('both edits keep the original revision until explicit resolution', () => {
   const [op] = conflict.queue
   expect(op).toMatchObject({ base: 1, conflict: true })
   expect(conflict.mutations).toBe(1)
+  expect(conflict.receipts['OP-001'].actor).toBe('Editor')
+  expect(op.actor).toBe('Owner')
   expect(ordered(conflict.server[0])[0]).toMatchObject({ id: op.row.id, value: 150, revision: 2 })
   expect(ordered(conflict.local[0])[0].value).toBe(120)
   const done = act(conflict, 'resolve')

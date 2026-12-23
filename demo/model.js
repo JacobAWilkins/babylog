@@ -66,14 +66,15 @@ function drain(s) {
     const rows = s.server[op.profile]
     const current = rows.find((r) => r.id === op.row.id)
     if (op.fault !== 'temporary') {
-      if (s.receipts[op.id]) log(s, op.id + ' · Receipt reused without another write')
+      if (s.receipts[op.id]?.actor === op.actor)
+        log(s, op.id + ' · Receipt reused without another write')
       else if ((current?.revision ?? 0) !== op.base) {
         op.conflict = true
         log(s, op.id + ' · Conflict at v' + op.base + ' · current v' + current.revision)
         return
       } else {
         s.server[op.profile] = apply(rows, op)
-        s.receipts[op.id] = op.base + 1
+        s.receipts[op.id] = { actor: op.actor, revision: op.base + 1 }
         s.mutations++
         log(s, op.id + ' · Committed v' + (op.base + 1) + ' with receipt')
       }
@@ -162,7 +163,12 @@ export function transition(state, action) {
       if (!writable(s.role) || s.queue.length || !s.online) return state
       const row = ordered(s.server[p]).find((r) => r.type === 'Feeding')
       if (!row) return state
-      const first = transition(s, { type: 'submit', row: { ...row, value: 150 } })
+      const other = s.role === 'Owner' ? 'Editor' : 'Owner'
+      const first = transition(
+        { ...s, role: other },
+        { type: 'submit', row: { ...row, value: 150 } },
+      )
+      first.role = s.role
       log(first, 'Other caregiver won · v' + (row.revision + 1) + ' · 150 ml')
       return transition(first, { type: 'submit', row: { ...row, value: 120 } })
     }
