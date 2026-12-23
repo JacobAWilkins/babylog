@@ -16,7 +16,10 @@
     "db:reset": "node scripts/local.mjs reset",
     "db:stop": "node scripts/local.mjs stop",
     "test:integration": "npm run db:reset && node --test scripts/backend.mjs",
-    "test:local-browser": "node scripts/local-browser.mjs"
+    "test:local-browser": "node scripts/local-browser.mjs",
+    "dev:demo": "vite --config vite.demo.config.mjs",
+    "build:demo": "vite build --config vite.demo.config.mjs",
+    "test:demo": "node scripts/demo-browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.93.3",
@@ -37,6 +40,7 @@
     "@testing-library/react": "^14.1.2",
     "@testing-library/user-event": "^14.5.1",
     "@vitejs/plugin-react": "^4.2.1",
+    "axe-core": "4.14.1",
     "babel-jest": "^29.7.0",
     "dompurify": "3.5.2",
     "eslint": "10.17.0",
