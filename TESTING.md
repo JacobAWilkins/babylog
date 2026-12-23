@@ -6,10 +6,10 @@ This application uses **Jest** and **React Testing Library** for comprehensive u
 
 ## Setup
 
-Install all testing dependencies:
+Use Node 24.22.1 and npm 11.19.1 as described in [the README](README.md). Jest maps the Supabase client to an unconfigured stub. No credentials or backend are required.
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Running Tests
@@ -150,12 +150,7 @@ npm test -- --verbose
 
 ## CI/CD Integration
 
-Tests run automatically on:
-- Pre-commit (recommended with husky)
-- Pull requests
-- Before deployment
-
-Ensure all tests pass before merging code.
+The [workflow](.github/workflows/ci.yml) runs npm ci, npm run lint, npm test -- --runInBand and npm run build on pushes and pull requests. Coverage is a separate local check.
 
 ## Coverage Reports
 
@@ -166,7 +161,7 @@ After running `npm run test:coverage`, view detailed coverage in:
 ## Common Issues
 
 ### "Cannot find module" errors
-- Ensure all dependencies are installed: `npm install`
+- Ensure all dependencies are installed: `npm ci`
 - Check import paths in test files
 
 ### "ReferenceError: X is not defined"
@@ -192,3 +187,36 @@ Consider adding:
 - [Jest Documentation](https://jestjs.io/)
 - [React Testing Library](https://testing-library.com/react)
 - [Testing Best Practices](https://kentcdodds.com/blog/common-mistakes-with-react-testing-library)
+
+## Offline synchronization verification
+
+Run from a clean checkout on Node 24.22.1 and npm 11.19.1. Use no environment files. The historical script requires the original 74b6a37 Git object, which may be missing in shallow clones. It reads that source with git show, replaces the client import with a synthetic stub and runs only in its own Node process. Its eight passing assertions mean the old bugs were observed.
+
+```bash
+unset VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY
+npm ci
+node --test scripts/reproduce-legacy-sync.mjs
+npm test -- --runInBand ledger SyncStatus
+npm run lint
+npm test -- --runInBand
+TZ=UTC npm test -- --runInBand
+npm run build
+npm audit --omit=dev
+npm ls --all
+git diff --check
+git diff --check 74b6a37..HEAD
+```
+
+The ledger suite runs real IndexedDB API transactions against fake-indexeddb with isolated database names, deterministic clocks, injected random values, controlled responses and promise barriers. The component suite exercises accessible status and retry behavior. No tests require an account or Supabase endpoint. The optional full npm audit still reports the test parser findings in the [security review](docs/dependency-security.md).
+
+### Chrome integration
+
+Install Google Chrome locally before running the following command. playwright-core uses the installed Chrome channel and a temporary browser profile.
+
+```bash
+npm run test:offline-browser
+```
+
+The script starts Vite on loopback with environment-file loading disabled and substitutes fictional auth and realtime. Browser routing blocks external requests and answers REST calls from in-memory fixtures. It aborts a real IndexedDB transaction, checks failure feedback and retries offline. It closes the page, serves the application shell to a new page with navigator.onLine set to false, switches identities and reconnects. Finally, two real tabs contend over one new activity during an offline-to-online transition. The test checks exactly one recorded request for that activity in this run and verifies logout removes the fictional profile. It does not test a cold offline application launch or a real Supabase response.
+
+Keep the historical and browser checks separate from the default CI workflow. Neither a full Git history nor a local Chrome channel is required for npm test. See the [Phase 3 database tests](docs/phase-3-sync-contract.md) before drawing conclusions about server-side correctness.

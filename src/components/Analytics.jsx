@@ -1,3 +1,4 @@
+import { getTodayString } from '../utils/dateTime'
 import { useState } from 'react'
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -158,7 +159,7 @@ function Analytics({ activities, volumeUnit = 'oz', onNavigateGrowth, babies, ac
     ? (() => {
       const moodCounts = { happy: 0, sad: 0, fussy: 0, calm: 0 }
       moodReadings.forEach(entry => {
-        if (entry.mood && moodCounts.hasOwnProperty(entry.mood)) {
+        if (entry.mood && Object.prototype.hasOwnProperty.call(moodCounts, entry.mood)) {
           moodCounts[entry.mood]++
         }
       })

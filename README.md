@@ -2,6 +2,37 @@
 
 A comprehensive, professional baby tracking app for modern parents. Track feeding, sleep, diaper changes, health records, and more across multiple babies with cloud sync and offline support.
 
+## Interactive portfolio demo
+
+Explore two fictional profiles, log an activity and open **Engineering Lab** to see how a lost acknowledgment or a competing edit is handled. Choose **Take tour** for the guided path. Everything runs in memory. Reload or reset to start again.
+
+```sh
+npm ci
+npm run dev:demo
+```
+
+The separate static build uses `npm run build:demo` and outputs `dist-demo/`. No login, backend or environment file is required. See the [demo, isolation tests and packaging guide](docs/demo-guide.md).
+
+[![BabyLog fictional dashboard](docs/demo/desktop-dashboard.png)](docs/demo/desktop-dashboard.png)
+
+[Mobile dashboard](docs/demo/mobile-dashboard.png) · [History](docs/demo/history.png) · [Analytics](docs/demo/analytics.png) · [Pending operations](docs/demo/lab-pending.png) · [Conflict resolution](docs/demo/lab-conflict.png)
+
+## Local backend verification
+
+Use Node 24.22.1, npm 11.19.1, local Docker with a Unix socket and Google Chrome. Use an isolated host with firewalled ports. The Supabase CLI can expose its local ports to the network. Start in a clean checkout without environment files. No hosted project or credentials are required.
+
+```sh
+npm ci
+npm run db:start
+npm run test:integration
+npm run test:local-browser
+npm run db:stop
+```
+
+The integration command resets the disposable database and seeds fictional accounts. Run the Chrome scenario once per reset. Stop removes the disposable services and data. For a fresh fixture alone run `npm run db:reset` while the stack is running. The independent `npm run test:offline-browser` scenario intercepts REST requests.
+
+Read the [migration and recovery guide](docs/database-architecture.md), [authorization results](docs/authorization-matrix.md) and [receipt and revision contract](docs/idempotency-and-concurrency.md). The root SQL files are historical references. Only supabase/migrations defines the tested fresh local schema. No hosted compatibility is assumed.
+
 ## ✨ Features
 
 ### 👶 **Multi-Baby Support**
@@ -35,10 +66,10 @@ A comprehensive, professional baby tracking app for modern parents. Track feedin
 - Allergies and symptom tracking
 - Doctor visit reports with PDF export
 
-### ☁️ **Cloud Sync** (Premium)
+### ☁️ **Cloud Sync**
 - Real-time sync across devices
-- Automatic conflict resolution
-- Offline mode with auto-sync
+- Conditional writes and explicit conflict review
+- Offline edits for a loaded account with replay on reconnect
 - Supabase backend integration
 
 ### 👥 **Multi-Caregiver Support**
@@ -54,43 +85,33 @@ A comprehensive, professional baby tracking app for modern parents. Track feedin
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Node.js (v14 or higher)
-- npm or yarn
-- Supabase account (optional, for cloud sync)
+### Development and verification
 
-### Installation
+Use Node.js 24.22.1 LTS and npm 11.19.1. The repository pins Node in `.nvmrc` and both versions in `package.json`. From a fresh checkout with nvm installed, run
 
-1. Clone or navigate to the project directory:
 ```bash
-cd baby-tracker
+nvm install
+nvm use
+node --version
+npm --version
+# Only if npm differs, run npm install --global npm@11.19.1
+npm ci
+npm run lint
+npm test -- --runInBand
+npm run build
 ```
 
-2. Install dependencies:
-```bash
-npm install
-```
+These checks require no Supabase credentials or account. Use a clean directory without environment files and unset VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Vite embeds client environment values in the bundle. Never put privileged keys in Vite variables.
 
-3. (Optional) Configure cloud sync:
-   - Create a Supabase project at [supabase.com](https://supabase.com)
-   - Copy `.env.example` to `.env`
-   - Add your Supabase credentials:
-     ```
-     VITE_SUPABASE_URL=your_project_url
-     VITE_SUPABASE_ANON_KEY=your_anon_key
-     ```
-   - Run the database schema from `database_schema.sql` in your Supabase SQL editor
+ESLint checks JS, JSX and configuration files. Errors fail CI. The current 44-warning ceiling covers the remaining unused bindings. See the [dependency security review](docs/dependency-security.md) for audit results and the deferred test parser upgrade. Reduce the ceiling as warnings are fixed. See [the engineering audit](docs/portfolio-audit.md) for results and limitations.
 
-4. Start the development server:
-```bash
-npm run dev
-```
+### Run locally
 
-5. Open your browser to `http://localhost:5173`
+Use `npm run dev` and open the URL printed by Vite. Use `npm run preview` after a build to serve the generated dist directory. Without configuration the app displays a Supabase setup message. Interactive use requires an isolated development Supabase instance with compatible schema and policies. Only for that instance, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in an ignored .env.local file and restart Vite. Use fictional records.
 
 ### First-Time Setup
 
-1. **Create Account** (if using cloud sync) or continue as guest
+1. **Sign in** with a development account.
 2. **Add Your First Baby**: Enter baby's name and birth date
 3. **Start Tracking**: Log your first activity!
 4. **Add More Babies** (optional): Click the baby selector → "+ Add Another Baby"
@@ -147,13 +168,13 @@ npm run test:watch
 npm run test:coverage
 ```
 
-**Test Coverage**: 70% minimum across all metrics (branches, functions, lines, statements)
+The optional coverage command enforces a 70% threshold for branches, functions, lines and statements. CI runs the full suite without coverage.
 
 **What's Tested:**
 - ✅ Utility functions (date/time, analytics, conversions)
 - ✅ React components (StatCard, BabyProfile)
 - ✅ Test data generation
-- ✅ Integration tests
+- Component interactions in jsdom. The suite does not verify live Supabase policies.
 
 ## 🏗️ Building for Production
 
@@ -175,7 +196,7 @@ Build output will be in the `dist/` directory.
 - **Jest** - Testing framework
 - **React Testing Library** - Component testing
 - **CSS3** - Styling with CSS variables
-- **LocalStorage** - Offline data persistence
+- **IndexedDB** - Per-account records and transactional outbox
 
 ## 📂 Project Structure
 
@@ -202,7 +223,7 @@ baby-tracker/
 │   │   └── supabaseClient.js # Supabase config
 │   ├── App.jsx              # Main app component
 │   └── main.jsx             # React entry point
-├── database_schema.sql      # Supabase database schema
+├── database_schema.sql      # Historical SQL reference
 ├── jest.config.js           # Jest configuration
 └── vite.config.js           # Vite configuration
 ```
@@ -254,55 +275,39 @@ const age = calculateBabyAge('2023-06-15')
 - ✅ Use descriptive names to avoid mix-ups
 - ✅ Check the checkmark (✓) indicator
 
-### Data Management
-- Activities are auto-saved as you type
-- Cloud sync happens every 60 seconds (if enabled)
-- Offline mode queues changes for later sync
-- All data stored locally first, then synced
+### Offline changes and recovery
 
-### Caregivers
-- Share account credentials with partners
-- Each device syncs in real-time
-- Conflict resolution handles simultaneous edits
+Profile and activity edits enter an account-specific IndexedDB outbox on submission. Wait for **Pending changes** or **Synced** before closing a tab. **Saving locally** is provisional. If a save fails, keep the tab open, free space without clearing site data and retry. Download a private recovery copy before discarding an edit or adopting a server version.
 
-## 🔒 Privacy & Security
+Opening the same account resumes committed work. Reconnect or use **Sync now**. Scheduled retries honor their deadlines. A failed profile blocks later writes for that profile. **Retry** preserves the original conditions. **Use server copy** explicitly archives the affected local chain and replaces the profile with the accessible remote state. There is no automatic merge.
 
-- **Local-First**: All data stored on your device via LocalStorage
-- **Optional Cloud**: Cloud sync is opt-in (premium feature)
-- **Supabase RLS**: Row-level security ensures data isolation
-- **No Third-Party Sharing**: Your data is never sold or shared
+The [architecture and recovery guide](docs/offline-sync-architecture.md) includes the diagram, limitations and legacy quarantine policy. See [testing instructions](TESTING.md) to reproduce the failures and run a mocked two-tab Chrome test without a backend.
+
+### Caregivers and privacy
+
+Use separate accounts and invitations. Never share credentials. Client isolation does not enforce server permissions. The [local database contract](docs/database-architecture.md) requires revision and receipt RPCs. A missing RPC is reported as a failed operation.
+
+The browser retains account records after sign-out. Other accounts cannot select them through the sync UI. Local device access and same-origin scripts remain privacy risks. Do not share local backups or recovery downloads.
 
 ## 🌐 Browser Support
 
-Works on all modern browsers supporting:
-- LocalStorage API
-- ES6 JavaScript
-- CSS Grid & Flexbox
-- Fetch API
-
-## 🌐 Browser Support
-
-Works on all modern browsers supporting:
-- LocalStorage API
-- ES6 JavaScript
-- CSS Grid & Flexbox
-- Fetch API
+Use a secure context or localhost with IndexedDB, Fetch, AbortController and crypto.randomUUID. Web Locks and BroadcastChannel improve tab coordination. Offline data persistence does not install an offline application shell. Photo uploads and caregiver changes require online services.
 
 ## 🐛 Troubleshooting
 
 ### Cloud Sync Not Working
-1. Check your `.env` file has correct Supabase credentials
-2. Verify database schema is properly set up
-3. Ensure RLS policies are enabled
-4. Check browser console for errors
+1. Check the synchronization status and sign back into the same account if its session expired.
+2. Verify the disposable development schema, RLS policies and RPC contract before retrying failed writes.
+3. Keep the local copy until you have reconciled conflicting edits. Avoid clearing browser storage.
 
-### Tests Failing
-1. Run `npm install` to ensure all dependencies are installed
-2. Clear Jest cache: `npx jest --clearCache`
-3. Check Node version (v14+ required)
+### Install, build or test failures
+
+- Check `node -v` and `npm -v` against the pins. If nvm reports an incompatible npm prefix, unset npm_config_prefix in that shell before selecting Node.
+- For a missing esbuild binary, run `npm ci --include=optional` in a clean checkout. npm ci replaces node_modules. Avoid copying native dependencies between machines or renaming binary copies.
+- If Jest reports an import.meta error, verify the Supabase client mapping in jest.config.js and run `npx jest --clearCache`. Do not supply credentials to fix unit tests.
 
 ### Data Not Saving
-1. Check LocalStorage is enabled in browser
+1. Check that IndexedDB is available for this origin
 2. Verify you're not in private/incognito mode
 3. Check browser storage quota
 

@@ -1,3 +1,4 @@
+import { usePhotoSource } from '../utils/usePhotoSource'
 /**
  * BabyProfile Component
  * 
@@ -19,6 +20,7 @@ import './BabyProfile.css'
 
 function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate, babyId }) {
   const [showUploadModal, setShowUploadModal] = useState(false)
+  const source = usePhotoSource(babyPhotoUrl)
   const [age, setAge] = useState('')
   const [uploading, setUploading] = useState(false)
 
@@ -61,15 +63,14 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate, bab
           return
         }
 
-        // Update with photo object containing URL and path
+        // Update with photo storage path
         onImageUpdate?.({
-          url: uploadResult.url,
           storagePath: uploadResult.path
         })
 
         setShowUploadModal(false)
       } catch (error) {
-        console.error('Error uploading photo:', error)
+        console.error('Error uploading photo')
         alert('Failed to upload photo. Please try again.')
       } finally {
         setUploading(false)
@@ -101,7 +102,7 @@ function BabyProfile({ babyName, babyBirthDate, babyPhotoUrl, onImageUpdate, bab
             {babyPhotoUrl ? (
               <div className="profile-photo-wrapper">
                 <img
-                  src={typeof babyPhotoUrl === 'object' ? babyPhotoUrl.url : babyPhotoUrl}
+                  src={source}
                   alt={babyName}
                   className="profile-photo"
                 />

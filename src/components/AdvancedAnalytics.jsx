@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import { getTodayString } from '../utils/dateTime'
+import React, { useState, useMemo } from 'react'
 import './AdvancedAnalytics.css'
 import {
   generateSmartInsights,
@@ -11,102 +12,82 @@ import {
   exportToCSV
 } from '../utils/advancedAnalytics'
 
-function AdvancedAnalytics({ selectedBaby, activities }) {
-  const [activeTab, setActiveTab] = useState('insights')
-  const [insights, setInsights] = useState([])
-  const [sleepQuality, setSleepQuality] = useState(null)
-  const [trends, setTrends] = useState({})
-  const [comparisons, setComparisons] = useState({})
-
-  useEffect(() => {
-    if (selectedBaby && activities.length > 0) {
-      analyzeData()
-    }
-  }, [selectedBaby, activities])
-
-  const analyzeData = () => {
-    // Generate insights
-    const generatedInsights = generateSmartInsights(activities, selectedBaby)
-    setInsights(generatedInsights)
-
-    // Calculate sleep quality
-    const sleepActivities = activities.filter(a => a.type === 'sleep')
-    const quality = calculateSleepQualityScore(sleepActivities, selectedBaby.birthDate)
-    setSleepQuality(quality)
-
-    // Analyze trends
-    const sleepTrend = analyzeSleepTrend()
-    const feedingTrend = analyzeFeedingTrend()
-    const weightTrend = analyzeWeightTrend()
-
-    setTrends({
-      sleep: sleepTrend,
-      feeding: feedingTrend,
-      weight: weightTrend
+const analyzeSleepTrend = (activities) => {
+  const sleepByDay = {}
+  activities
+    .filter(a => a.type === 'sleep')
+    .forEach(activity => {
+      sleepByDay[activity.date] = (sleepByDay[activity.date] || 0) + (parseFloat(activity.duration) || 0)
     })
 
-    // Compare periods
-    const weekComparison = compareLastTwoWeeks()
-    setComparisons({ week: weekComparison })
-  }
+  const data = Object.keys(sleepByDay)
+    .sort()
+    .slice(-14)
+    .map(date => ({ date, value: sleepByDay[date] }))
 
-  const analyzeSleepTrend = () => {
-    const sleepByDay = {}
-    activities
-      .filter(a => a.type === 'sleep')
-      .forEach(activity => {
-        sleepByDay[activity.date] = (sleepByDay[activity.date] || 0) + (parseFloat(activity.duration) || 0)
-      })
+  return detectTrend(data)
+}
 
-    const data = Object.keys(sleepByDay)
-      .sort()
-      .slice(-14)
-      .map(date => ({ date, value: sleepByDay[date] }))
+const analyzeFeedingTrend = (activities) => {
+  const feedingByDay = {}
+  activities
+    .filter(a => a.type === 'feeding')
+    .forEach(activity => {
+      feedingByDay[activity.date] = (feedingByDay[activity.date] || 0) + (parseFloat(activity.amount) || 0)
+    })
 
-    return detectTrend(data)
-  }
+  const data = Object.keys(feedingByDay)
+    .sort()
+    .slice(-14)
+    .map(date => ({ date, value: feedingByDay[date] }))
 
-  const analyzeFeedingTrend = () => {
-    const feedingByDay = {}
-    activities
-      .filter(a => a.type === 'feeding')
-      .forEach(activity => {
-        feedingByDay[activity.date] = (feedingByDay[activity.date] || 0) + (parseFloat(activity.amount) || 0)
-      })
+  return detectTrend(data)
+}
 
-    const data = Object.keys(feedingByDay)
-      .sort()
-      .slice(-14)
-      .map(date => ({ date, value: feedingByDay[date] }))
+const analyzeWeightTrend = (activities) => {
+  const weightData = activities
+    .filter(a => a.type === 'weight')
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .slice(-10)
+    .map(a => ({ date: a.date, value: parseFloat(a.weight) || 0 }))
 
-    return detectTrend(data)
-  }
+  return detectTrend(weightData)
+}
 
-  const analyzeWeightTrend = () => {
-    const weightData = activities
-      .filter(a => a.type === 'weight')
-      .sort((a, b) => new Date(a.date) - new Date(b.date))
-      .slice(-10)
-      .map(a => ({ date: a.date, value: parseFloat(a.weight) || 0 }))
+const compareLastTwoWeeks = (activities) => {
+  const now = new Date()
+  const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+  const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
 
-    return detectTrend(weightData)
-  }
+  const thisWeek = activities
+    .filter(a => new Date(a.date) >= oneWeekAgo && a.type === 'sleep')
+    .map(a => ({ value: parseFloat(a.duration) || 0 }))
 
-  const compareLastTwoWeeks = () => {
-    const now = new Date()
-    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
+  const lastWeek = activities
+    .filter(a => new Date(a.date) >= twoWeeksAgo && new Date(a.date) < oneWeekAgo && a.type === 'sleep')
+    .map(a => ({ value: parseFloat(a.duration) || 0 }))
 
-    const thisWeek = activities
-      .filter(a => new Date(a.date) >= oneWeekAgo && a.type === 'sleep')
-      .map(a => ({ value: parseFloat(a.duration) || 0 }))
+  return comparePeriods(thisWeek, lastWeek, 'sleep')
+}
 
-    const lastWeek = activities
-      .filter(a => new Date(a.date) >= twoWeeksAgo && new Date(a.date) < oneWeekAgo && a.type === 'sleep')
-      .map(a => ({ value: parseFloat(a.duration) || 0 }))
-
-    return comparePeriods(thisWeek, lastWeek, 'sleep')
-  }
+function AdvancedAnalytics({ selectedBaby, activities }) {
+  const [activeTab, setActiveTab] = useState('insights')
+  const { insights, sleepQuality, trends, comparisons } = useMemo(() => {
+    if (!selectedBaby || !activities.length) {
+      return { insights: [], sleepQuality: null, trends: {}, comparisons: {} }
+    }
+    const sleepActivities = activities.filter(a => a.type === 'sleep')
+    return {
+      insights: generateSmartInsights(activities, selectedBaby),
+      sleepQuality: calculateSleepQualityScore(sleepActivities, selectedBaby.birthDate),
+      trends: {
+        sleep: analyzeSleepTrend(activities),
+        feeding: analyzeFeedingTrend(activities),
+        weight: analyzeWeightTrend(activities),
+      },
+      comparisons: { week: compareLastTwoWeeks(activities) },
+    }
+  }, [selectedBaby, activities])
 
   const handleExportCSV = () => {
     const csv = exportToCSV(activities, selectedBaby)

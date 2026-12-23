@@ -11,20 +11,12 @@ import {
 
 function HealthInsights({ selectedBaby, activities }) {
   const [insights, setInsights] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [revision, setRevision] = useState(0)
   const [activeTab, setActiveTab] = useState('overview')
 
   useEffect(() => {
-    if (selectedBaby && activities) {
-      analyzeHealth()
-    }
-  }, [selectedBaby, activities])
-
-  const analyzeHealth = () => {
-    setLoading(true)
-
-    // Simulate AI processing delay for professional feel
-    setTimeout(() => {
+    if (!selectedBaby || !activities) return
+    const timer = setTimeout(() => {
       const feedingAnalysis = analyzeFeedingPatterns(activities, selectedBaby.birthDate)
       const sleepAnalysis = analyzeSleepPatterns(activities, selectedBaby.birthDate)
       const diaperAnalysis = analyzeDiaperPatterns(activities)
@@ -33,6 +25,7 @@ function HealthInsights({ selectedBaby, activities }) {
       const healthScore = calculateHealthScore(feedingAnalysis, sleepAnalysis, diaperAnalysis)
 
       setInsights({
+        selectedBaby, activities, revision,
         feeding: feedingAnalysis,
         sleep: sleepAnalysis,
         diaper: diaperAnalysis,
@@ -40,9 +33,9 @@ function HealthInsights({ selectedBaby, activities }) {
         anomalies,
         healthScore
       })
-      setLoading(false)
     }, 800)
-  }
+    return () => clearTimeout(timer)
+  }, [selectedBaby, activities, revision])
 
   if (!selectedBaby) {
     return (
@@ -56,7 +49,7 @@ function HealthInsights({ selectedBaby, activities }) {
     )
   }
 
-  if (loading) {
+  if (!insights || insights.revision !== revision || insights.selectedBaby !== selectedBaby || insights.activities !== activities) {
     return (
       <div className="health-insights">
         <div className="loading-state">
@@ -87,7 +80,7 @@ function HealthInsights({ selectedBaby, activities }) {
         </div>
         <button
           className="btn-refresh"
-          onClick={analyzeHealth}
+          onClick={() => setRevision(current => current + 1)}
           title="Refresh analysis"
         >
           🔄

@@ -174,8 +174,8 @@ const ActivityForm = forwardRef(function ActivityForm({
   useEffect(() => {
     if (selectedMedicationId && type === 'medication') {
       const selectedMed = medications.find(m => m.id === selectedMedicationId)
-      if (selectedMed?.dosage && !medicationAmount) {
-        setMedicationAmount(selectedMed.dosage)
+      if (selectedMed?.dosage) {
+        setMedicationAmount(current => current || selectedMed.dosage)
       }
     }
   }, [selectedMedicationId, type, medications])
@@ -337,7 +337,7 @@ const ActivityForm = forwardRef(function ActivityForm({
         const uploadResult = await uploadPhotoToStorage(user.id, babyId, file)
 
         if (!uploadResult.success) {
-          console.error('Upload failed:', uploadResult.error)
+          console.error('Upload failed')
           alert(`Failed to upload ${file.name}: ${uploadResult.error}`)
           continue
         }
@@ -346,10 +346,9 @@ const ActivityForm = forwardRef(function ActivityForm({
         const compressedImage = await compressImage(file, 1200, 0.85)
         const thumbnailBase64 = await createThumbnail(compressedImage, 200)
 
-        // Create photo object with URL instead of base64
+        // Persist the private path and local preview only.
         const photo = {
           id: `photo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          url: uploadResult.url, // Store URL instead of base64
           storagePath: uploadResult.path, // Store path for deletion
           thumbnail: thumbnailBase64, // Keep thumbnail as base64 for fast preview
           caption: photoCaption,
@@ -366,7 +365,7 @@ const ActivityForm = forwardRef(function ActivityForm({
       setPhotoCaption('')
 
     } catch (error) {
-      console.error('Error uploading photo:', error)
+      console.error('Error uploading photo')
       alert('Failed to upload photo. Please try again.')
     } finally {
       setUploadingPhoto(false)
@@ -514,7 +513,7 @@ const ActivityForm = forwardRef(function ActivityForm({
     }
 
     // Send activity to parent component
-    onAddActivity(activity)
+    if (onAddActivity(activity) === false) return
 
     // Reset form fields
     setAmount('')

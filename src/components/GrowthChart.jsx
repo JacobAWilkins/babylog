@@ -30,18 +30,8 @@ import {
 import PageHeader from './PageHeader'
 import './GrowthChart.css'
 
-function GrowthChart({ activities, birthDate, gender = 'boy', weightUnit = 'kg', babies, activeBabyId, onSelectBaby, onAddBaby }) {
-  // Map boy/girl to male/female for WHO data
-  const whoGender = gender === 'girl' ? 'female' : 'male'
-  const [selectedMeasurement, setSelectedMeasurement] = useState(MEASUREMENT_TYPES.WEIGHT)
-  const [showPercentiles, setShowPercentiles] = useState({
-    p5: true,
-    p25: false,
-    p50: true,
-    p75: false,
-    p95: true,
-  })
-
+function GrowthChart(props) {
+  const { birthDate, babies, activeBabyId, onSelectBaby, onAddBaby } = props
   // Safety check: if no birthDate, show message
   if (!birthDate) {
     return (
@@ -63,6 +53,21 @@ function GrowthChart({ activities, birthDate, gender = 'boy', weightUnit = 'kg',
       </div>
     )
   }
+
+  return <GrowthChartWithBirthDate {...props} />
+}
+
+function GrowthChartWithBirthDate({ activities, birthDate, gender = 'boy', weightUnit = 'kg', babies, activeBabyId, onSelectBaby, onAddBaby }) {
+  // Map boy/girl to male/female for WHO data
+  const whoGender = gender === 'girl' ? 'female' : 'male'
+  const [selectedMeasurement, setSelectedMeasurement] = useState(MEASUREMENT_TYPES.WEIGHT)
+  const [showPercentiles, setShowPercentiles] = useState({
+    p5: true,
+    p25: false,
+    p50: true,
+    p75: false,
+    p95: true,
+  })
 
   // Calculate baby's current age
   const currentAgeMonths = calculateAgeInMonths(birthDate)

@@ -63,7 +63,7 @@ export const fetchBabiesWithCaregiverAccess = async (userId) => {
 
     return { success: true, data: uniqueBabies }
   } catch (error) {
-    console.error('Error fetching babies with caregiver access:', error)
+    console.error('Error fetching babies with caregiver access')
     return { success: false, error: error.message }
   }
 }
@@ -109,7 +109,7 @@ export const fetchActivitiesWithCaregiverAccess = async (userId, babyIds, includ
 
     return { success: true, data: mappedData }
   } catch (error) {
-    console.error('Error fetching activities with caregiver access:', error)
+    console.error('Error fetching activities with caregiver access')
     return { success: false, error: error.message }
   }
 }

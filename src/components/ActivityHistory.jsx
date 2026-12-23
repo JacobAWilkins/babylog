@@ -22,11 +22,12 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
 
   const getActivityDetails = (activity) => {
     switch (activity.type) {
-      case 'feeding':
+      case 'feeding': {
         if (!activity.amount) return 'Completed'
         const feedingAmount = volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount
         return `${feedingAmount}${volumeUnit}`
-      case 'breastfeeding':
+      }
+      case 'breastfeeding': {
         const parts = []
         if (activity.leftDuration) {
           parts.push(`L: ${activity.leftDuration}min`)
@@ -38,7 +39,8 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
           return parts.join(' | ')
         }
         return 'Completed'
-      case 'diaper':
+      }
+      case 'diaper': {
         const diaperLabels = {
           wet: 'Wet',
           dirty: 'Dirty',
@@ -47,7 +49,8 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
         }
         const type = activity.diaperType || DIAPER_TYPES.MIXED
         return `${DIAPER_EMOJIS[type]} ${diaperLabels[type]}`
-      case 'pumping':
+      }
+      case 'pumping': {
         const pumpParts = []
         if (activity.leftDuration || activity.leftAmount) {
           const leftAmt = activity.leftAmount ? (volumeUnit === 'oz' ? mlToOz(activity.leftAmount) : activity.leftAmount) : ''
@@ -65,13 +68,15 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
         }
         const pumpAmount = volumeUnit === 'oz' ? mlToOz(activity.amount) : activity.amount
         return `${pumpAmount}${volumeUnit}`
-      case 'sleep':
+      }
+      case 'sleep': {
         const hours = Math.floor(activity.duration / 60)
         const mins = activity.duration % 60
         return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
+      }
       case 'temperature':
         return `${activity.temperature}°F`
-      case 'growth':
+      case 'growth': {
         const growthParts = []
         if (activity.weight) {
           const weightDisplay = weightUnit === 'kg' ? lbsToKg(activity.weight) : activity.weight
@@ -87,6 +92,7 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
           growthParts.push(`BMI: ${activity.bmi}`)
         }
         return growthParts.length > 0 ? growthParts.join(' • ') : 'Recorded'
+      }
       case 'mood':
         return `${ACTIVITY_CONFIG.mood.icon} ${activity.mood.charAt(0).toUpperCase() + activity.mood.slice(1)}`
       case 'medication':
@@ -97,9 +103,10 @@ function ActivityHistory({ activities, selectedDate, onDeleteActivity, onEditAct
             : activity.amount
               ? activity.amount
               : 'Recorded'
-      case 'other':
+      case 'other': {
         const otherConfig = OTHER_ACTIVITY_CONFIG[activity.otherActivityType]
         return otherConfig ? `${otherConfig.icon} ${otherConfig.label}` : 'Other Activity'
+      }
       default:
         return 'Recorded'
     }

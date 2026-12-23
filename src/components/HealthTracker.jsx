@@ -399,7 +399,7 @@ function HealthTracker({ healthData, onUpdateHealth, activities = [], babyName =
           <div className="health-section" id="medications-section">
             <h3>💊 Current Medications</h3>
             <div className="health-list">
-              {healthData.medications.map((med) => (
+              {healthData.medications.map((med, idx) => (
                 <div key={med.id} className="health-item">
                   <div className="health-item-content">
                     <div className="health-item-title">{med.name}</div>

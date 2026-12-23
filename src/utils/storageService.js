@@ -3,38 +3,8 @@
  */
 
 import { supabase } from '../lib/supabaseClient'
-import { getCachedImageUrl, setCachedImageUrl, clearCachedImage } from './imageCache'
 
 const BUCKET_NAME = 'baby-photos'
-
-/**
- * Initialize storage bucket (call this once during app setup)
- */
-export const initializeStorageBucket = async () => {
-  if (!supabase) return { success: false, error: 'Supabase not configured' }
-
-  try {
-    // Check if bucket exists
-    const { data: buckets } = await supabase.storage.listBuckets()
-    const bucketExists = buckets?.some(b => b.name === BUCKET_NAME)
-
-    if (!bucketExists) {
-      // Create bucket if it doesn't exist
-      const { error } = await supabase.storage.createBucket(BUCKET_NAME, {
-        public: false, // Private bucket - requires authentication
-        fileSizeLimit: 10485760, // 10MB per file
-        allowedMimeTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
-      })
-
-      if (error) throw error
-    }
-
-    return { success: true }
-  } catch (error) {
-    console.error('Error initializing storage bucket:', error)
-    return { success: false, error: error.message }
-  }
-}
 
 /**
  * Upload photo to Supabase Storage
@@ -50,34 +20,28 @@ export const uploadPhotoToStorage = async (userId, babyId, file) => {
 
   try {
     // Generate unique filename
-    const fileExt = file.name.split('.').pop()
+    const fileExt = file.name.split('.').pop().toLowerCase()
     const fileName = `${userId}/${babyId}/${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`
 
     // Upload file
     const { data, error } = await supabase.storage
       .from(BUCKET_NAME)
       .upload(fileName, file, {
-        cacheControl: '3600',
+        cacheControl: '60',
         upsert: false
       })
 
     if (error) throw error
 
-    // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from(BUCKET_NAME)
-      .getPublicUrl(fileName)
-
     return {
       success: true,
       path: data.path,
-      url: publicUrl,
       fileName: file.name,
       size: file.size,
       type: file.type
     }
   } catch (error) {
-    console.error('Error uploading photo:', error)
+    console.error('Error uploading photo')
     return { success: false, error: error.message }
   }
 }
@@ -106,7 +70,7 @@ export const uploadBase64ToStorage = async (userId, babyId, base64Data, fileName
     // Upload using the file upload function
     return await uploadPhotoToStorage(userId, babyId, file)
   } catch (error) {
-    console.error('Error uploading base64 image:', error)
+    console.error('Error uploading base64 image')
     return { success: false, error: error.message }
   }
 }
@@ -129,46 +93,21 @@ export const deletePhotoFromStorage = async (path) => {
 
     if (error) throw error
 
-    // Clear from cache
-    clearCachedImage(path)
 
     return { success: true }
   } catch (error) {
-    console.error('Error deleting photo:', error)
+    console.error('Error deleting photo')
     return { success: false, error: error.message }
   }
 }
 
-/**
- * Get signed URL for private photo (valid for 1 hour)
- * Uses cache to avoid repeated requests
- * @param {string} path - Storage path of the photo
- * @returns {Promise<string|null>} Signed URL or null
- */
-export const getSignedUrl = async (path) => {
+// Request a short-lived capability at display time. Never persist it in the outbox.
+export async function getSignedUrl(path) {
   if (!supabase || !path) return null
-
   try {
-    // Check cache first
-    const cachedUrl = getCachedImageUrl(path)
-    if (cachedUrl) {
-      return cachedUrl
-    }
-
-    const { data, error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .createSignedUrl(path, 3600) // 1 hour expiry
-
-    if (error) throw error
-
-    // Cache the URL
-    if (data.signedUrl) {
-      setCachedImageUrl(path, data.signedUrl)
-    }
-
-    return data.signedUrl
-  } catch (error) {
-    console.error('Error getting signed URL:', error)
+    const { data, error } = await supabase.storage.from(BUCKET_NAME).createSignedUrl(path, 300)
+    return error ? null : data.signedUrl
+  } catch {
     return null
   }
 }
@@ -191,7 +130,7 @@ export const listBabyPhotos = async (userId, babyId) => {
 
     return data || []
   } catch (error) {
-    console.error('Error listing photos:', error)
+    console.error('Error listing photos')
     return []
   }
 }
@@ -223,7 +162,7 @@ export const deleteBabyPhotos = async (userId, babyId) => {
 
     return { success: true, deletedCount: paths.length }
   } catch (error) {
-    console.error('Error deleting baby photos:', error)
+    console.error('Error deleting baby photos')
     return { success: false, error: error.message }
   }
 }
@@ -255,7 +194,7 @@ export const getStorageUsage = async (userId) => {
       totalSizeMB
     }
   } catch (error) {
-    console.error('Error getting storage usage:', error)
+    console.error('Error getting storage usage')
     return { totalSize: 0, fileCount: 0, totalSizeMB: '0' }
   }
 }

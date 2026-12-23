@@ -9,6 +9,10 @@ import {
 } from '../babyUtils'
 
 describe('babyUtils', () => {
+  // Age input is a local calendar date. Keep the fixture away from UTC rollover.
+  beforeEach(() => { jest.useFakeTimers({ now: new Date(2026, 0, 15, 12) }) })
+  afterEach(() => { jest.useRealTimers() })
+
   describe('generateBabyId', () => {
     it('generates a unique ID', () => {
       const id1 = generateBabyId()

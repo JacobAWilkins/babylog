@@ -67,7 +67,7 @@ export const getCaregivers = async (babyId) => {
     if (error) throw error
     return data || []
   } catch (error) {
-    console.error('Error fetching caregivers:', error)
+    console.error('Error fetching caregivers')
     return []
   }
 }
@@ -89,29 +89,17 @@ export const inviteCaregiver = async (babyId, email, permission, role, name) => 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Not authenticated')
 
-    const { data, error } = await supabase
-      .from('caregivers')
-      .insert({
-        baby_id: babyId,
-        email: email.toLowerCase(),
-        name: name,
-        role: role,
-        permission: permission,
-        status: 'pending',
-        invited_by: user.id,
-        invited_at: new Date().toISOString()
-      })
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'invite', baby_id: babyId, email, name, role, permission }
+    })
 
     if (error) throw error
 
     // TODO: Send email invitation
-    console.log('Caregiver invited:', data)
 
     return data
   } catch (error) {
-    console.error('Error inviting caregiver:', error)
+    console.error('Error inviting caregiver')
     throw error
   }
 }
@@ -126,17 +114,14 @@ export const updateCaregiverPermission = async (caregiverId, permission) => {
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
-    const { data, error } = await supabase
-      .from('caregivers')
-      .update({ permission })
-      .eq('id', caregiverId)
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'change', id: caregiverId, permission }
+    })
 
     if (error) throw error
     return data
   } catch (error) {
-    console.error('Error updating caregiver permission:', error)
+    console.error('Error updating caregiver permission')
     throw error
   }
 }
@@ -150,15 +135,14 @@ export const removeCaregiver = async (caregiverId) => {
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
-    const { error } = await supabase
-      .from('caregivers')
-      .delete()
-      .eq('id', caregiverId)
+    const { error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'revoke', id: caregiverId }
+    })
 
     if (error) throw error
     return true
   } catch (error) {
-    console.error('Error removing caregiver:', error)
+    console.error('Error removing caregiver')
     throw error
   }
 }
@@ -173,21 +157,14 @@ export const acceptInvitation = async (invitationId, userId) => {
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
-    const { data, error } = await supabase
-      .from('caregivers')
-      .update({
-        user_id: userId,
-        status: 'active',
-        accepted_at: new Date().toISOString()
-      })
-      .eq('id', invitationId)
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'accept', id: invitationId }
+    })
 
     if (error) throw error
     return data
   } catch (error) {
-    console.error('Error accepting invitation:', error)
+    console.error('Error accepting invitation')
     throw error
   }
 }
@@ -211,7 +188,7 @@ export const getPendingInvitations = async (email) => {
     if (error) throw error
     return data || []
   } catch (error) {
-    console.error('Error fetching pending invitations:', error)
+    console.error('Error fetching pending invitations')
     return []
   }
 }
@@ -237,7 +214,7 @@ export const getCurrentCaregiver = async (userId, babyId) => {
     if (error && error.code !== 'PGRST116') throw error // Ignore "not found" error
     return data
   } catch (error) {
-    console.error('Error fetching current caregiver:', error)
+    console.error('Error fetching current caregiver')
     return null
   }
 }

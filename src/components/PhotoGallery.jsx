@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { usePhotoSource } from '../utils/usePhotoSource'
+import { useState, useEffect, useCallback } from 'react'
 import { ACTIVITY_CONFIG, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { formatDate } from '../utils/dateTime'
 import './PhotoGallery.css'
@@ -17,29 +18,25 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
 
   const currentPhoto = allPhotos[currentIndex] || photo
 
-  const handlePrevious = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1)
-    }
-  }
+  const handlePrevious = useCallback(() => {
+    setCurrentIndex(index => Math.max(0, index - 1))
+  }, [])
 
-  const handleNext = () => {
-    if (currentIndex < allPhotos.length - 1) {
-      setCurrentIndex(currentIndex + 1)
-    }
-  }
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'ArrowLeft') handlePrevious()
-    if (e.key === 'ArrowRight') handleNext()
-    if (e.key === 'Escape') onClose()
-  }
+  const handleNext = useCallback(() => {
+    setCurrentIndex(index => index < allPhotos.length - 1 ? index + 1 : index)
+  }, [allPhotos.length])
 
   useEffect(() => {
+    const handleKeyPress = (e) => {
+      if (e.key === 'ArrowLeft') handlePrevious()
+      if (e.key === 'ArrowRight') handleNext()
+      if (e.key === 'Escape') onClose()
+    }
     document.addEventListener('keydown', handleKeyPress)
     return () => document.removeEventListener('keydown', handleKeyPress)
-  }, [currentIndex, allPhotos.length])
+  }, [handlePrevious, handleNext, onClose])
 
+  const source = usePhotoSource(currentPhoto)
   if (!currentPhoto) return null
 
   const getActivityIcon = () => {
@@ -76,7 +73,7 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
               </button>
             )}
 
-            <img src={currentPhoto.image} alt={currentPhoto.caption || 'Baby photo'} />
+            <img src={source} alt={currentPhoto.caption || 'Baby photo'} />
 
             {allPhotos.length > 1 && currentIndex < allPhotos.length - 1 && (
               <button className="gallery-nav-btn next" onClick={handleNext} title="Next (→)">
@@ -125,7 +122,7 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
 
             <div className="gallery-actions">
               <a
-                href={currentPhoto.image}
+                href={source}
                 download={`baby-photo-${currentPhoto.activityDate || new Date(currentPhoto.timestamp).toISOString().split('T')[0]}.jpg`}
                 className="btn-gallery-action"
               >

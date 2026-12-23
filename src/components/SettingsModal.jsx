@@ -1,3 +1,4 @@
+import { getTodayString } from '../utils/dateTime'
 import { useState, useEffect, useRef } from 'react'
 import './SettingsModal.css'
 import { requestNotificationPermission, canShowNotifications } from '../utils/notifications'
@@ -47,6 +48,8 @@ function SettingsModal({
   onManageCaregivers,
   onDeleteBaby,
   canDeleteBaby = false,
+  activities = [],
+  onImport,
   onLoadTestData,
   onClearAllActivities,
 }) {
@@ -146,20 +149,15 @@ function SettingsModal({
     const trimmedName = localBabyName.trim()
     if (trimmedName) {
       onBabyNameChange(trimmedName)
-      localStorage.setItem('babyName', trimmedName)
-      console.log('Saved baby name to localStorage:', trimmedName)
-    } else {
-      console.log('Baby name is empty, not saving')
     }
     onClose()
   }
 
   const handleExportData = () => {
-    const activities = localStorage.getItem('babyActivities')
     const data = {
       babyName,
       babyBirthDate,
-      activities: activities ? JSON.parse(activities) : [],
+      activities,
       exportDate: new Date().toISOString(),
     }
 
@@ -185,18 +183,13 @@ function SettingsModal({
           try {
             const data = JSON.parse(event.target.result)
             if (data.activities && Array.isArray(data.activities)) {
-              localStorage.setItem('babyActivities', JSON.stringify(data.activities))
-              if (data.babyName) {
-                onBabyNameChange(data.babyName)
+              if (confirm('Replace this profile’s activities with the selected backup?')) {
+                onImport(data)
+                onClose()
               }
-              if (data.babyBirthDate) {
-                onBabyBirthDateChange(data.babyBirthDate)
-              }
-              alert('Data imported successfully!')
-              window.location.reload()
             }
           } catch (error) {
-            alert('Error importing data: ' + error.message)
+            alert('Could not read this backup. Check the file format.')
           }
         }
         reader.readAsText(file)

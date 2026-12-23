@@ -4,6 +4,7 @@ export default {
     '^.+\\.jsx?$': ['babel-jest', { configFile: './babel.config.cjs' }],
   },
   moduleNameMapper: {
+    '^.*/lib/supabaseClient([.]js)?$': '<rootDir>/src/__mocks__/supabaseClient.js',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     '^jspdf$': '<rootDir>/src/__mocks__/jspdf.js'
   },

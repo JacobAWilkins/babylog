@@ -236,7 +236,7 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
             />
           </div>
         )
-      case 'growth':
+      case 'growth': {
         if (!stats.growth) {
           return (
             <div
@@ -261,13 +261,12 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
         }
 
         const ageInMonths = calculateAgeInMonths(babyBirthDate, stats.growth.date)
-        let percentileInfo = null
         let percentileText = ''
 
         if (stats.growth.weight && babyBirthDate) {
           const weightValue = parseFloat(stats.growth.weight)
           const weightInKg = weightUnit === 'kg' ? weightValue : weightValue / 2.20462
-          percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, whoGender)
+          const percentileInfo = getGrowthPercentile(weightInKg, ageInMonths, MEASUREMENT_TYPES.WEIGHT, whoGender)
           percentileText = `${percentileInfo.percentile}th percentile`
         }
 
@@ -299,6 +298,7 @@ function Dashboard({ activities, selectedDate, babyName, babyBirthDate, babyGend
             />
           </div>
         )
+      }
       case 'mood':
         return (
           <div

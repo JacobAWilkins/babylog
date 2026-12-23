@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useReducer } from 'react'
 import {
   getCaregivers,
   inviteCaregiver,
@@ -13,7 +13,11 @@ import {
 } from '../utils/caregiverUtils'
 import './CaregiverManagement.css'
 
-function CaregiverManagement({ babyId, babyName, currentUserPermission = PERMISSION_LEVELS.ADMIN, onClose, isPremium, onUpgrade }) {
+function CaregiverManagement(props) {
+  return <CaregiverPanel key={props.babyId} {...props} />
+}
+
+function CaregiverPanel({ babyId, babyName, currentUserPermission = PERMISSION_LEVELS.ADMIN, onClose, isPremium, onUpgrade }) {
   const [caregivers, setCaregivers] = useState([])
   const [loading, setLoading] = useState(true)
   const [showInviteForm, setShowInviteForm] = useState(false)
@@ -24,38 +28,30 @@ function CaregiverManagement({ babyId, babyName, currentUserPermission = PERMISS
   const [inviting, setInviting] = useState(false)
   const [error, setError] = useState(null)
 
-  // Load caregivers
+  const [revision, loadCaregivers] = useReducer(value => value + 1, 0)
+
   useEffect(() => {
-    loadCaregivers()
-  }, [babyId])
-
-  // Real-time subscription
-  useEffect(() => {
-    if (!babyId) return
-
-    const subscription = subscribeToCaregivers(babyId, (payload) => {
-      console.log('Caregiver update:', payload)
-      loadCaregivers() // Reload caregivers on any change
-    })
-
-    return () => {
-      if (subscription) subscription.unsubscribe()
+    if (!babyId) {
+      setLoading(false)
+      return
     }
-  }, [babyId])
 
-  const loadCaregivers = async () => {
+    let active = true
     setLoading(true)
     setError(null)
-    try {
-      const data = await getCaregivers(babyId)
-      setCaregivers(data)
-    } catch (err) {
-      setError('Failed to load caregivers')
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
+    getCaregivers(babyId)
+      .then(data => { if (active) setCaregivers(data) })
+      .catch(() => { if (active) setError('Failed to load caregivers') })
+      .finally(() => { if (active) setLoading(false) })
+
+    return () => { active = false }
+  }, [babyId, revision])
+
+  useEffect(() => {
+    if (!babyId) return
+    const subscription = subscribeToCaregivers(babyId, () => loadCaregivers())
+    return () => { subscription?.unsubscribe() }
+  }, [babyId])
 
   const handleInvite = async (e) => {
     e.preventDefault()
