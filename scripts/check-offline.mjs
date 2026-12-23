@@ -52,11 +52,13 @@ try {
     const token = req.headers().authorization
     const table = new URL(req.url()).pathname.split('/').pop()
     if (req.method() !== 'GET') {
-      writes.push([token, table, req.method()])
-      const row = { ...req.postDataJSON(), updated_at: '2025-04-01T00:00:00Z' }
-      if (table === 'babies') profiles.push(row)
+      const { command } = req.postDataJSON()
+      writes.push([token, command.resource, req.method()])
+      const row = { ...command.changes, id: command.target_id, user_id: 'alpha', baby_id: command.baby_id, revision: 1 }
+      if (command.resource === 'babies') profiles.push(row)
       else activities.push(row)
-      return route.fulfill({ json: [row] })
+      return route.fulfill({ json: { operation_id: command.operation_id, resource: command.resource,
+        action: command.action, target_id: command.target_id, revision: 1 } })
     }
     const rows = token === 'Bearer alpha' ? ({ babies: profiles, activities })[table] || [] : []
     await route.fulfill({ json: rows, headers: { 'Content-Range': '*/' + rows.length } })

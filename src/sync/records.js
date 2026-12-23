@@ -7,7 +7,9 @@ export function check(condition, code = 'invalid') {
 }
 
 export const keyOf = (table, id) => table + ':' + id
-export const versionValid = value => typeof value === 'string'
+export const revisionValid = value => Number.isSafeInteger(value) && value > 0
+// Keep timestamp-era outboxes readable for explicit conflict recovery.
+export const versionValid = value => revisionValid(value) || typeof value === 'string'
   && /^\d{4}-\d\d-\d\dT[\d:.+-]+Z?$/.test(value) && Number.isFinite(Date.parse(value))
 
 function profile(baby) {
@@ -88,19 +90,19 @@ export function changes(previous, next) {
 export function fromServer(profiles, activities) {
   const versions = {}
   const babies = profiles.map(row => {
-    versions[keyOf('babies', row.id)] = row.updated_at
+    versions[keyOf('babies', row.id)] = row.revision
     return {
       id: row.id, name: row.name, birthDate: row.birth_date || '', gender: row.gender || '',
       created_at: row.created_at, pinnedActivities: row.pinned_activities,
       photoUrl: row.photo_url || '', healthData: row.health_data, milestoneData: row.milestone_data,
       activities: activities.filter(a => a.baby_id === row.id).map(a => {
-        versions[keyOf('activities', a.id)] = a.updated_at
+        versions[keyOf('activities', a.id)] = a.revision
         return { ...a.data, id: a.id, type: a.type, date: a.date, time: a.time,
           duration: a.duration, amount: a.type === 'medication' ? a.data?.medicationAmount ?? a.amount : a.amount, notes: a.notes, photos: a.photos ?? [],
           loggedBy: a.logged_by, loggedAt: a.logged_at, timestamp: a.data?.timestamp || a.created_at }
       })
     }
   })
-  for (const key of records(babies).keys()) check(versionValid(versions[key]))
+  for (const key of records(babies).keys()) check(revisionValid(versions[key]))
   return { babies, versions }
 }

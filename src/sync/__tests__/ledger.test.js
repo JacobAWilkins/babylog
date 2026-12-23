@@ -10,9 +10,9 @@ const config = { now: () => time, uuid: () => 'id-' + ++seq }
 const run = (send, other = store, options = {}) => replay(other, { send },
   { ...config, random: () => 0, online: () => true, ...options })
 const baby = (name = 'Example', id = 'one') => ({ name, id, activities: [] })
-const version = '2025-01-01T01:00:00.000001+00:00'
+const version = 1
 const success = { ok: true, version }
-const later = '2025-01-01T01:00:00.000002+00:00'
+const later = 2
 const barrier = () => Promise.withResolvers()
 beforeEach(async () => {
   name = crypto.randomUUID()
@@ -182,7 +182,7 @@ test('sign-out aborts a pinned request and does not acknowledge it', async () =>
   await store.save(0, [baby()])
   const fetcher = jest.fn(async () => {
     controller.abort()
-    return Response.json([{ id: 'one', updated_at: version }])
+    return Response.json([{ id: 'one', revision: version }])
   })
   await run(api(() => session, fetcher).send, store, { signal: controller.signal })
   expect(fetcher.mock.calls[0][1].headers.Authorization).toBe('Bearer token-a')
@@ -200,7 +200,7 @@ test.each([[403, 'permission'], [400, 'invalid'], [503, 'server'], [429, 'rate']
   })
 
 test('lost response after commit cannot overwrite a newer revision', async () => {
-  await store.replace(0, fromServer([{ id: 'one', name: 'Example', updated_at: version }], []))
+  await store.replace(0, fromServer([{ id: 'one', name: 'Example', revision: version }], []))
   await store.save(1, [baby('edit')])
   let commits = 0
   const fetcher = jest.fn(async (url, options) => {
@@ -217,8 +217,12 @@ test('lost response after commit cannot overwrite a newer revision', async () =>
   expect(commits).toBe(1)
   expect(fetcher).toHaveBeenCalledTimes(2)
   for (const [url, options] of fetcher.mock.calls) {
-    expect(new URL(url).searchParams.get('updated_at')).toBe('eq.' + version)
-    expect(options.method).toBe('PATCH')
+    expect(new URL(url).pathname).toBe('/rest/v1/rpc/apply_babylog_mutation')
+    const { command } = JSON.parse(options.body)
+    expect(command).toMatchObject({ expected_revision: version, action: 'update', target_id: 'one' })
+    expect(command.operation_id).toBe(JSON.parse(fetcher.mock.calls[0][1].body).command.operation_id)
+    expect(command.changes).not.toHaveProperty('user_id')
+    expect(options.method).toBe('POST')
     expect(JSON.parse(options.body)).not.toHaveProperty('user_id')
   }
   expect((await store.read()).queue[0].failure).toBe('conflict')
@@ -228,7 +232,7 @@ test('archiving a conflict is explicit, fenced by revision and preserves unrelat
   await store.save(0, [baby(), baby('Other', 'two')])
   const sent = await store.claim()
   await store.settle(sent, { failure: 'conflict' })
-  const snapshot = fromServer([{ id: 'one', name: 'Remote', updated_at: later }], [])
+  const snapshot = fromServer([{ id: 'one', name: 'Remote', revision: later }], [])
   await expect(store.acceptServer(sent, 0, snapshot)).rejects.toThrow('stale')
   const state = await store.acceptServer(sent, 1, snapshot)
   expect(state.archived[0].operations[0].opId).toBe(sent.opId)
@@ -237,8 +241,8 @@ test('archiving a conflict is explicit, fenced by revision and preserves unrelat
 })
 
 test('a stale remote read never replaces a pending local change or a newer refresh', async () => {
-  const old = fromServer([{ id: 'one', name: 'Old', updated_at: version }], [])
-  const newer = fromServer([{ id: 'one', name: 'New', updated_at: later }], [])
+  const old = fromServer([{ id: 'one', name: 'Old', revision: version }], [])
+  const newer = fromServer([{ id: 'one', name: 'New', revision: later }], [])
   const current = await store.replace(0, newer)
   expect(await store.replace(0, old)).toEqual(current)
   const saved = await store.save(1, [baby('local')])
@@ -257,7 +261,7 @@ test('duplicate insert is never converted into an upsert', async () => {
 test('authenticated reads include only owned profiles and active shares', async () => {
   const rows = {
     caregivers: [{ user_id: 'alice', status: 'active', baby_id: 'shared' }],
-    babies: ['mine', 'shared', 'unrelated'].map(id => ({ id, name: id, updated_at: version,
+    babies: ['mine', 'shared', 'unrelated'].map(id => ({ id, name: id, revision: version,
       user_id: id === 'mine' ? 'alice' : 'other' })),
     activities: [],
   }
@@ -270,7 +274,7 @@ test('authenticated reads include only owned profiles and active shares', async 
 })
 
 test('server failure of the deletion RPC keeps the profile operation without partial deletes', async () => {
-  await store.replace(0, fromServer([{ id: 'one', name: 'Example', updated_at: version }], []))
+  await store.replace(0, fromServer([{ id: 'one', name: 'Example', revision: version }], []))
   await store.save(1, [])
   const fetcher = jest.fn(async () => new Response(null, { status: 404 }))
   await run(api(() => session, fetcher).send)
@@ -324,8 +328,26 @@ test('legacy imports require a matching authenticated record and use determinist
 test('a switched session after dispatch cannot acknowledge an operation', async () => {
   await store.save(0, [baby()])
   const current = jest.fn().mockReturnValueOnce(session).mockReturnValue({ ...session, user: { id: 'beta' } })
-  const fetcher = async () => Response.json([{ id: 'one', updated_at: version }])
+  const fetcher = async () => Response.json([{ id: 'one', revision: version }])
   await run(api(current, fetcher).send)
   expect((await store.read()).queue[0]).toMatchObject({ status: 'failed', actor: 'alice', failure: 'auth' })
   expect((await ledger(db, 'beta').read()).queue).toHaveLength(0)
 })
+
+test('timestamp-era base is never silently rebased to an integer', async () => {
+  const fetcher = jest.fn()
+  const { send } = api(() => session, fetcher)
+  expect(await send({ actor: 'alice', type: 'update', base: '2025-01-01T01:00:00Z' }))
+    .toEqual({ failure: 'conflict' })
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+test.each([{ revision: 2 }, { target_id: 'other' }, { operation_id: 'other' }, { action: 'update' }])(
+  'mismatched RPC receipt remains visible %j', async mismatch => {
+    await store.save(0, [baby()])
+    const [op] = (await store.read()).queue
+    await run(api(() => session, () => Response.json({
+      operation_id: op.opId, resource: 'babies', target_id: 'one', action: 'create', revision: 1, ...mismatch
+    })).send)
+    expect((await store.read()).queue[0]).toMatchObject({ opId: op.opId, status: 'failed', failure: 'conflict' })
+  })

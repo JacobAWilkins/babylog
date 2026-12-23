@@ -1,4 +1,4 @@
-import { due, heads } from './store'
+import { due, heads } from './store.js'
 
 const retryable = new Set(['rate', 'server', 'network'])
 export function failureFor(status) {

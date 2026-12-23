@@ -1,5 +1,5 @@
-import { fromServer, versionValid, check } from './records'
-import { failureFor } from './replay'
+import { fromServer, revisionValid, check } from './records.js'
+import { failureFor } from './replay.js'
 
 export function createTransport({ actor, getSession, url, apiKey, fetcher = fetch, now = Date.now }) {
   async function request(path, signal, method = 'GET', body) {
@@ -69,31 +69,23 @@ export function createTransport({ actor, getSession, url, apiKey, fetcher = fetc
       if (op.actor !== actor) return { failure: 'auth' }
       const create = op.type === 'create'
       const remove = op.type === 'delete'
-      if (!create && !versionValid(op.base)) return { failure: 'conflict' }
-      if (remove && op.table === 'babies') {
-        const result = await request('rpc/delete_baby_if_current', signal, 'POST', {
-          operation_id: op.opId, target_id: op.id, expected_version: op.base, expected_activities: op.children
-        })
-        if (result.failure) return result
-        return result.data?.deleted === true && result.data.operation_id === op.opId
-          ? { ok: true } : { failure: 'conflict' }
+      if (!create && !revisionValid(op.base)) return { failure: 'conflict' }
+      if (op.children?.some(child => !revisionValid(child.version))) return { failure: 'conflict' }
+      const rpc = remove && op.table === 'babies' ? 'delete_baby_if_current' : 'apply_babylog_mutation'
+      const command = {
+        operation_id: op.opId, action: op.type, resource: op.table, target_id: op.id,
+        baby_id: op.babyId, expected_revision: op.base, changes: op.payload,
+        expected_activities: op.children,
       }
-      const params = new URLSearchParams({ select: 'id,updated_at' })
-      if (!create) {
-        params.set('id', 'eq.' + op.id)
-        params.set('updated_at', 'eq.' + op.base)
-        if (op.table === 'activities') params.set('baby_id', 'eq.' + op.babyId)
-      }
-      const body = create ? { ...op.payload, id: op.id, user_id: actor } : op.payload
-      if (create && op.table === 'activities') body.baby_id = op.babyId
-      const result = await request(op.table + '?' + params, signal,
-        create ? 'POST' : remove ? 'DELETE' : 'PATCH', remove ? undefined : body)
+      const result = await request('rpc/' + rpc, signal, 'POST', { command })
       if (result.failure) return result
-      const rows = result.data
-      if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.id !== op.id) return { failure: 'conflict' }
-      const version = rows[0].updated_at
-      if (!remove && (!versionValid(version) || version === op.base)) return { failure: 'conflict' }
-      return { ok: true, version }
+      const receipt = result.data
+      if (receipt?.operation_id !== op.opId || receipt.resource !== op.table ||
+          receipt.action !== op.type || receipt.target_id !== op.id ||
+          receipt.revision !== (create ? 1 : op.base + 1) || !revisionValid(receipt.revision)) {
+        return { failure: 'conflict' }
+      }
+      return { ok: true, version: receipt.revision }
     }
   }
 }

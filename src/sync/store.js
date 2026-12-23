@@ -1,5 +1,5 @@
 import { openDB } from 'idb'
-import { changes, check, keyOf, records, validId, versionValid } from './records'
+import { changes, check, keyOf, records, validId, versionValid } from './records.js'
 
 const initial = actor => ({ actor, revision: 0, sequence: 0, queue: [], babies: [], versions: {}, loaded: false })
 const number = n => Number.isSafeInteger(n) && n >= 0
