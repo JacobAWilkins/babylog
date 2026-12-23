@@ -34,3 +34,6 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+/dist-demo/
+/release/
