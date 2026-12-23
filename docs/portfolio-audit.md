@@ -107,3 +107,39 @@ Chrome 159.0.8154.113 passed a real IndexedDB abort and retry, page restart, acc
 - a649bb1 added further deletion, legacy import and concurrency checks.
 
 Documentation followed verification. No migrations were applied. Profile deletion needs the reviewed RPC and activity writes require the missing data column. Timestamp-based conditions, conflicting caregiver edits, revocation, lost responses and receipt semantics need a disposable server implementation and database assertions in Phase 3. No exactly-once or universal offline durability claim is made.
+
+## Phase 3 · Local database verification
+
+Starting commit ecd217a had 303 tests in 28 suites and intercepted Chrome requests. No hosted state was inspected. The original detached checkout retained the same 14 local files, verified by checksum. Work continued in babylog-portfolio.
+
+- 395378c pins the calendar fixture after two evening failures caused by UTC date strings crossing local midnight. No age assertions changed.
+- 247a690 adds fresh migrations, fixtures and the private bucket.
+- 91189db changes the worker to authenticated receipt RPCs and adds five tests for timestamp bases and invalid receipts.
+- 1148a30 updates invitation writes, notification preference handling and private photo rendering.
+- 3600c17 adds pinned development tools, safe lifecycle commands, integration tests and CI.
+
+### Clean detached verification at 3600c17
+
+macOS arm64, Node 24.22.1, npm 11.19.1 and Chrome 159.0.8154.113. Commands are in execution order.
+
+| Command | Observed result |
+|---|---|
+| npm ci | Passed, 699 packages added. Deprecation and install-script warnings |
+| npm run lint | Passed, zero errors and 44 existing warnings |
+| npm test -- --runInBand | 308 passed, 28 suites |
+| TZ=UTC npm test -- --runInBand | 308 passed, 28 suites |
+| npm run build | Passed, chunk-size warning |
+| npm audit --omit=dev | Zero reported runtime vulnerabilities |
+| npm ls --all | Exit 0 with optional platform and peer omissions |
+| npm run test:offline-browser | Passed, intercepted Chrome two-tab restart and account isolation |
+| npm run db:start | Passed, new disposable stack |
+| npm run test:integration | Local reset, migrations and seed passed. 16 tests passed, zero skipped |
+| npm run test:local-browser | Passed, actual local Auth, IndexedDB offline save, dropped response, retry and Settings deletion |
+| node_modules/.bin/supabase db advisors --local --type security | No issues reported |
+| npm run db:stop | Passed, no backup |
+| git diff --check | Passed |
+| git diff --check ecd217a..HEAD | Passed |
+
+A separate npm audit --json found four high development paths through parse5, jsdom, @types/jsdom and jest-environment-jsdom, previously documented in [the dependency review](dependency-security.md). The advisory is GHSA-wp8c-jm64-5g84. The proposed Jest environment major upgrade remains separate. Audits and database advisors cannot prove absence of vulnerabilities.
+
+The database CI job uses Ubuntu 24.04 with a 25-minute limit and unconditional teardown. Local equivalents passed. GitHub-hosted execution remains unverified. See [ADR 003](adr/003-database.md), the [role matrix](authorization-matrix.md) and [schema reconciliation](database-architecture.md). Phase 4 should exercise the cleanup worker, retention limits, realtime revocation and recovery of timestamp-era queues. Hosted adoption needs separate review and authorization.

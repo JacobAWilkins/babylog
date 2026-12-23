@@ -2,6 +2,22 @@
 
 A comprehensive, professional baby tracking app for modern parents. Track feeding, sleep, diaper changes, health records, and more across multiple babies with cloud sync and offline support.
 
+## Local backend verification
+
+Use Node 24.22.1, npm 11.19.1, local Docker with a Unix socket and Google Chrome. Use an isolated host with firewalled ports. The Supabase CLI can expose its local ports to the network. Start in a clean checkout without environment files. No hosted project or credentials are required.
+
+```sh
+npm ci
+npm run db:start
+npm run test:integration
+npm run test:local-browser
+npm run db:stop
+```
+
+The integration command resets the disposable database and seeds fictional accounts. Run the Chrome scenario once per reset. Stop removes the disposable services and data. For a fresh fixture alone run `npm run db:reset` while the stack is running. The independent `npm run test:offline-browser` scenario intercepts REST requests.
+
+Read the [migration and recovery guide](docs/database-architecture.md), [authorization results](docs/authorization-matrix.md) and [receipt and revision contract](docs/idempotency-and-concurrency.md). The root SQL files are historical references. Only supabase/migrations defines the tested fresh local schema. No hosted compatibility is assumed.
+
 ## ✨ Features
 
 ### 👶 **Multi-Baby Support**
@@ -192,7 +208,7 @@ baby-tracker/
 │   │   └── supabaseClient.js # Supabase config
 │   ├── App.jsx              # Main app component
 │   └── main.jsx             # React entry point
-├── database_schema.sql      # Supabase database schema
+├── database_schema.sql      # Historical SQL reference
 ├── jest.config.js           # Jest configuration
 └── vite.config.js           # Vite configuration
 ```
@@ -254,7 +270,7 @@ The [architecture and recovery guide](docs/offline-sync-architecture.md) include
 
 ### Caregivers and privacy
 
-Use separate accounts and invitations. Never share credentials. Client isolation does not enforce server permissions. Database policies, storage permissions and the [Phase 3 server contract](docs/phase-3-sync-contract.md) still require disposable integration tests. Profile deletion requires delete_baby_if_current. A missing RPC is reported as a failed operation. The checked-in SQL alone is insufficient for full synchronization.
+Use separate accounts and invitations. Never share credentials. Client isolation does not enforce server permissions. The [local database contract](docs/database-architecture.md) requires revision and receipt RPCs. A missing RPC is reported as a failed operation.
 
 The browser retains account records after sign-out. Other accounts cannot select them through the sync UI. Local device access and same-origin scripts remain privacy risks. Do not share local backups or recovery downloads.
 

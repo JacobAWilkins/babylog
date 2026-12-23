@@ -1,6 +1,6 @@
 # Offline synchronization
 
-Phase 2 replaces the account-wide snapshot writer with a transactional outbox for authenticated profile and activity changes. [ADR 002](adr/002-offline-outbox.md) compares localStorage and IndexedDB. The [Phase 3 contract](phase-3-sync-contract.md) defines server prerequisites and acceptance tests. All examples are fictional.
+Phase 2 replaces the account-wide snapshot writer with a transactional outbox for authenticated profile and activity changes. [ADR 002](adr/002-offline-outbox.md) compares localStorage and IndexedDB. The [local server contract](idempotency-and-concurrency.md) documents the tested receipt protocol. All examples are fictional.
 
 ## Data flow
 
@@ -19,7 +19,7 @@ flowchart TD
     Pump --> Lock[Web Lock if available]
     Lock --> Head[Claim one due profile head in IndexedDB]
     Head --> Session[Check actor and session expiry]
-    Session -->|Pinned bearer| API[Conditional PostgREST write or deletion RPC]
+    Session -->|Pinned bearer| API[Revision and receipt RPC]
     API -->|Matching response| Ack[Acknowledge one fenced operation]
     API -->|Temporary error| Retry[Persist retry deadline]
     API -->|Conflict, denial or exhausted| Attention[Keep failed head for review]
@@ -46,7 +46,7 @@ flowchart TD
 | actor, opId, seq, created | Authenticated actor, random operation UUID, increasing per-actor order and local creation time |
 | table, babyId, id, type | Resource, owning profile, target record and create, update or delete |
 | payload | Projected row columns without mutable ownership. Deletes carry null. A profile deletion also fixes its child IDs. |
-| base, after | Captured server timestamp or predecessor operation ID. Only acknowledgment of that same record's predecessor can supply its missing base. |
+| base, after | Captured server integer revision or predecessor operation ID. Only acknowledgment of that same record's predecessor can supply its missing base. |
 | attempts, next, status, failure | Durable retry counter, earliest retry time, lifecycle and allowlisted error category |
 | claim, until | Per-attempt fencing token and lease deadline. These differ from operation identity. |
 
@@ -87,10 +87,10 @@ The first eight rows were reproduced by scripts/reproduce-legacy-sync.mjs agains
 | Wrong account | Replay substituted the current user | Account-keyed reads and pinned sessions. Sign back into the original account. |
 | Ownerless delete | Legacy activity ID lacked actor and baby | Quarantine. Every new delete carries actor and resource identity. |
 | Two workers | Both sent the same head | Transactional claim, lease and Web Lock. Check for conflicts after an uncertain outcome. |
-| Stale snapshot | Old upsert won in the model | Conditional PATCH and DELETE. Retry never rebases. Use a private copy for manual reconciliation. |
+| Stale snapshot | Old upsert won in the model | Revision-checked update and delete RPCs. Retry never rebases. Use a private copy for manual reconciliation. |
 | Restart or crash | Work could be left without a replay trigger | Open the same origin with the same actor. Await lease expiry if the previous send was interrupted. |
 | Expired session or revoked access | Risk of writing after identity changed | 401 pauses for login. 403 remains visible. Restore legitimate permission or accept server state. RLS can also return zero rows. |
-| Response lost after commit | Client cannot establish whether the write succeeded | Retry the same conditional request. A duplicate or zero rows stops replay. Check current server state before resubmitting. |
+| Response lost after commit | Client cannot establish whether the write succeeded | Retry with the original command. An authorized matching receipt acknowledges one operation. A mismatched receipt blocks replay. |
 | Failed head or missing RPC | Later profile operations wait | Download a private copy, repair the backend and retry, or explicitly archive that profile's entire local chain and use server state. |
 | Corrupt ledger | Invalid payload or actor | Fail closed. Keep original storage. Do not delete the database to clear an error. Manual inspection or a future repair tool may be necessary. |
 | Stale tab | Old projection could overwrite a new one | Reject revision mismatch. Download a private copy, discard the uncommitted edit, then reapply against the refreshed view. |
@@ -104,4 +104,4 @@ The first eight rows were reproduced by scripts/reproduce-legacy-sync.mjs agains
 - The ledger is origin-local and unencrypted at the application layer. Same-origin scripts, browser inspection and anyone with device access can potentially read it. A shared device should use separate browser profiles. Signed URLs and medical fields may exist in records. Do not share private downloads, storage dumps or credentials. Diagnostics use fixed categories. Browser and SDK diagnostics are outside this guarantee.
 - Quota varies by browser. The document strategy copies a full actor projection locally, including attachments, on mutations. Large histories and unbounded conflict archives can increase latency or exhaust quota. No benchmarks are claimed. A future normalized design should preserve atomic collection updates.
 - Requires IndexedDB, Fetch, AbortController, a secure context with crypto.randomUUID and a usable authenticated session. Optional Web Locks and BroadcastChannel improve coordination. There is no background service worker or guaranteed offline loading of the application shell. A restart requires the shell and a usable identity. No guarantee covers browser eviction, device loss, cleared data, private browsing expiry or power failure before persistence.
-- Photo object uploads, invitation management, subscription preferences and authentication remain separate online workflows. The outbox covers the profile and activity rows, not their external side effects. Revocation cannot erase an offline copy. Further isolation, RLS and storage testing belongs in Phase 3.
+- Photo object uploads, invitation management, subscription preferences and authentication remain separate online workflows. The outbox covers the profile and activity rows, not their external side effects. Revocation cannot erase an offline copy. See the [local authorization results](authorization-matrix.md).

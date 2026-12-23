@@ -1,3 +1,5 @@
+> Historical Phase 2 proposal. The implemented JSON command, revisions and receipt responses are documented in [the current protocol](idempotency-and-concurrency.md). See [local verification](portfolio-audit.md) for evidence and limitations.
+
 # Phase 3 · Local-only database contract and acceptance plan
 
 Design review only. No RPC or migration has been installed. Use a disposable Supabase instance with synthetic identities. Treat this document as an interface proposal, not deployable SQL.
