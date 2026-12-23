@@ -23,6 +23,6 @@ export default [
     languageOptions: { globals: { ...globals.jest, ...globals.node } },
   },
   { files: ['scripts/*.mjs'], languageOptions: { globals: globals.node } },
-  { files: ['scripts/check-offline.mjs'], languageOptions: { globals: globals.browser } },
+  { files: ['scripts/check-offline.mjs', 'scripts/local-browser.mjs'], languageOptions: { globals: globals.browser } },
   { files: ['*.cjs'], languageOptions: { globals: globals.node } },
 ]

@@ -11,7 +11,12 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "lint": "eslint . --max-warnings 44",
-    "test:offline-browser": "node scripts/check-offline.mjs"
+    "test:offline-browser": "node scripts/check-offline.mjs",
+    "db:start": "node scripts/local.mjs start",
+    "db:reset": "node scripts/local.mjs reset",
+    "db:stop": "node scripts/local.mjs stop",
+    "test:integration": "npm run db:reset && node --test scripts/backend.mjs",
+    "test:local-browser": "node scripts/local-browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.93.3",
@@ -41,7 +46,9 @@
     "identity-obj-proxy": "^3.0.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
+    "pg": "8.23.1",
     "playwright-core": "1.66.1",
+    "supabase": "2.122.1",
     "vite": "^7.3.8"
   },
   "engines": {
