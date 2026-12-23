@@ -346,10 +346,9 @@ const ActivityForm = forwardRef(function ActivityForm({
         const compressedImage = await compressImage(file, 1200, 0.85)
         const thumbnailBase64 = await createThumbnail(compressedImage, 200)
 
-        // Create photo object with URL instead of base64
+        // Persist the private path and local preview only.
         const photo = {
           id: `photo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          url: uploadResult.url, // Store URL instead of base64
           storagePath: uploadResult.path, // Store path for deletion
           thumbnail: thumbnailBase64, // Keep thumbnail as base64 for fast preview
           caption: photoCaption,

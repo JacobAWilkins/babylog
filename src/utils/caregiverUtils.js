@@ -89,20 +89,9 @@ export const inviteCaregiver = async (babyId, email, permission, role, name) => 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Not authenticated')
 
-    const { data, error } = await supabase
-      .from('caregivers')
-      .insert({
-        baby_id: babyId,
-        email: email.toLowerCase(),
-        name: name,
-        role: role,
-        permission: permission,
-        status: 'pending',
-        invited_by: user.id,
-        invited_at: new Date().toISOString()
-      })
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'invite', baby_id: babyId, email, name, role, permission }
+    })
 
     if (error) throw error
 
@@ -125,12 +114,9 @@ export const updateCaregiverPermission = async (caregiverId, permission) => {
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
-    const { data, error } = await supabase
-      .from('caregivers')
-      .update({ permission })
-      .eq('id', caregiverId)
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'change', id: caregiverId, permission }
+    })
 
     if (error) throw error
     return data
@@ -149,10 +135,9 @@ export const removeCaregiver = async (caregiverId) => {
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
-    const { error } = await supabase
-      .from('caregivers')
-      .delete()
-      .eq('id', caregiverId)
+    const { error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'revoke', id: caregiverId }
+    })
 
     if (error) throw error
     return true
@@ -172,16 +157,9 @@ export const acceptInvitation = async (invitationId, userId) => {
   if (!supabase) throw new Error('Supabase not initialized')
 
   try {
-    const { data, error } = await supabase
-      .from('caregivers')
-      .update({
-        user_id: userId,
-        status: 'active',
-        accepted_at: new Date().toISOString()
-      })
-      .eq('id', invitationId)
-      .select()
-      .single()
+    const { data, error } = await supabase.rpc('manage_caregiver', {
+      request: { action: 'accept', id: invitationId }
+    })
 
     if (error) throw error
     return data

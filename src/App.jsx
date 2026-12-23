@@ -984,7 +984,6 @@ function Account({ session, engine }) {
           notificationSettings={notificationSettings}
           onUpdateNotifications={(settings) => {
             setNotificationSettings(settings)
-            saveNotificationSettings(settings)
           }}
         />
       </div>

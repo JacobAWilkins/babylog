@@ -1,3 +1,4 @@
+import { usePhotoSource } from '../utils/usePhotoSource'
 import { useState, useEffect, useCallback } from 'react'
 import { ACTIVITY_CONFIG, OTHER_ACTIVITY_CONFIG } from '../constants/activity'
 import { formatDate } from '../utils/dateTime'
@@ -35,6 +36,7 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
     return () => document.removeEventListener('keydown', handleKeyPress)
   }, [handlePrevious, handleNext, onClose])
 
+  const source = usePhotoSource(currentPhoto)
   if (!currentPhoto) return null
 
   const getActivityIcon = () => {
@@ -71,7 +73,7 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
               </button>
             )}
 
-            <img src={currentPhoto.image} alt={currentPhoto.caption || 'Baby photo'} />
+            <img src={source} alt={currentPhoto.caption || 'Baby photo'} />
 
             {allPhotos.length > 1 && currentIndex < allPhotos.length - 1 && (
               <button className="gallery-nav-btn next" onClick={handleNext} title="Next (→)">
@@ -120,7 +122,7 @@ function PhotoGallery({ photo, allPhotos = [], onClose, onDelete }) {
 
             <div className="gallery-actions">
               <a
-                href={currentPhoto.image}
+                href={source}
                 download={`baby-photo-${currentPhoto.activityDate || new Date(currentPhoto.timestamp).toISOString().split('T')[0]}.jpg`}
                 className="btn-gallery-action"
               >
